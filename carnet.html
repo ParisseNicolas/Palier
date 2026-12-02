@@ -148,10 +148,14 @@ details[open] > summary { margin-bottom: 10px; }
 .am circle { fill: none; stroke-width: 3; }
 .am .trk { stroke: #ffffff1f; }
 .am .arc { stroke: #aebdf0; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.am label.chk { color: #e9eefb; text-align: left; font-size: 15px; align-items: flex-start; }
+.am .rtn { font: 500 26px/1.2 var(--font-body); }
+.am .rtw { font: 300 40px/1.1 var(--font-body); font-variant-numeric: tabular-nums; }
 .am .val { font: 300 64px/1 var(--font-body); font-variant-numeric: tabular-nums; }
 </style>
 
 <div class="am" id="am" role="dialog" aria-modal="true" aria-label="Mesure du matin" hidden></div>
+<div class="am" id="rt" role="dialog" aria-modal="true" aria-label="Test rampe" hidden></div>
 <div class="wrap">
   <header class="top">
     <h1>Carnet 9 jours</h1>
@@ -187,7 +191,7 @@ function defaults() {
   return {
     v: 1,
     settings: { refMode: '1rm', tmFactor: 90, rounding: 2.5, bodyweight: '', amrap: false, rhrThreshold: 5, incHaut: 2.5, incBas: 5, pauseReduce: 5 },
-    maxes: {}, maxHist: [], cardioHist: [], fcmaxHist: [],
+    maxes: {}, maxHist: [], cardioHist: [], fcmaxHist: [], rampPrefs: { warm: '', first: '', step: 10 },
     cycles: {
       c5: { name: 'Cycle 5', sets: [[5,65],[5,70],[5,85]] },
       c3: { name: 'Cycle 3', sets: [[3,70],[3,80],[3,90]] },
@@ -755,12 +759,12 @@ function pausesPanels() {
 
 function viewTest() {
   var t = todayStr(), F = fcmaxAsOf(t), list = (state.fcmaxHist || []).map(function (e, i) { return { e: e, i: i }; }).sort(function (p, q) { return p.e.date < q.e.date ? 1 : p.e.date > q.e.date ? -1 : q.i - p.i; });
-  return '<section class="panel"><div class="head"><h2>FC max</h2><span class="small muted">Seule FC saisissable à la main</span></div>' +
+  return rtSection() + '<section class="panel"><div class="head"><h2>FC max</h2><span class="small muted">Seule FC saisissable à la main</span></div>' +
     '<div class="zones"><div class="zone"><span class="small muted">FC max retenue</span><b class="num">' + (F ? fmt(F.v) + ' bpm' : '—') + '</b><span class="small muted">' + (F ? esc(fcmaxLabel(F)) + ' · la plus haute des 12 derniers mois' : 'Aucune FC max enregistrée') + '</span></div></div>' +
     '<div class="fields"><label class="f">FC max relevée (bpm)<input type="text" inputmode="numeric" id="fcmax-val" autocomplete="off" placeholder="bpm"></label>' +
     '<label class="f">Date<input type="date" id="fcmax-date" value="' + t + '" max="' + t + '"></label></div>' +
     '<div class="row"><button class="primary" data-act="fcmax-add">Enregistrer</button><span id="fcmax-msg" class="small muted" role="status"></span></div>' +
-    '<p class="small muted">Entre une valeur relevée lors d\'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois. Estimation de forme, pas un avis médical. Le test rampe guidé sera ajouté sur cette page.</p></section>' +
+    '<p class="small muted">Entre une valeur relevée lors d\'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois. Estimation de forme, pas un avis médical. Le test rampe ci-dessus donne aussi une FC max, que tu enregistres ou rejettes.</p></section>' +
     (list.length ? '<section class="panel"><div class="head"><h2>Historique des FC max</h2></div><div class="scroll"><table><tbody>' + list.map(function (x) {
       return '<tr><td class="num">' + dnum(x.e.date) + '</td><td class="num">' + fmt(x.e.value) + ' bpm</td><td>' + (x.e.src === 'test' ? 'Test' : 'Saisie') + '</td><td><button class="small" data-act="fcmax-del" data-i="' + x.i + '">Supprimer</button></td></tr>';
     }).join('') + '</tbody></table></div></section>' : '');
@@ -1066,7 +1070,7 @@ function amClose() {
 function amAuto() {
   if (location.hash === '#matin') amOpen();
   /* Pas d'ouverture automatique sur un carnet vide ou une sauvegarde à arbitrer : la restauration passe avant. */
-  else if (!am.open && amInWindow() && !amDoneToday() && am.dismissed !== todayStr() && !bkEmpty(state) && bk.status !== 'conflict') amOpen();
+  else if (!am.open && !rt.open && amInWindow() && !amDoneToday() && am.dismissed !== todayStr() && !bkEmpty(state) && bk.status !== 'conflict') amOpen();
 }
 function amIntro(msg) {
   am.phase = 'intro';
@@ -1183,6 +1187,185 @@ document.addEventListener('visibilitychange', function () {
   else if (!am.open) amAuto();
 });
 window.addEventListener('hashchange', function () { if (location.hash === '#matin') amOpen(); });
+
+
+/* ---------- test rampe (effort maximal) ---------- */
+/* Déroulé (secondes depuis l'appui sur Démarrer) : préparation 5, échauffement 750 (12 min 30), 10 paliers de 60, sprint 37, retour au calme 600.
+   FC max du test : plus haute médiane de 5 mesures consécutives (limite l'effet d'un pic isolé, JUGEMENT). */
+var RT = { prep: 5, warm: 750, step: 60, n: 10, sprint: 37, cool: 600, late: 5, silence: 5000 };
+var rt = { open: false, phase: 'idle', run: 0, device: null, lock: null, timer: null, ack: false, samples: [], hr: null, lastHR: 0, lost: false, voice: null, skip: 0, t0: 0, fired: null, ev: null, P: null, hidden: 0, wake: '', said: '', result: null };
+function rtP() {
+  var p = state.rampPrefs || {}, w = num(p.warm), f = num(p.first), s = num(p.step);
+  var ok = isFinite(w) && isFinite(f) && w === Math.round(w) && f === Math.round(f) && w >= 20 && w <= 1000 && f >= 20 && f <= 1000 && (s === 10 || s === 15);
+  return ok ? { warm: w, first: f, step: s } : null;
+}
+function rtPow(P, k) { return P.first + P.step * (k - 1); }
+function rtLayout() {
+  var a = RT.prep, b = a + RT.warm, c = b + RT.n * RT.step, d = c + RT.sprint, e = d + RT.cool;
+  return { warm: a, pal: b, sprint: c, cool: d, end: e };
+}
+function rtEvents(P) {
+  var L = rtLayout(), ev = [{ at: 0, text: 'Départ dans 5, 4, 3, 2, 1.' }, { at: L.warm, text: 'Échauffement. Allure calme.' },
+    { at: L.pal - 10, text: 'Dans 10 secondes, premier palier : ' + rtPow(P, 1) + ' watts.' }, { at: L.pal, text: 'Palier 1 sur ' + RT.n + '.' }], k;
+  for (k = 2; k <= RT.n; k++) {
+    ev.push({ at: L.pal + RT.step * (k - 1) - 10, text: 'Dans 10 secondes, passe à ' + rtPow(P, k) + ' watts.' });
+    ev.push({ at: L.pal + RT.step * (k - 1), text: 'Palier ' + k + ' sur ' + RT.n + '.' });
+  }
+  ev.push({ at: L.sprint - 10, text: 'Dans 10 secondes, donne tout.' }, { at: L.sprint, text: 'Sprint. À fond !' }, { at: L.cool - 10, text: 'Encore 10 secondes.' },
+    { at: L.cool, text: 'Retour au calme.' }, { at: L.end, text: 'Test terminé.' });
+  return ev;
+}
+function rtPhaseAt(T, P) {
+  var L = rtLayout();
+  if (T < L.warm) return { name: 'Préparation', to: L.warm, w: null };
+  if (T < L.pal) return { name: 'Échauffement', to: L.pal, w: P.warm };
+  if (T < L.sprint) { var k = Math.floor((T - L.pal) / RT.step) + 1; return { name: 'Palier ' + k + ' sur ' + RT.n, to: L.pal + k * RT.step, w: rtPow(P, k), eff: true }; }
+  if (T < L.cool) return { name: 'Sprint', to: L.cool, w: null, eff: true };
+  return { name: 'Retour au calme', to: L.end, w: P.warm };
+}
+function rtSection() {
+  var P = rtP(), p = state.rampPrefs || {}, prev = '';
+  if (P) { var l = []; for (var k = 1; k <= RT.n; k++) l.push(rtPow(P, k)); prev = '<p class="small muted num">Paliers : ' + l.join(', ') + ' W</p>'; } else prev = '<p class="small muted">Renseigne les deux puissances (entiers de 20 à 1\'000 W).</p>';
+  return '<section class="panel"><div class="head"><h2>Test rampe</h2><span class="small muted">33 min 12 s, effort maximal</span></div>' +
+    '<p class="small muted">Vélo affichant la puissance en watts. Échauffement 12 min 30, 10 paliers de 1 min, sprint de 37 s, retour au calme de 10 min. Annonces vocales et minuteur à l\'écran : page ouverte, ceinture connectée, téléphone non verrouillé.</p>' +
+    '<div class="fields"><label class="f">Échauffement et retour au calme (W)' + inputText('data-act="rampset" data-k="warm"', p.warm, 'W') + '</label>' +
+    '<label class="f">Palier 1 (W)' + inputText('data-act="rampset" data-k="first"', p.first, 'W') + '</label>' +
+    '<label class="f">Pas entre paliers<select data-act="rampset" data-k="step"><option value="10"' + (+p.step !== 15 ? ' selected' : '') + '>+10 W</option><option value="15"' + (+p.step === 15 ? ' selected' : '') + '>+15 W</option></select></label></div>' + prev +
+    '<div class="row"><button class="primary" data-act="rt-open"' + (P ? '' : ' disabled') + '>Préparer le test</button></div></section>';
+}
+function rtEl() { return document.getElementById('rt'); }
+function rtHtml(h) { rtEl().innerHTML = '<div class="am-in">' + h + '</div>'; }
+function rtOpen() {
+  if (rt.open || am.open) return;
+  rt.open = true; rt.phase = 'intro'; rt.result = null; rtEl().hidden = false; document.body.style.overflow = 'hidden'; rtIntro();
+}
+function rtClose() {
+  rtStop(); rt.open = false; rt.phase = 'idle'; rt.result = null; rtEl().hidden = true; document.body.style.overflow = ''; render();
+}
+function rtIntro(msg) {
+  rt.phase = 'intro';
+  var P = rtP();
+  rtHtml('<h2>Test rampe</h2>' + (msg ? '<p role="alert">' + esc(msg) + '</p>' : '') +
+    '<p>Un effort maximal. Ne le fais pas avec des symptômes inquiétants (douleur dans la poitrine, essoufflement anormal, vertige, malaise), ni avec une maladie cardiaque, métabolique ou rénale connue ou suspectée, sans avis médical préalable. Arrête-toi dès qu\'un symptôme apparaît.</p>' +
+    '<p class="small">' + (P ? 'Échauffement ' + P.warm + ' W, paliers de ' + rtPow(P, 1) + ' à ' + rtPow(P, RT.n) + ' W (+' + P.step + ' W), sprint, retour au calme. Durée 33 min 12 s.' : 'Puissances non renseignées.') + '</p>' +
+    '<label class="f chk"><input type="checkbox" data-act="rt-ack"' + (rt.ack ? ' checked' : '') + '> J\'ai lu cet avertissement et je peux faire ce test.</label>' +
+    '<button class="go" data-act="rt-conn"' + (rt.ack && P ? '' : ' disabled') + '>Connecter la ceinture</button><button class="quiet" data-act="rt-close">Fermer</button>' +
+    '<p class="small">Estimation de forme, pas un avis médical.</p>');
+}
+function rtStop() {
+  rt.run++; clearInterval(rt.timer); rt.timer = null;
+  if (rt.device) { try { rt.device.removeEventListener('gattserverdisconnected', rt.onCut); rt.device.gatt.disconnect(); } catch (e) {} rt.device = null; }
+  if (rt.lock) { try { rt.lock.release(); } catch (e) {} rt.lock = null; }
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+}
+function rtPickVoice() {
+  var all = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : [], fr = all.filter(function (v) { return /^fr/i.test(v.lang); });
+  rt.voice = fr.filter(function (v) { return v.localService; })[0] || fr[0] || null;
+}
+function rtSay(text) {
+  rt.said = text; var el = document.getElementById('rt-said'); if (el) el.textContent = text;
+  if (!('speechSynthesis' in window)) return;
+  try { var u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; if (rt.voice) u.voice = rt.voice; speechSynthesis.speak(u); } catch (e) {}
+}
+async function rtSubscribe(id) {
+  var server = await rt.device.gatt.connect(), service = await server.getPrimaryService('heart_rate'), ch = await service.getCharacteristic('heart_rate_measurement');
+  ch.addEventListener('characteristicvaluechanged', function (e) {
+    if (id !== rt.run) return;
+    var m = amParse(e.target.value), now = Date.now();
+    if (!(m.hr >= 30 && m.hr <= 250) || m.contact === false) return;
+    rt.hr = m.hr; rt.lastHR = now;
+    if (rt.phase === 'run') rt.samples.push({ T: rtT(), hr: m.hr });
+  });
+  await ch.startNotifications();
+}
+async function rtConnect() {
+  if (!navigator.bluetooth) { rtIntro('Bluetooth indisponible ici. Utilise Chrome sur Android, à une adresse en HTTPS.'); return; }
+  rtStop(); var id = rt.run; rt.hr = null; rt.lastHR = 0; rt.samples = []; rt.hidden = 0;
+  rtHtml('<p>Connexion à la ceinture</p><button class="quiet" data-act="rt-close">Annuler</button>');
+  try {
+    rt.device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+    if (id !== rt.run) return;
+    rt.onCut = function () {
+      if (id !== rt.run) return;
+      rt.hr = null; rt.lastHR = 0;
+      if (rt.phase !== 'run') { rtIntro('Connexion perdue. Reconnecte la ceinture.'); return; }
+      (async function again() { while (id === rt.run) { try { await rtSubscribe(id); return; } catch (e) { await new Promise(function (ok) { setTimeout(ok, 2000); }); } } })();
+    };
+    rt.device.addEventListener('gattserverdisconnected', rt.onCut);
+    await rtSubscribe(id);
+    if (id !== rt.run) return;
+  } catch (e) { if (id !== rt.run) return; rtIntro(e && e.name === 'NotFoundError' ? 'Aucune ceinture choisie.' : 'Connexion impossible : ' + (e && e.message)); return; }
+  rt.phase = 'ready';
+  rtHtml('<h2>Ceinture connectée</h2><p>Mets-toi en selle, puis touche Démarrer. Le décompte de 5 secondes commence aussitôt.</p><p class="small">Garde cette page ouverte et l\'écran allumé. Volume audible.</p>' +
+    '<button class="go" data-act="rt-go">Démarrer le test</button><button class="quiet" data-act="rt-close">Annuler</button>');
+}
+function rtT() { return (Date.now() - rt.t0) / 1000 + rt.skip; }
+async function rtGo() {
+  var P = rtP(), id = rt.run; if (!P || rt.phase !== 'ready') return;
+  rtPickVoice(); rt.P = P; rt.ev = rtEvents(P); rt.fired = rt.ev.map(function () { return false; }); rt.skip = 0; rt.samples = []; rt.lost = false; rt.wake = '';
+  rt.phase = 'run'; rt.t0 = Date.now(); rt.lastHR = rt.lastHR || Date.now();
+  rtHtml('<p class="rtn" id="rt-name"></p><div class="val" id="rt-clock">0:05</div><p class="rtw" id="rt-watts"></p><p class="small num" id="rt-sub"></p><p class="small" id="rt-said" role="status"></p>' +
+    '<button class="go" id="rt-quit" data-act="rt-quit" hidden>Je ne tiens plus</button><button class="quiet" data-act="rt-stop">Arrêter</button>');
+  try { if (navigator.wakeLock) { var l = await navigator.wakeLock.request('screen'); if (id !== rt.run) { l.release(); return; } rt.lock = l; rt.wake = 'actif'; } else rt.wake = 'non pris en charge'; } catch (e) { rt.wake = 'refusé'; }
+  if (id !== rt.run) return;
+  if (rt.wake !== 'actif') { var s0 = document.getElementById('rt-said'); if (s0) s0.textContent = 'Écran non maintenu : garde-le allumé toi-même.'; }
+  rt.timer = setInterval(function () { if (id === rt.run) rtTick(); }, 250); rtTick();
+}
+function rtMmss(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function rtTick() {
+  var T = rtT(), L = rtLayout(), now = Date.now(), i;
+  for (i = 0; i < rt.ev.length; i++) {
+    if (rt.fired[i] || rt.ev[i].at > T) continue;
+    rt.fired[i] = true;
+    if (T - rt.ev[i].at <= RT.late || i === rt.ev.length - 1) rtSay(rt.ev[i].text);
+  }
+  if (T >= L.end + 3) { rtFinish(false); return; }
+  var ph = rtPhaseAt(T, rt.P), g = function (id) { return document.getElementById(id); };
+  if (!g('rt-name')) return;
+  g('rt-name').textContent = ph.name;
+  g('rt-clock').textContent = T < L.warm ? String(Math.max(1, Math.ceil(L.warm - T))) : rtMmss(ph.to - T);
+  g('rt-watts').textContent = ph.w ? ph.w + ' W' : (ph.name === 'Sprint' ? 'À fond' : '');
+  var silent = rt.phase === 'run' && now - rt.lastHR > RT.silence;
+  if (silent && !rt.lost) { rt.lost = true; rtSay('Signal perdu.'); } else if (!silent) rt.lost = false;
+  g('rt-sub').textContent = 'FC ' + (silent || rt.hr === null ? '--' : rt.hr + ' bpm') + ' · reste ' + rtMmss(L.end - T) + ' au total';
+  g('rt-quit').hidden = !ph.eff;
+}
+function rtFinish(stopped) {
+  var T = rtT(), P = rt.P, hr = rt.samples.map(function (x) { return x.hr; }), best = null, raw = hr.length ? Math.max.apply(null, hr) : null, i;
+  for (i = 2; i < hr.length - 2; i++) {
+    var med = hr.slice(i - 2, i + 3).sort(function (a, b) { return a - b; })[2];
+    if (best === null || med > best.v) best = { v: med, T: rt.samples[i].T };
+  }
+  var hid = rt.hidden;
+  rtStop(); rt.phase = 'result';
+  rt.result = { stopped: stopped, n: hr.length, raw: raw, best: best, where: best ? rtPhaseAt(best.T, P).name : '', hidden: hid };
+  rtResult();
+}
+function rtResult() {
+  var r = rt.result, cur = fcmaxAsOf(todayStr()), b = r.best, okv = b && b.v >= 100 && b.v <= 230;
+  rtHtml('<h2>' + (r.stopped ? 'Test interrompu' : 'Test terminé') + '</h2>' +
+    (b ? '<p>FC max du test</p><div class="val">' + b.v + '</div><p>bpm</p><p class="small">Médiane de 5 mesures consécutives, atteinte pendant : ' + esc(r.where) + '.' + (r.raw !== b.v ? ' Valeur brute la plus haute : ' + r.raw + ' bpm, non retenue.' : '') + '</p>' :
+      '<p role="alert">Pas assez de mesures de FC pour conclure (' + r.n + ').</p>') +
+    '<p class="small">' + (cur ? 'FC max retenue actuellement : ' + cur.v + ' bpm.' + (b && b.v <= cur.v ? ' Cette valeur ne la changerait pas.' : '') : 'Aucune FC max enregistrée jusqu\'ici.') + '</p>' +
+    (r.stopped ? '<p class="small">Test interrompu : la valeur peut être inférieure à ta FC max.</p>' : '') +
+    (r.hidden ? '<p class="small">La page a été masquée ' + r.hidden + ' fois : des annonces ont pu manquer.</p>' : '') +
+    (okv ? '<button class="go" data-act="rt-save">Enregistrer la FC max</button>' : '') + '<button class="quiet" data-act="rt-close">' + (okv ? 'Rejeter' : 'Fermer') + '</button>' +
+    '<p class="small">Estimation de forme, pas un avis médical.</p>');
+}
+function rtAction(el) {
+  var act = el.dataset.act;
+  if (act === 'rt-open') rtOpen();
+  else if (act === 'rt-close') rtClose();
+  else if (act === 'rt-conn' && rt.ack) rtConnect();
+  else if (act === 'rt-go') rtGo();
+  else if (act === 'rt-stop' && rt.phase === 'run') rtFinish(true);
+  else if (act === 'rt-quit' && rt.phase === 'run') { var L = rtLayout(), T = rtT(); if (T >= L.pal && T < L.cool) { rt.skip += L.cool - T; rtTick(); } }
+  else if (act === 'rt-save' && rt.result && rt.result.best) {
+    state.fcmaxHist.push({ date: todayStr(), value: rt.result.best.v, src: 'test' }); save(); rtClose();
+  }
+}
+document.addEventListener('visibilitychange', function () { if (rt.phase === 'run' && document.visibilityState === 'hidden') rt.hidden++; });
+window.addEventListener('beforeunload', function (e) { if (rt.phase === 'run') { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- interruption ---------- */
 var pauseDraft = null;
@@ -1305,6 +1488,11 @@ function refreshAfterSetting() {
 document.addEventListener('change', function (e) {
   var el = e.target.closest('[data-act]'); if (!el) return;
   var act = el.dataset.act, v = el.type === 'checkbox' ? el.checked : el.value, n = num(v);
+  if (act === 'rt-ack') { rt.ack = el.checked; if (rt.phase === 'intro') rtIntro(); return; }
+  if (act === 'rampset') {
+    var rk = el.dataset.k; if (!state.rampPrefs) state.rampPrefs = { warm: '', first: '', step: 10 };
+    state.rampPrefs[rk] = rk === 'step' ? (n === 15 ? 15 : 10) : (isFinite(n) ? n : ''); save(); render(); return;
+  }
   if (act === 'setting') {
     var k = el.dataset.k;
     if (k === 'refMode') state.settings.refMode = v;
@@ -1356,6 +1544,7 @@ document.addEventListener('click', function (e) {
   var act = el.dataset.act;
   if (act.indexOf('bk-') === 0) { bkAction(act); return; }
   if (act.indexOf('am-') === 0) { amAction(el); return; }
+  if (act.indexOf('rt-') === 0) { rtAction(el); return; }
   if (act === 'fcmax-add') {
     var fv = num(document.getElementById('fcmax-val').value), fd = document.getElementById('fcmax-date').value || todayStr(), fm = document.getElementById('fcmax-msg');
     if (!isFinite(fv) || fv !== Math.round(fv) || fv < 100 || fv > 230) { fm.textContent = 'Saisis un nombre entier de battements par minute entre 100 et 230.'; return; }
