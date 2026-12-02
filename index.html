@@ -142,6 +142,9 @@ details[open] > summary { margin-bottom: 10px; }
 .am button { background: transparent; color: #e9eefb; border: 1px solid #7d8db8; border-radius: 99px; padding: 14px 28px; font-weight: 500; }
 .am button.go { background: #e9eefb; color: #0b1426; border-color: #e9eefb; }
 .am button.quiet { border: 0; color: #9facd0; padding: 8px; }
+.am .gsrow { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+.am button.gsn { padding: 10px 14px; font-size: 22px; line-height: 1; min-width: 48px; }
+.am button:disabled { opacity: .35; }
 .am .seg { display: flex; gap: 8px; }
 .am .seg button[aria-pressed="true"] { background: #7d8db855; border-color: #e9eefb; }
 .am svg { width: 220px; height: 220px; }
@@ -1375,10 +1378,11 @@ window.addEventListener('beforeunload', function (e) { if (rt.phase === 'run') {
    intervalle 15 s hors zone, au plus une par minute, « sous la zone » seulement à partir de 2 min dans l'intervalle ; rien pendant les récupérations. */
 var GS = { prep: 5, warm: 900, ivl: 240, rec: 180, cool: 600, nIvl: 4, late: 5, silence: 5000, draft: 'carnet9j-gs-draft' };
 var gs = { open: false, phase: 'idle', run: 0, device: null, lock: null, timer: null, kind: '', min: 0, c: 0, d: '', planId: '', date: '', belt: true, zone: null, ph: null, ev: null, fired: null,
-  t0: 0, pausedMs: 0, pauseAt: 0, paused: false, hr: null, lastHR: 0, lost: false, acc: null, lastTick: 0, dir: null, since: 0, lastZone: -1e9, lastDraft: 0, result: null, hidden: 0, wake: '' };
+  t0: 0, skip: 0, pausedMs: 0, pauseAt: 0, paused: false, hr: null, lastHR: 0, lost: false, acc: null, lastTick: 0, dir: null, since: 0, lastZone: -1e9, lastDraft: 0, result: null, hidden: 0, wake: '' };
 function gsAcc() { return { n: 0, sum: 0, win: [], best: null, raw: null, zoneS: 0, zoneTotalS: 0, gapS: 0 }; }
 function gsPlan(kind, min) {
-  var ph = [{ name: 'Préparation', from: 0, to: GS.prep }], ev = [{ at: 0, text: 'Départ dans 5, 4, 3, 2, 1.' }], t = GS.prep, k, end;
+  var ph = [{ name: 'Préparation', from: 0, to: GS.prep }], ev = [], t = GS.prep, k, end;
+  for (k = 0; k < GS.prep; k++) ev.push({ at: k, text: String(GS.prep - k), cut: true });
   if (kind === 'facile') {
     var D = min * 60; end = GS.prep + D;
     ph.push({ name: 'Allure calme', from: GS.prep, to: end, z: 'easy' });
@@ -1431,12 +1435,22 @@ function gsStop() {
   if (gs.lock) { try { gs.lock.release(); } catch (e) {} gs.lock = null; }
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
 }
-function gsSay(text) {
+function gsSay(text, cut) {
   var el = document.getElementById('gs-said'); if (el) el.textContent = text;
   if (!('speechSynthesis' in window)) return;
-  try { var u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; if (rt.voice) u.voice = rt.voice; speechSynthesis.speak(u); } catch (e) {}
+  try { if (cut) speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; if (rt.voice) u.voice = rt.voice; speechSynthesis.speak(u); } catch (e) {}
 }
-function gsT() { var now = Date.now(); return (now - gs.t0 - gs.pausedMs - (gs.paused ? now - gs.pauseAt : 0)) / 1000; }
+function gsT() { var now = Date.now(); return (now - gs.t0 - gs.pausedMs - (gs.paused ? now - gs.pauseAt : 0)) / 1000 + gs.skip; }
+function gsJump(dir) {
+  if (gs.phase !== 'run' || gs.paused || gs.kind !== 'frac') return;
+  var T = gsT(), ph = gsPhaseAt(T), i = gs.ph.indexOf(ph), tgt;
+  if (T < GS.prep) return;
+  if (dir > 0) { if (i >= gs.ph.length - 1) return; tgt = gs.ph[i + 1].from; }
+  else tgt = (T - ph.from > 3 && i > 0) || i <= 1 ? ph.from : gs.ph[i - 1].from;
+  gs.skip += tgt - T; gs.fired = gs.ev.map(function (e) { return e.at < tgt; }); gs.dir = null; gs.lastZone = -1e9;
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  gsTick();
+}
 function gsAdd(hr) {
   var a = gs.acc; a.n++; a.sum += hr; if (a.raw === null || hr > a.raw) a.raw = hr;
   a.win.push(hr); if (a.win.length > 5) a.win.shift();
@@ -1480,9 +1494,9 @@ function gsReady() {
 async function gsGo() {
   var id = gs.run; if (gs.phase !== 'ready') return;
   rtPickVoice(); var pl = gsPlan(gs.kind, gs.min); gs.ph = pl.ph; gs.ev = pl.ev; gs.end = pl.end; gs.fired = pl.ev.map(function () { return false; });
-  gs.acc = gsAcc(); gs.pausedMs = 0; gs.paused = false; gs.lost = false; gs.dir = null; gs.lastZone = -1e9; gs.lastDraft = 0; gs.wake = '';
+  gs.acc = gsAcc(); gs.skip = 0; gs.pausedMs = 0; gs.paused = false; gs.lost = false; gs.dir = null; gs.lastZone = -1e9; gs.lastDraft = 0; gs.wake = '';
   gs.phase = 'run'; gs.t0 = Date.now(); gs.lastTick = gs.t0; if (gs.belt) gs.lastHR = gs.lastHR || gs.t0;
-  gsHtml('<p class="rtn" id="gs-name"></p><div class="val" id="gs-clock"></div><p class="small num" id="gs-hr"></p><p class="small num" id="gs-zone"></p><p class="small num" id="gs-rest"></p><p class="small" id="gs-said" role="status"></p>' +
+  gsHtml('<p class="rtn" id="gs-name"></p>' + (gs.kind === 'frac' ? '<div class="gsrow"><button class="gsn" data-act="gs-prev" id="gs-prev" aria-label="Phase précédente">←</button><div class="val" id="gs-clock"></div><button class="gsn" data-act="gs-next" id="gs-next" aria-label="Phase suivante">→</button></div>' : '<div class="val" id="gs-clock"></div>') + '<p class="small num" id="gs-hr"></p><p class="small num" id="gs-zone"></p><p class="small num" id="gs-rest"></p><p class="small" id="gs-said" role="status"></p>' +
     '<button class="go" data-act="gs-pause" id="gs-pause">Pause</button><button class="quiet" data-act="gs-stop">Arrêter</button>');
   try { if (navigator.wakeLock) { var l = await navigator.wakeLock.request('screen'); if (id !== gs.run) { l.release(); return; } gs.lock = l; gs.wake = 'actif'; } } catch (e) { gs.wake = 'refusé'; }
   if (id !== gs.run) return;
@@ -1498,7 +1512,7 @@ function gsTick() {
     for (i = 0; i < gs.ev.length; i++) {
       if (gs.fired[i] || gs.ev[i].at > T) continue;
       gs.fired[i] = true;
-      if (T - gs.ev[i].at <= GS.late || i === gs.ev.length - 1) gsSay(gs.ev[i].text);
+      if (T - gs.ev[i].at <= GS.late || i === gs.ev.length - 1) gsSay(gs.ev[i].text, gs.ev[i].cut);
     }
     if (T >= GS.prep) {
       if (gs.belt && !live) a.gapS += dt;
@@ -1522,7 +1536,8 @@ function gsTick() {
   g('gs-name').textContent = gs.paused ? 'Pause' : ph.name;
   g('gs-clock').textContent = T < GS.prep ? String(Math.max(1, Math.ceil(GS.prep - T))) : rtMmss(ph.to - T);
   g('gs-hr').textContent = gs.belt ? 'FC ' + (live ? gs.hr + ' bpm' : '--') : 'Sans ceinture';
-  g('gs-zone').textContent = range ? 'Zone ' + range[0] + ' à ' + range[1] + ' bpm' + (live ? ' · ' + (gs.hr < range[0] ? 'sous la zone' : gs.hr > range[1] ? 'au-dessus de la zone' : 'dans la zone') : '') : (gs.kind === 'frac' && gs.zone && gs.zone.hard ? 'Intervalles : ' + gs.zone.hard[0] + ' à ' + gs.zone.hard[1] + ' bpm' : '');
+  g('gs-zone').textContent = range ? 'Zone ' + range[0] + ' à ' + range[1] + ' bpm' + (live ? ' · ' + (gs.hr < range[0] ? 'sous la zone' : gs.hr > range[1] ? 'au-dessus de la zone' : 'dans la zone') : '') : (gs.kind === 'frac' && gs.zone && gs.zone.easy && T >= GS.prep ? 'Allure calme : ' + gs.zone.easy[0] + ' à ' + gs.zone.easy[1] + ' bpm' : '');
+  if (g('gs-prev')) { g('gs-prev').disabled = gs.paused || T < GS.prep; g('gs-next').disabled = gs.paused || T < GS.prep || ph === gs.ph[gs.ph.length - 1]; }
   g('gs-rest').textContent = 'Reste ' + rtMmss(gs.end - T) + ' au total';
   g('gs-pause').textContent = gs.paused ? 'Reprendre' : 'Pause';
 }
@@ -1530,12 +1545,12 @@ function gsStats(acc, T) {
   return { avg: acc.n ? Math.round(acc.sum / acc.n) : null, max: acc.best, raw: acc.raw, n: acc.n, activeS: Math.max(0, Math.round(Math.min(T, gs.end || T) - GS.prep)), zoneS: Math.round(acc.zoneS), zoneTotalS: Math.round(acc.zoneTotalS), gapS: Math.round(acc.gapS) };
 }
 function gsSaveDraft(T) {
-  try { localStorage.setItem(GS.draft, JSON.stringify({ c: gs.c, d: gs.d, planId: gs.planId, date: gs.date, kind: gs.kind, belt: gs.belt, T: T, end: gs.end, acc: gs.acc })); } catch (e) {}
+  try { localStorage.setItem(GS.draft, JSON.stringify({ c: gs.c, d: gs.d, planId: gs.planId, date: gs.date, kind: gs.kind, belt: gs.belt, T: T - gs.skip, end: gs.end, acc: gs.acc })); } catch (e) {}
 }
 function gsFinish(stopped) {
   var T = gsT();
   if (T < GS.prep) { gsClose(); return; }
-  var st = gsStats(gs.acc, T); gs.end = gs.end || T;
+  var st = gsStats(gs.acc, T - gs.skip); gs.end = gs.end || T;
   gsStop(); gs.phase = 'result'; gs.result = { stopped: stopped, st: st, hidden: gs.hidden };
   try { localStorage.removeItem(GS.draft); } catch (e) {}
   gsResult();
@@ -1582,6 +1597,8 @@ function gsAction(el) {
     if (gs.paused) { gs.pausedMs += Date.now() - gs.pauseAt; gs.paused = false; gs.lastHR = Math.max(gs.lastHR, Date.now() - 1000); } else { gs.paused = true; gs.pauseAt = Date.now(); try { speechSynthesis.cancel(); } catch (e) {} }
     gsTick();
   }
+  else if (act === 'gs-prev') gsJump(-1);
+  else if (act === 'gs-next') gsJump(1);
   else if (act === 'gs-stop' && gs.phase === 'run') gsFinish(true);
   else if (act === 'gs-save' && gs.result) { gsWrite(gs.c, gs.d, gs.result.st, gs.belt); gsClose(); }
   else if (act === 'gs-fcmax' && gs.result && gs.result.st.max) {
