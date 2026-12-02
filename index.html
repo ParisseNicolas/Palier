@@ -142,6 +142,11 @@ details[open] > summary { margin-bottom: 10px; }
 .am button { background: transparent; color: #e9eefb; border: 1px solid #7d8db8; border-radius: 99px; padding: 14px 28px; font-weight: 500; }
 .am button.go { background: #e9eefb; color: #0b1426; border-color: #e9eefb; }
 .am button.quiet { border: 0; color: #9facd0; padding: 8px; }
+.am .gsdial { position: relative; width: 200px; height: 200px; flex: none; }
+.am .gsdial svg { width: 200px; height: 200px; }
+.am .gsc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.am .gsfc { font: 300 72px/1 var(--font-body); font-variant-numeric: tabular-nums; color: #e9eefb; }
+.am .gsc .small { min-height: 1em; }
 .am .gsrow { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
 .am button.gsn { padding: 10px 14px; font-size: 22px; line-height: 1; min-width: 48px; }
 .am button:disabled { opacity: .35; }
@@ -1266,6 +1271,18 @@ function rtPickVoice() {
   var all = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : [], fr = all.filter(function (v) { return /^fr/i.test(v.lang); });
   rt.voice = fr.filter(function (v) { return v.localService; })[0] || fr[0] || null;
 }
+var voiceAt = 0;
+function voiceWarm() {
+  if (!('speechSynthesis' in window) || Date.now() - voiceAt < 1000) return;
+  voiceAt = Date.now();
+  try { rtPickVoice(); var u = new SpeechSynthesisUtterance('.'); u.volume = 0; u.lang = 'fr-FR'; if (rt.voice) u.voice = rt.voice; speechSynthesis.speak(u); } catch (e) {}
+}
+(function () {
+  if (!('speechSynthesis' in window)) return;
+  try { speechSynthesis.addEventListener('voiceschanged', rtPickVoice); } catch (e) {}
+  var once = function () { document.removeEventListener('pointerdown', once, true); document.removeEventListener('keydown', once, true); voiceWarm(); };
+  document.addEventListener('pointerdown', once, true); document.addEventListener('keydown', once, true);
+})();
 function rtSay(text) {
   rt.said = text; var el = document.getElementById('rt-said'); if (el) el.textContent = text;
   if (!('speechSynthesis' in window)) return;
@@ -1410,6 +1427,7 @@ function gsPhaseAt(T) {
 function gsEl() { return document.getElementById('gs'); }
 function gsHtml(h) { gsEl().innerHTML = '<div class="am-in">' + h + '</div>'; }
 function gsOpen() {
+  voiceWarm();
   if (gs.open || am.open || rt.open || !sel || !state.plan) return;
   var cp = cardioFor(sel.c, DAYS[sel.d]); if (cp.type === 'rien' || cp.min <= 0) return;
   gs.kind = cp.type === 'frac' ? 'frac' : 'facile'; gs.min = cp.min; gs.c = sel.c; gs.d = DAYS[sel.d]; gs.planId = state.plan.id; gs.date = dayDate(sel.c, gs.d);
@@ -1494,9 +1512,11 @@ function gsReady() {
 async function gsGo() {
   var id = gs.run; if (gs.phase !== 'ready') return;
   rtPickVoice(); var pl = gsPlan(gs.kind, gs.min); gs.ph = pl.ph; gs.ev = pl.ev; gs.end = pl.end; gs.fired = pl.ev.map(function () { return false; });
-  gs.acc = gsAcc(); gs.skip = 0; gs.pausedMs = 0; gs.paused = false; gs.lost = false; gs.dir = null; gs.lastZone = -1e9; gs.lastDraft = 0; gs.wake = '';
+  gs.acc = gsAcc(); gs.prog = undefined; gs.skip = 0; gs.pausedMs = 0; gs.paused = false; gs.lost = false; gs.dir = null; gs.lastZone = -1e9; gs.lastDraft = 0; gs.wake = '';
   gs.phase = 'run'; gs.t0 = Date.now(); gs.lastTick = gs.t0; if (gs.belt) gs.lastHR = gs.lastHR || gs.t0;
-  gsHtml('<p class="rtn" id="gs-name"></p>' + (gs.kind === 'frac' ? '<div class="gsrow"><button class="gsn" data-act="gs-prev" id="gs-prev" aria-label="Phase précédente">←</button><div class="val" id="gs-clock"></div><button class="gsn" data-act="gs-next" id="gs-next" aria-label="Phase suivante">→</button></div>' : '<div class="val" id="gs-clock"></div>') + '<p class="small num" id="gs-hr"></p><p class="small num" id="gs-zone"></p><p class="small num" id="gs-rest"></p><p class="small" id="gs-said" role="status"></p>' +
+  var dial = '<div class="gsdial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="arc" id="gs-arc" cx="50" cy="50" r="46" transform="rotate(-90 50 50)" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg>' +
+    '<div class="gsc"><div class="gsfc" id="gs-fc"></div><div class="small" id="gs-fcu"></div></div></div>';
+  gsHtml('<p class="rtn" id="gs-name"></p>' + (gs.kind === 'frac' ? '<div class="gsrow"><button class="gsn" data-act="gs-prev" id="gs-prev" aria-label="Phase précédente">←</button>' + dial + '<button class="gsn" data-act="gs-next" id="gs-next" aria-label="Phase suivante">→</button></div>' : dial) + '<div class="rtw" id="gs-clock"></div><p class="small num" id="gs-hr"></p><p class="small num" id="gs-zone"></p><p class="small num" id="gs-rest"></p><p class="small" id="gs-said" role="status"></p>' +
     '<button class="go" data-act="gs-pause" id="gs-pause">Pause</button><button class="quiet" data-act="gs-stop">Arrêter</button>');
   try { if (navigator.wakeLock) { var l = await navigator.wakeLock.request('screen'); if (id !== gs.run) { l.release(); return; } gs.lock = l; gs.wake = 'actif'; } } catch (e) { gs.wake = 'refusé'; }
   if (id !== gs.run) return;
@@ -1534,8 +1554,17 @@ function gsTick() {
   }
   var g = function (id) { return document.getElementById(id); }; if (!g('gs-name')) return;
   g('gs-name').textContent = gs.paused ? 'Pause' : ph.name;
-  g('gs-clock').textContent = T < GS.prep ? String(Math.max(1, Math.ceil(GS.prep - T))) : rtMmss(ph.to - T);
-  g('gs-hr').textContent = gs.belt ? 'FC ' + (live ? gs.hr + ' bpm' : '--') : 'Sans ceinture';
+  var fc, unit = '', clk = '', prog = Math.max(0, Math.min(1, (T - ph.from) / (ph.to - ph.from)));
+  if (T < GS.prep) { fc = String(Math.max(1, Math.ceil(GS.prep - T))); clk = 'Prépare-toi'; }
+  else if (gs.belt) { fc = live ? String(gs.hr) : '--'; unit = 'bpm'; clk = rtMmss(ph.to - T); }
+  else fc = rtMmss(ph.to - T);
+  g('gs-fc').textContent = fc; g('gs-fcu').textContent = unit; g('gs-clock').textContent = clk;
+  g('gs-hr').textContent = gs.belt ? '' : 'Sans ceinture';
+  var arc = g('gs-arc'); if (arc) {
+    if (gs.prog !== undefined && prog < gs.prog - 0.01) { arc.style.transition = 'none'; arc.style.strokeDashoffset = String(289.03 * (1 - prog)); void arc.getBoundingClientRect(); arc.style.transition = ''; }
+    else arc.style.strokeDashoffset = String(289.03 * (1 - prog));
+    gs.prog = prog;
+  }
   g('gs-zone').textContent = range ? 'Zone ' + range[0] + ' à ' + range[1] + ' bpm' + (live ? ' · ' + (gs.hr < range[0] ? 'sous la zone' : gs.hr > range[1] ? 'au-dessus de la zone' : 'dans la zone') : '') : (gs.kind === 'frac' && gs.zone && gs.zone.easy && T >= GS.prep ? 'Allure calme : ' + gs.zone.easy[0] + ' à ' + gs.zone.easy[1] + ' bpm' : '');
   if (g('gs-prev')) { g('gs-prev').disabled = gs.paused || T < GS.prep; g('gs-next').disabled = gs.paused || T < GS.prep || ph === gs.ph[gs.ph.length - 1]; }
   g('gs-rest').textContent = 'Reste ' + rtMmss(gs.end - T) + ' au total';
