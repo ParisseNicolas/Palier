@@ -1,0 +1,1442 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Carnet 9 jours</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Mise en page : en-tête + onglets, puis un seul panneau de travail centré, 920px max. */
+:root {
+  --bg: #edf0f4;
+  --surface: #ffffff;
+  --surface2: #f5f7fa;
+  --fg: #15212c;
+  --muted: #586979;
+  --line: #d3dae2;
+  --line2: #c3ccd6;
+  --force: #b8410c;
+  --force-soft: #fbe9de;
+  --cardio: #1a5bc7;
+  --cardio-soft: #e1ebfb;
+  --ok: #1d7a44;
+  --ok-soft: #dcf1e4;
+  --bad: #b42318;
+  --bad-soft: #fbe3e0;
+  --warn: #9a5b07;
+  --warn-soft: #fbefd5;
+  --font-head: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1319; --surface: #151d25; --surface2: #1b252f; --fg: #e8eef4; --muted: #94a5b5;
+    --line: #26323e; --line2: #34434f; --force: #f08d52; --force-soft: #3a2417;
+    --cardio: #7ea9f5; --cardio-soft: #1a2c47; --ok: #5fcf8d; --ok-soft: #163425;
+    --bad: #ff8b7f; --bad-soft: #3d1b18; --warn: #f0b95a; --warn-soft: #3a2b0f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1319; --surface: #151d25; --surface2: #1b252f; --fg: #e8eef4; --muted: #94a5b5;
+  --line: #26323e; --line2: #34434f; --force: #f08d52; --force-soft: #3a2417;
+  --cardio: #7ea9f5; --cardio-soft: #1a2c47; --ok: #5fcf8d; --ok-soft: #163425;
+  --bad: #ff8b7f; --bad-soft: #3d1b18; --warn: #f0b95a; --warn-soft: #3a2b0f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font: 400 16px/1.45 var(--font-body);
+  padding-block: 14px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 700; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h1 { font-size: 34px; line-height: 1; text-transform: uppercase; }
+h2 { font-size: 24px; line-height: 1.1; }
+h3 { font-size: 18px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13.5px; }
+.num { font-variant-numeric: tabular-nums; }
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 16px; }
+.status { color: var(--muted); font-size: 14px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 2px solid var(--line); }
+.tabs a {
+  font: 600 19px/1 var(--font-head); text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  text-decoration: none; padding: 12px 14px 10px; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap;
+}
+.tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--force); }
+.tabs a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--cardio); outline-offset: 2px;
+}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel > .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+.banner { border-radius: 8px; padding: 12px 14px; font-size: 15px; }
+.banner.warn { background: var(--warn-soft); color: var(--warn); }
+.banner.bad { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.banner.ok { background: var(--ok-soft); color: var(--ok); }
+.banner.info { background: var(--cardio-soft); color: var(--cardio); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.f { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--muted); font-weight: 500; min-width: 0; }
+label.chk { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--fg); }
+input[type=text], input[type=date], select, textarea {
+  font: 500 16px var(--font-body); color: var(--fg); background: var(--surface2); border: 1px solid var(--line2);
+  border-radius: 6px; padding: 9px 10px; width: 100%; min-width: 0;
+}
+textarea { min-height: 64px; resize: vertical; font-weight: 400; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--force); }
+button {
+  font: 600 16px var(--font-body); border-radius: 6px; padding: 10px 14px; border: 1px solid var(--line2);
+  background: var(--surface2); color: var(--fg); cursor: pointer;
+}
+button.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button.danger { color: var(--bad); border-color: var(--bad); background: transparent; }
+button.small { padding: 5px 10px; font-size: 13.5px; }
+button.rg[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+button:disabled { opacity: .4; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th { text-align: left; font: 600 13px var(--font-body); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 8px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td input[type=text], td select { padding: 6px 8px; min-width: 70px; }
+.chip { display: inline-block; font: 600 12.5px var(--font-body); padding: 2px 8px; border-radius: 99px; letter-spacing: .02em; }
+.chip.force { background: var(--force-soft); color: var(--force); }
+.chip.cardio { background: var(--cardio-soft); color: var(--cardio); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.off { background: var(--surface2); color: var(--muted); border: 1px solid var(--line); }
+.cyc { display: flex; flex-direction: column; gap: 10px; }
+.cyc-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.day {
+  text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px;
+  background: var(--surface2); border: 1px solid var(--line); font-weight: 400; min-width: 0;
+}
+.day.today { border: 2px solid var(--force); }
+.day .d { display: flex; justify-content: space-between; font: 700 17px var(--font-head); letter-spacing: .03em; }
+.day .l { font-size: 14px; }
+.sets { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.set { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; padding: 10px; background: var(--surface2); border-radius: 8px; border: 1px solid var(--line); }
+.set .what { grid-column: 1 / -1; font-weight: 600; }
+.big { font: 700 28px/1 var(--font-head); }
+.sep { height: 1px; background: var(--line); }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.steps li.done { color: var(--ok); }
+.legend { display: flex; gap: 14px; font-size: 13.5px; color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+svg text { fill: var(--muted); font: 12px var(--font-body); }
+svg .axis { stroke: var(--line2); }
+details > summary { cursor: pointer; font: 700 20px var(--font-head); padding: 4px 0; }
+details[open] > summary { margin-bottom: 10px; }
+.zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.zone { background: var(--surface2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.zone a { display: block; margin-top: 4px; }
+.zone b { display: block; font: 700 24px var(--font-head); }
+@media (max-width: 520px) { .tabs a { font-size: 16px; padding: 12px 7px 10px; letter-spacing: 0; flex: 1 1 auto; text-align: center; } .tabs { justify-content: space-between; } h1 { font-size: 28px; } .panel { padding: 14px; } .set { grid-template-columns: 1fr 1fr; } .set .what { grid-column: 1 / -1; } }
+.am { position: fixed; inset: 0; z-index: 10; overflow-y: auto; display: flex; padding: 24px 20px;
+  background: linear-gradient(180deg, #0b1426 0%, #17284a 60%, #3a3f63 100%); color: #e9eefb; text-align: center; }
+.am[hidden] { display: none; }
+.am-in { margin: auto; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.am h2 { font: 500 28px/1.2 var(--font-body); }
+.am p { color: #b9c4df; }
+.am ul { list-style: none; padding: 0; margin: 0; color: #b9c4df; display: flex; flex-direction: column; gap: 8px; }
+.am button { background: transparent; color: #e9eefb; border: 1px solid #7d8db8; border-radius: 99px; padding: 14px 28px; font-weight: 500; }
+.am button.go { background: #e9eefb; color: #0b1426; border-color: #e9eefb; }
+.am button.quiet { border: 0; color: #9facd0; padding: 8px; }
+.am .seg { display: flex; gap: 8px; }
+.am .seg button[aria-pressed="true"] { background: #7d8db855; border-color: #e9eefb; }
+.am svg { width: 220px; height: 220px; }
+.am circle { fill: none; stroke-width: 3; }
+.am .trk { stroke: #ffffff1f; }
+.am .arc { stroke: #aebdf0; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.am .val { font: 300 64px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="am" id="am" role="dialog" aria-modal="true" aria-label="Mesure du matin" hidden></div>
+<div class="wrap">
+  <header class="top">
+    <h1>Carnet 9 jours</h1>
+    <div class="status num" id="status"></div>
+  </header>
+  <div id="file-status" role="status" hidden></div>
+  <div id="storage-warn" class="banner warn" hidden>Le stockage du navigateur est indisponible. Tes données restent en mémoire tant que la page est ouverte. Copie une sauvegarde dans l'onglet Sauvegarde avant de fermer.</div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#profil">Profil</a><a href="#plan">Plan</a><a href="#seance">Séance</a><a href="#suivi">Suivi</a><a href="#sauvegarde">Données</a>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script>
+(function () {
+'use strict';
+var KEY = 'carnet9j-v1';
+var LIFTS = [
+  { id: 'squat', name: 'Squat', grp: 'bas', day: 'J1' },
+  { id: 'ohp', name: 'Développé militaire', grp: 'haut', day: 'J2' },
+  { id: 'pull', name: 'Tractions', grp: 'haut', day: 'J4' },
+  { id: 'dead', name: 'Soulevé de terre', grp: 'bas', day: 'J5' },
+  { id: 'row', name: 'Rowing (tirage barre)', grp: 'haut', day: 'J7' },
+  { id: 'bench', name: 'Développé couché', grp: 'haut', day: 'J8' }
+];
+var DAYS = ['J1','J2','J3','J4','J5','J6','J7','J8','J9'];
+var LIFT_BY_DAY = { J1: 'squat', J2: 'ohp', J4: 'pull', J5: 'dead', J7: 'row', J8: 'bench' };
+var CYC = ['c5', 'c3', 'c531', 'rec'];
+var CTYPE = { rien: 'Aucun cardio', facile: 'Vélo facile', frac: 'Vélo fractionné' };
+var ROUTES = ['profil', 'plan', 'seance', 'suivi', 'sauvegarde', 'test'];
+
+function defaults() {
+  return {
+    v: 1,
+    settings: { refMode: '1rm', tmFactor: 90, rounding: 2.5, bodyweight: '', amrap: false, rhrThreshold: 5, incHaut: 2.5, incBas: 5, pauseReduce: 5 },
+    maxes: {}, maxHist: [], cardioHist: [], fcmaxHist: [],
+    cycles: {
+      c5: { name: 'Cycle 5', sets: [[5,65],[5,70],[5,85]] },
+      c3: { name: 'Cycle 3', sets: [[3,70],[3,80],[3,90]] },
+      c531: { name: 'Cycle 5/3/1', sets: [[5,75],[3,85],[1,95]] },
+      rec: { name: 'Cycle de récupération', sets: [[5,40],[5,50],[5,60]] }
+    },
+    cardioPlan: {
+      normal: { J1:['rien',0], J2:['facile',30], J3:['frac',50], J4:['facile',40], J5:['rien',0], J6:['facile',75], J7:['rien',0], J8:['frac',50], J9:['facile',60] },
+      deload: { J1:['rien',0], J2:['rien',0], J3:['facile',45], J4:['rien',0], J5:['rien',0], J6:['facile',45], J7:['rien',0], J8:['rien',0], J9:['facile',45] }
+    },
+    plan: null, logs: {}, wellness: {}, archive: [], pauses: [], archiveLogs: []
+  };
+}
+function isObj(o) { return o && typeof o === 'object' && !Array.isArray(o); }
+function merge(base, extra) {
+  Object.keys(extra).forEach(function (k) {
+    if (isObj(base[k]) && isObj(extra[k]) && k !== 'maxes' && k !== 'logs' && k !== 'wellness') merge(base[k], extra[k]);
+    else base[k] = extra[k];
+  });
+  return base;
+}
+var storageOK = true;
+function load() {
+  var s = defaults();
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) merge(s, JSON.parse(raw));
+  } catch (e) { storageOK = false; }
+  return s;
+}
+var state = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; }
+  catch (e) { storageOK = false; }
+  document.getElementById('storage-warn').hidden = storageOK;
+  bkSchedule();
+}
+
+/* ---------- utilitaires ---------- */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function num(v) {
+  if (v === null || v === undefined || v === '') return NaN;
+  var n = parseFloat(String(v).replace(',', '.').replace(/\s/g, ''));
+  return isFinite(n) ? n : NaN;
+}
+function fmt(n, d) {
+  if (n === null || n === undefined || !isFinite(n)) return '—';
+  var r = Math.round(n * 100) / 100;
+  if (d !== undefined) return r.toFixed(d).replace('.', ',');
+  return String(r).replace('.', ',');
+}
+function kgs(n) { return n === null || n === undefined ? '—' : fmt(n) + ' kg'; }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function toStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayStr() { return toStr(new Date()); }
+function parseD(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function addDays(s, n) { var d = parseD(s); d.setDate(d.getDate() + n); return toStr(d); }
+function diffDays(a, b) { var x = parseD(a), y = parseD(b); return Math.round((Date.UTC(y.getFullYear(), y.getMonth(), y.getDate()) - Date.UTC(x.getFullYear(), x.getMonth(), x.getDate())) / 864e5); }
+function dlong(s) { return parseD(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function dshort(s) { return parseD(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+function dnum(s) { return parseD(s).toLocaleDateString('fr-FR'); }
+function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+
+/* ---------- calculs ---------- */
+function latestAsOf(f, date) {
+  var best = null;
+  state.cardioHist.forEach(function (e) {
+    if (e[f] !== null && e[f] !== undefined && e.date <= date && (best === null || e.date >= best.date)) best = { v: e[f], date: e.date };
+  });
+  return best;
+}
+function latest(f) { var m = latestAsOf(f, '9999-12-31'); return m ? m.v : null; }
+function asOfFor(c, d) { var sd = dayDate(c, d), t = todayStr(); return sd < t ? sd : t; }
+function restLabel(r) {
+  if (!r) return 'Aucune mesure';
+  if (r.src === 'matin') return 'Mesure du matin';
+  return 'Moyenne des ' + (r.src === '7j' ? '7' : '30') + ' jours précédents (' + r.n + ' mesure' + (r.n > 1 ? 's' : '') + ')';
+}
+function fcmaxLabel(m) { return m ? (m.src === 'test' ? 'Test du ' : 'Saisie du ') + dnum(m.date) : 'Aucune FC max enregistrée'; }
+function zoneCardHtml(type, a) {
+  var z = zones(a), r = type === 'frac' ? z.hard : z.easy;
+  if (!r) return '<div class="banner info" style="grid-column:1/-1">Aucune FC max enregistrée : renseigne-la dans la <a href="#test">page Test</a> pour obtenir ta zone cible en bpm.</div>';
+  return '<div class="zone"><span class="small muted">Zone cible (estimation)</span><b class="num">' + r[0] + ' à ' + r[1] + ' bpm</b><span class="small muted">' +
+    (type === 'frac' ? '90 à 95 % de la FC max' : (z.frest ? '60 à 70 % de la réserve cardiaque' : '65 à 75 % de la FC max')) + '</span></div>';
+}
+function cardioRef(c, d, type) {
+  var a = asOfFor(c, d), z = zones(a);
+  return '<div id="zone-card" class="zones">' + zoneCardHtml(type, a) + '</div>' +
+    '<div class="zones"><div class="zone"><span class="small muted">FC max de référence</span><b class="num">' + (z.fmax ? fmt(z.fmax.v) + ' bpm' : '—') + '</b><span class="small muted">' + esc(fcmaxLabel(z.fmax)) + '</span></div>' +
+    '<div class="zone"><span class="small muted">FC de repos de référence</span><b class="num">' + (z.frest ? fmt(z.frest.v, 1) + ' bpm' : '—') + '</b><span class="small muted">' + esc(restLabel(z.frest)) + '</span></div></div>' +
+    '<p class="small muted">Ces valeurs sont mesurées, pas saisies. La FC de repos vient de la mesure du matin, la FC max de la <a href="#test">page Test</a>.</p>';
+}
+function refreshCardioRef() {
+  if (!sel) return;
+  var c = sel.c, d = DAYS[sel.d], a = asOfFor(c, d), cp = cardioFor(c, d);
+  var zc = document.getElementById('zone-card'); if (zc) zc.innerHTML = zoneCardHtml(cp.type, a);
+  var tx = document.getElementById('cardio-text'); if (tx) tx.textContent = cardioText(cp.type, a);
+}
+function zoneLine(type, date) {
+  var t = todayStr(), z = zones(date < t ? date : t), r = type === 'frac' ? z.hard : type === 'facile' ? z.easy : null;
+  return r ? '<span class="small muted num">' + r[0] + ' à ' + r[1] + ' bpm</span>' : '';
+}
+function refOf(id) {
+  var m = num(state.maxes[id]);
+  if (!isFinite(m) || m <= 0) return null;
+  return m * (state.settings.refMode === 'tm' ? num(state.settings.tmFactor) / 100 : 1);
+}
+function inc() { var r = num(state.settings.rounding); return r > 0 ? r : 2.5; }
+function loadFor(id, pct) {
+  var r = refOf(id); if (r === null) return null;
+  return Math.round(r * pct / 100 / inc()) * inc();
+}
+function liftLabel(id, kg) {
+  if (kg === null) return '—';
+  var bw = num(state.settings.bodyweight);
+  if (id === 'pull' && isFinite(bw)) {
+    var l = kg - bw;
+    if (Math.abs(l) < 0.01) return 'poids du corps';
+    return (l > 0 ? '+' + fmt(l) + ' kg lestés' : fmt(l) + ' kg (assisté)') + ' (total ' + fmt(kg) + ' kg)';
+  }
+  return fmt(kg) + ' kg';
+}
+/* FC mesurées : la FC de repos vient uniquement des mesures du matin (wellness[date].hrv), la FC max du journal fcmaxHist. */
+function measures() {
+  return Object.keys(state.wellness).sort().filter(function (k) {
+    var h = state.wellness[k] && state.wellness[k].hrv; return h && isFinite(num(h.hr));
+  }).map(function (k) { var h = state.wellness[k].hrv; return { date: k, hr: num(h.hr), pos: h.pos === 'assis' ? 'assis' : 'allonge' }; });
+}
+function measMean(from, to) {
+  var l = measures().filter(function (m) { return m.date >= from && m.date <= to; });
+  return l.length ? { v: mean(l.map(function (m) { return m.hr; })), n: l.length } : null;
+}
+/* Séance : mesure du matin de la date, sinon moyenne des 7 jours précédents, sinon des 30 jours précédents, sinon rien. */
+function restFor(date) {
+  var w = state.wellness[date], h = w && w.hrv;
+  if (h && isFinite(num(h.hr))) return { v: num(h.hr), src: 'matin', n: 1 };
+  var m = measMean(addDays(date, -7), addDays(date, -1)); if (m) return { v: m.v, src: '7j', n: m.n };
+  m = measMean(addDays(date, -30), addDays(date, -1)); if (m) return { v: m.v, src: '30j', n: m.n };
+  return null;
+}
+/* Profil : moyenne des 30 derniers jours, aujourd'hui compris. */
+function restProfile() { var t = todayStr(); return measMean(addDays(t, -29), t); }
+/* FC max retenue : la plus haute des 12 derniers mois. */
+function fcmaxAsOf(a) {
+  var from = addDays(a, -365), best = null;
+  (state.fcmaxHist || []).forEach(function (e) {
+    var v = num(e.value);
+    if (isFinite(v) && e.date <= a && e.date > from && (best === null || v > best.v || (v === best.v && e.date > best.date))) best = { v: v, date: e.date, src: e.src };
+  });
+  return best;
+}
+function zones(asOf) {
+  var a = asOf || todayStr(), Fm = fcmaxAsOf(a), Rm = asOf ? restFor(a) : restProfile(), F = Fm ? Fm.v : null, R = Rm ? Rm.v : null;
+  var z = { easy: null, hard: null, uth: null, fmax: Fm, frest: Rm };
+  if (F) {
+    z.hard = [Math.round(F * 0.90), Math.round(F * 0.95)];
+    z.easy = R ? [Math.round(R + 0.60 * (F - R)), Math.round(R + 0.70 * (F - R))] : [Math.round(F * 0.65), Math.round(F * 0.75)];
+    if (R) z.uth = 15.3 * F / R;
+  }
+  return z;
+}
+function order() { return (state.plan && state.plan.order) || CYC; }
+function cid(c) { return order()[c]; }
+function cnameIn(o, c) {
+  var n = state.cycles[o[c]].name, k = o.filter(function (x) { return x === o[c]; }).length;
+  return k > 1 ? n + ' (' + (c + 1) + ')' : n;
+}
+function cname(c) { return cnameIn(order(), c); }
+function rawCardio(c, d) {
+  var set = state.cardioPlan[cid(c) === 'rec' ? 'deload' : 'normal'][d] || ['rien', 0];
+  return { type: set[0], min: num(set[1]) || 0, adj: false };
+}
+function cardioFor(c, d) {
+  var out = rawCardio(c, d), a = state.plan && state.plan.adj;
+  if (a && out.type === 'frac') {
+    var date = dayDate(c, d);
+    if (date >= a.resume) {
+      if (a.easyDays && date < addDays(a.resume, a.easyDays)) { out.type = 'facile'; out.adj = true; }
+      else if (a.easyFrac) {
+        var n = 0, i0 = Math.max(0, diffDays(state.plan.start, a.resume)), i1 = diffDays(state.plan.start, date);
+        for (var i = i0; i <= i1; i++) { if (rawCardio(Math.floor(i / 9), DAYS[i % 9]).type === 'frac') n++; }
+        if (n <= a.easyFrac) { out.type = 'facile'; out.adj = true; }
+      }
+    }
+  }
+  return out;
+}
+function cardioText(type, asOf) {
+  var z = zones(asOf);
+  if (type === 'facile') return 'Allure où tu peux parler' + (z.easy ? ', environ ' + z.easy[0] + ' à ' + z.easy[1] + ' bpm' : '');
+  if (type === 'frac') return 'Échauffement 15 min, 4 × 4 min' + (z.hard ? ' à ' + z.hard[0] + ' à ' + z.hard[1] + ' bpm (90 à 95 % FC max)' : ' à 90 à 95 % FC max') + ', récupération 3 min facile, retour au calme';
+  return '';
+}
+function prescription(c, id) {
+  return state.cycles[cid(c)].sets.map(function (s) { return { reps: s[0], pct: s[1], kg: loadFor(id, s[1]) }; });
+}
+
+/* ---------- plan et journaux ---------- */
+function posOf(date) {
+  if (!state.plan) return null;
+  var i = diffDays(state.plan.start, date);
+  if (i < 0) return { before: true, i: i };
+  var c = Math.floor(i / 9);
+  if (c >= order().length) return { after: true, i: i };
+  return { c: c, d: i % 9, i: i };
+}
+function lk(c, d, k) { return state.plan.id + '|' + c + '|' + d + '|' + k; }
+function getLog(c, d, k) { return state.logs[lk(c, d, k)] || null; }
+function ensureLog(c, d, k) { var key = lk(c, d, k); if (!state.logs[key]) state.logs[key] = {}; return state.logs[key]; }
+function dayDate(c, d) { return addDays(state.plan.start, c * 9 + DAYS.indexOf(d)); }
+var sel = null;
+function ensureSel() {
+  if (!state.plan) { sel = null; return; }
+  if (sel && sel.planId === state.plan.id) return;
+  var p = posOf(todayStr());
+  sel = { planId: state.plan.id, c: p && p.c !== undefined ? p.c : 0, d: p && p.d !== undefined ? p.d : 0 };
+}
+function newPlan(start, ord) {
+  state.plan = { id: Date.now().toString(36), start: start, base: null, order: (ord || CYC).slice(), adj: null };
+  sel = null;
+}
+
+/* ---------- statistiques de cycle ---------- */
+function cycleStats(c) {
+  var s = dayDate(c, 'J1'), e = addDays(s, 8);
+  var fDone = 0, fPlanned = 0, delta = 0, deltaN = 0, cPlanned = 0, cDone = 0;
+  DAYS.forEach(function (d) {
+    var lid = LIFT_BY_DAY[d];
+    if (lid) {
+      fPlanned++;
+      var lg = getLog(c, d, 'f');
+      if (lg && lg.done) {
+        fDone++;
+        var plannedTop = state.cycles[cid(c)].sets[2][0];
+        var r = lg.sets && lg.sets[2] ? num(lg.sets[2].reps) : NaN;
+        delta += (isFinite(r) ? r : plannedTop) - plannedTop; deltaN++;
+      }
+    }
+    var cp = cardioFor(c, d);
+    if (cp.type !== 'rien' && cp.min > 0) {
+      cPlanned += cp.min;
+      var cl = getLog(c, d, 'c');
+      if (cl && cl.done) { var m = num(cl.minutes); cDone += isFinite(m) ? m : cp.min; }
+    }
+  });
+  var bi = baseInfo(), rh = measures().filter(function (m) { return m.date >= s && m.date <= e && (!bi || m.pos === bi.pos); }).map(function (m) { return m.hr; });
+  return { c: c, start: s, end: e, fDone: fDone, fPlanned: fPlanned, delta: deltaN ? delta : null, cPlanned: cPlanned, cDone: cDone, rhr: mean(rh) };
+}
+/* Base de l'alerte : figée par macro-cycle. Moyenne des mesures des 30 jours précédant le début (7 minimum, même position),
+   sinon des 7 premières mesures du macro-cycle. Une fois calculée, elle est conservée dans le plan. Seuil de 7 : JUGEMENT. */
+function computeBase(P) {
+  var m = measures(), from = addDays(P.start, -30), pre = m.filter(function (x) { return x.date >= from && x.date < P.start; }), pos, l;
+  var na = pre.filter(function (x) { return x.pos === 'allonge'; }).length;
+  pos = na >= pre.length - na ? 'allonge' : 'assis';
+  l = pre.filter(function (x) { return x.pos === pos; });
+  if (l.length >= 7) return { v: mean(l.map(function (x) { return x.hr; })), pos: pos, n: l.length, kind: 'avant' };
+  var cyc = m.filter(function (x) { return x.date >= P.start; });
+  if (cyc.length) {
+    pos = cyc[0].pos; l = cyc.filter(function (x) { return x.pos === pos; }).slice(0, 7);
+    if (l.length >= 7) return { v: mean(l.map(function (x) { return x.hr; })), pos: pos, n: 7, kind: 'debut' };
+  }
+  return null;
+}
+function baseInfo() {
+  var P = state.plan; if (!P) return null;
+  if (P.base && isFinite(num(P.base.v))) return P.base;
+  var b = computeBase(P);
+  if (b) { P.base = b; save(); }
+  return b;
+}
+function baseRHR() { var b = baseInfo(); return b ? b.v : null; }
+function alerts(stats) {
+  var base = baseRHR(), thr = num(state.settings.rhrThreshold), out = [];
+  for (var i = 0; i < stats.length; i++) {
+    var a = stats[i], p = stats[i - 1], res = '';
+    if (p && a.delta !== null && p.delta !== null && a.rhr !== null && p.rhr !== null && base !== null) {
+      res = (a.delta < 0 && p.delta < 0 && a.rhr - base > thr && p.rhr - base > thr) ? 'bad' : 'ok';
+    }
+    out.push(res);
+  }
+  return out;
+}
+
+/* ---------- graphiques ---------- */
+function barChart(rows) {
+  var W = 560, H = 200, L = 40, B = 28, T = 12, R = 8, ih = H - T - B, iw = W - L - R;
+  var max = Math.max(60, Math.max.apply(null, rows.map(function (r) { return Math.max(r.p, r.d); })));
+  var top = Math.ceil(max / 60) * 60, s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Minutes de cardio prévues et réalisées par cycle">';
+  [0, top / 2, top].forEach(function (t) {
+    var y = T + ih - ih * t / top;
+    s += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(t) + '</text>';
+  });
+  var gw = iw / rows.length, bw = Math.min(34, gw / 3);
+  rows.forEach(function (r, i) {
+    var cx = L + gw * i + gw / 2, hp = ih * r.p / top, hd = ih * r.d / top;
+    s += '<rect x="' + (cx - bw - 2) + '" y="' + (T + ih - hp) + '" width="' + bw + '" height="' + hp + '" fill="var(--line2)"/>';
+    s += '<rect x="' + (cx + 2) + '" y="' + (T + ih - hd) + '" width="' + bw + '" height="' + hd + '" fill="var(--cardio)"/>';
+    s += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle">' + esc(r.label) + '</text>';
+  });
+  return s + '</svg>';
+}
+var rc = { range: 30, off: 0 };
+function rhrChart(pts, from, to, base) {
+  var W = 560, H = 190, L = 40, B = 28, T = 12, R = 12, ih = H - T - B, iw = W - L - R, span = Math.max(1, diffDays(from, to));
+  var vals = pts.map(function (p) { return p.v; }); if (base) vals.push(base.v);
+  var lo = Math.floor(Math.min.apply(null, vals) - 2), hi = Math.ceil(Math.max.apply(null, vals) + 2);
+  function X(d) { return L + iw * diffDays(from, d) / span; }
+  function Y(v) { return T + ih - ih * (v - lo) / (hi - lo); }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="FC de repos au réveil">';
+  [lo, (lo + hi) / 2, hi].forEach(function (t) { var y = Y(t); s += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + Math.round(t) + '</text>'; });
+  if (base) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(base.v) + '" y2="' + Y(base.v) + '" stroke="var(--force)" stroke-dasharray="5 4"/><text x="' + (W - R) + '" y="' + (Y(base.v) - 5) + '" text-anchor="end" style="fill:var(--force)">base ' + fmt(base.v, 1) + '</text>';
+  var seg = [], cur = [];
+  pts.forEach(function (p, i) { if (i && diffDays(pts[i - 1].date, p.date) > 7) { seg.push(cur); cur = []; } cur.push(p); });
+  if (cur.length) seg.push(cur);
+  seg.forEach(function (g) { if (g.length > 1) s += '<polyline fill="none" stroke="var(--cardio)" stroke-width="2" points="' + g.map(function (p) { return X(p.date) + ',' + Y(p.v); }).join(' ') + '"/>'; });
+  if (span <= 120 || pts.length <= 40) pts.forEach(function (p) {
+    var x = X(p.date), y = Y(p.v), t = '<title>' + dnum(p.date) + ' : ' + fmt(p.v, 0) + ' bpm, ' + (p.pos === 'assis' ? 'assis' : 'allongé') + '</title>';
+    s += p.pos === 'assis' ? '<polygon fill="var(--cardio)" points="' + x + ',' + (y - 5) + ' ' + (x + 5) + ',' + y + ' ' + x + ',' + (y + 5) + ' ' + (x - 5) + ',' + y + '">' + t + '</polygon>' : '<circle cx="' + x + '" cy="' + y + '" r="3.5" fill="var(--cardio)">' + t + '</circle>';
+  });
+  s += '<text x="' + L + '" y="' + (H - 9) + '">' + dshort(from) + '</text><text x="' + (W - R) + '" y="' + (H - 9) + '" text-anchor="end">' + dshort(to) + '</text>';
+  return s + '</svg>';
+}
+function rhrBox() {
+  var all = measures().map(function (m) { return { date: m.date, v: m.hr, pos: m.pos }; }), t = todayStr();
+  if (!all.length) return '<p class="muted">Aucune mesure. La FC de repos vient de la mesure du matin avec la ceinture (entre 6 h et 10 h).</p>';
+  var first = all[0].date, from, to, all_ = rc.range === 0;
+  if (all_) { from = first; to = t; } else { to = addDays(t, -rc.off * rc.range); from = addDays(to, -(rc.range - 1)); }
+  var pts = all.filter(function (p) { return p.date >= from && p.date <= to; });
+  function rb(v, l) { return '<button class="small rg" data-act="rc-range" data-v="' + v + '" aria-pressed="' + (rc.range === v) + '">' + l + '</button>'; }
+  var h = '<div class="row" style="gap:6px">' + rb(30, '30 j') + rb(90, '90 j') + rb(365, '1 an') + rb(0, 'Tout') +
+    '<span style="flex:1"></span><button class="small" data-act="rc-nav" data-v="-1" aria-label="Période précédente"' + (all_ || from <= first ? ' disabled' : '') + '>◀</button>' +
+    '<button class="small" data-act="rc-nav" data-v="1" aria-label="Période suivante"' + (all_ || rc.off === 0 ? ' disabled' : '') + '>▶</button></div>';
+  if (!pts.length) return h + '<p class="muted">Aucune mesure sur cette période.</p>';
+  var avg = mean(pts.map(function (p) { return p.v; }));
+  return h + '<p class="small muted num">Du ' + dshort(from) + ' au ' + dshort(to) + ' · ' + pts.length + ' mesure' + (pts.length > 1 ? 's' : '') + ' · moyenne ' + fmt(avg, 1) + ' bpm</p>' +
+    rhrChart(pts, from, to, baseInfo()) + '<p class="small muted">Une mesure par jour (la dernière enregistrée). Cercle : allongé, losange : assis.</p>';
+}
+
+/* ---------- vues ---------- */
+function statusLine() {
+  if (!state.plan) return 'Aucun macro-cycle en cours';
+  var p = posOf(todayStr());
+  if (p.before) return 'Début le ' + dshort(state.plan.start);
+  if (p.after) return 'Macro-cycle terminé';
+  return cname(p.c) + ' · ' + DAYS[p.d] + ' · jour ' + (p.i + 1) + ' sur ' + order().length * 9;
+}
+function inputText(attrs, val, ph) {
+  return '<input type="text" inputmode="decimal" autocomplete="off" ' + attrs + ' value="' + esc(val === null || val === undefined ? '' : val) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
+}
+
+function viewProfil() {
+  var s = state.settings, F = fcmaxAsOf(todayStr()), R = restProfile(), V = latest('vo2max');
+  var steps = [
+    ['Saisir tes maxes de force', LIFTS.some(function (l) { return refOf(l.id) !== null; })],
+    ['Enregistrer une FC max (page Test) et faire des mesures du matin', !!(F && R)],
+    ['Initialiser le macro-cycle dans l\'onglet Plan', !!state.plan]
+  ];
+  var h = '<div class="panel"><div class="head"><h2>Pour démarrer</h2></div><ol class="steps">' +
+    steps.map(function (x) { return '<li class="' + (x[1] ? 'done' : '') + '">' + esc(x[0]) + (x[1] ? ' (fait)' : '') + '</li>'; }).join('') + '</ol>' +
+    '<p class="small muted">Tout est enregistré dans ce navigateur, sur cet appareil. Utilise l\'onglet Sauvegarde pour garder une copie.</p></div>';
+
+  h += '<section class="panel"><div class="head"><h2>Maxes de force</h2><span class="small muted">Charge maximale sur 1 répétition (1RM), mesurée ou estimée</span></div>' +
+    '<div class="fields">' +
+    '<label class="f">Les pourcentages portent sur<select data-act="setting" data-k="refMode"><option value="1rm"' + (s.refMode === '1rm' ? ' selected' : '') + '>le 1RM</option><option value="tm"' + (s.refMode === 'tm' ? ' selected' : '') + '>le training max</option></select></label>' +
+    '<label class="f">Training max (% du 1RM)' + inputText('data-act="setting" data-k="tmFactor"', s.tmFactor) + '</label>' +
+    '<label class="f">Arrondi des charges (kg)' + inputText('data-act="setting" data-k="rounding"', s.rounding) + '</label>' +
+    '<label class="f">Poids du corps (kg), pour les tractions' + inputText('data-act="setting" data-k="bodyweight"', s.bodyweight, 'facultatif') + '</label></div>' +
+    '<div class="scroll"><table><thead><tr><th>Mouvement</th><th>Jour</th><th>Max (kg)</th><th>Référence de calcul</th></tr></thead><tbody>' +
+    LIFTS.map(function (l) {
+      return '<tr><td><b>' + esc(l.name) + '</b></td><td>' + l.day + '</td><td>' + inputText('data-act="max" data-id="' + l.id + '"', state.maxes[l.id], 'kg') + '</td><td class="num" id="ref-' + l.id + '"></td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<p class="small muted">Pour les tractions, saisis la charge totale pour 1 répétition (poids du corps plus lest).</p></section>';
+
+  h += '<section class="panel"><div class="head"><h2>Cardio</h2><span class="small muted">FC mesurées, non modifiables</span></div><div class="zones">' +
+    '<div class="zone"><span class="small muted">FC max</span><b class="num">' + (F ? fmt(F.v) + ' bpm' : '—') + '</b><span class="small muted">' + (F ? esc(fcmaxLabel(F)) + ' · la plus haute des 12 derniers mois' : 'Aucune FC max enregistrée') + '</span><a href="#test">Page Test</a></div>' +
+    '<div class="zone"><span class="small muted">FC de repos</span><b class="num">' + (R ? fmt(R.v, 1) + ' bpm' : '—') + '</b><span class="small muted">' + (R ? 'Moyenne de ' + R.n + ' mesure' + (R.n > 1 ? 's' : '') + ' du matin sur 30 jours' : 'Aucune mesure du matin sur 30 jours') + '</span></div></div>' +
+    '<div class="fields"><label class="f">VO2max (ml/kg/min)' + inputText('data-act="cardiofield" data-f="vo2max"', V, 'ml/kg/min') + '</label></div>' +
+    '<div id="zones"></div><div id="cardio-hist"></div></section>';
+
+    h += '<section class="panel"><div class="head"><h2>Charges prévues</h2><span class="small muted" id="prev-note"></span></div><div class="scroll" id="preview"></div></section>';
+  return h;
+}
+function profilDerived() {
+  LIFTS.forEach(function (l) {
+    var el = document.getElementById('ref-' + l.id); if (!el) return;
+    var r = refOf(l.id); el.textContent = r === null ? '—' : fmt(r) + ' kg';
+  });
+  var z = zones(), zh = '', V = latest('vo2max');
+  if (z.easy) {
+    zh = '<div class="zones"><div class="zone"><span class="small muted">Cardio facile (estimation)</span><b class="num">' + z.easy[0] + ' à ' + z.easy[1] + ' bpm</b><span class="small muted">' + (z.frest ? '60 à 70 % de la réserve cardiaque' : '65 à 75 % de la FC max') + '</span></div>' +
+      '<div class="zone"><span class="small muted">Fractionné (estimation)</span><b class="num">' + z.hard[0] + ' à ' + z.hard[1] + ' bpm</b><span class="small muted">90 à 95 % de la FC max</span></div>' +
+      (z.uth ? '<div class="zone"><span class="small muted">VO2max estimée (formule d\'Uth, 2004)</span><b class="num">' + fmt(z.uth, 0) + ' ml/kg/min</b><span class="small muted">' + (V ? 'Comparaison avec ta valeur saisie : ' + fmt(V) : 'Estimation grossière, à confirmer par un test') + '</span></div>' : '') + '</div>';
+  } else zh = '<p class="small muted">Enregistre une FC max dans la <a href="#test">page Test</a> pour obtenir tes zones en bpm.</p>';
+  document.getElementById('zones').innerHTML = zh + (z.easy ? '<p class="small muted" style="margin-top:8px">Pour chaque séance de l\'onglet Séance, la FC de repos est celle du matin, sinon la moyenne des 7 jours précédents, sinon des 30 jours précédents.</p>' : '');
+  var hist = state.cardioHist.filter(function (e) { return e.vo2max; }).slice(0, 12);
+  document.getElementById('cardio-hist').innerHTML = hist.length ? '<details><summary>Historique de la VO2max</summary><div class="scroll"><table><tbody>' +
+    state.cardioHist.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return x.e.vo2max; }).sort(function (p, q) { return p.e.date < q.e.date ? 1 : p.e.date > q.e.date ? -1 : q.i - p.i; }).slice(0, 12).map(function (x) {
+      return '<tr><td class="num">' + dnum(x.e.date) + '</td><td>' + 'VO2max ' + fmt(x.e.vo2max) + '</td><td><button class="small" data-act="del-cardio" data-i="' + x.i + '">Supprimer</button></td></tr>';
+    }).join('') + '</tbody></table></div></details>' : '';
+  var any = LIFTS.some(function (l) { return refOf(l.id) !== null; });
+  document.getElementById('prev-note').textContent = any ? 'Séries 1, 2 et 3, en kg' : 'Saisis tes maxes pour voir les charges';
+  document.getElementById('preview').innerHTML = '<table><thead><tr><th>Mouvement</th>' + CYC.map(function (c) {
+    var d = state.cycles[c]; return '<th>' + esc(d.name) + '<br><span class="small muted" style="text-transform:none;letter-spacing:0">' + d.sets.map(function (x) { return x[0]; }).join(' / ') + ' reps</span></th>';
+  }).join('') + '</tr></thead><tbody>' + LIFTS.map(function (l) {
+    return '<tr><td><b>' + esc(l.name) + '</b></td>' + CYC.map(function (c, ci) {
+      return '<td class="num">' + state.cycles[c].sets.map(function (x) { var k = loadFor(l.id, x[1]); return k === null ? '—' : fmt(k); }).join(' / ') + '</td>';
+    }).join('') + '</tr>';
+  }).join('') + '</tbody></table>';
+}
+
+function dayTile(c, d) {
+  var lid = LIFT_BY_DAY[d], cp = cardioFor(c, d), date = dayDate(c, d), p = posOf(todayStr());
+  var isToday = p && p.c === c && p.d === DAYS.indexOf(d);
+  var fl = getLog(c, d, 'f'), cl = getLog(c, d, 'c'), h = '';
+  if (lid) {
+    var pr = prescription(c, lid);
+    h += '<span class="l"><span class="chip force">Force</span> ' + esc(LIFTS.filter(function (x) { return x.id === lid; })[0].name) + (fl && fl.done ? ' <span class="chip ok">fait</span>' : '') + '</span>' +
+      '<span class="small muted num">' + pr.map(function (x) { return x.kg === null ? x.reps + ' × ' + x.pct + ' %' : fmt(x.kg); }).join(' / ') + (pr[0].kg === null ? '' : ' kg') + '</span>';
+  }
+  if (cp.type !== 'rien' && cp.min > 0) {
+    h += '<span class="l"><span class="chip cardio">Cardio</span> ' + CTYPE[cp.type] + ' ' + cp.min + ' min' + (cp.adj ? ' <span class="chip off">adapté</span>' : '') + (cl && cl.done ? ' <span class="chip ok">fait</span>' : '') + '</span>' + zoneLine(cp.type, date);
+  }
+  if (!h) h = '<span class="small muted">Repos</span>';
+  return '<button class="day' + (isToday ? ' today' : '') + '" data-act="goto" data-c="' + c + '" data-d="' + d + '"><span class="d"><span>' + d + '</span><span class="small muted" style="font-family:var(--font-body);font-weight:500">' + dshort(date) + '</span></span>' + h + '</button>';
+}
+function planOverview() {
+  var out = '';
+  order().forEach(function (id, c) {
+    var s = dayDate(c, 'J1'), e = dayDate(c, 'J9'), def = state.cycles[id];
+    out += '<section class="panel cyc"><div class="cyc-head"><h2>' + esc(cname(c)) + '</h2><span class="small muted num">' + dshort(s) + ' au ' + dshort(e) + ' · ' + def.sets.map(function (x) { return x[0] + ' × ' + x[1] + ' %'; }).join(', ') + '</span></div><div class="days">' +
+      DAYS.map(function (d) { return dayTile(c, d); }).join('') + '</div></section>';
+  });
+  return out;
+}
+function planParams() {
+  var h = '<section class="panel"><details><summary>Pourcentages par cycle</summary><div class="scroll"><table><thead><tr><th>Cycle</th><th>S1 reps</th><th>S1 %</th><th>S2 reps</th><th>S2 %</th><th>S3 reps</th><th>S3 %</th></tr></thead><tbody>' +
+    CYC.map(function (c) {
+      return '<tr><td><b>' + esc(state.cycles[c].name) + '</b></td>' + state.cycles[c].sets.map(function (x, si) {
+        return '<td>' + inputText('data-act="pct" data-c="' + c + '" data-s="' + si + '" data-k="0"', x[0]) + '</td><td>' + inputText('data-act="pct" data-c="' + c + '" data-s="' + si + '" data-k="1"', x[1]) + '</td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div><p class="small muted" style="margin-top:8px">Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %.</p></details></section>';
+  function cardioTable(w, title) {
+    return '<h3 style="margin:10px 0 6px">' + title + '</h3><div class="scroll"><table><thead><tr><th>Jour</th><th>Type</th><th>Minutes</th></tr></thead><tbody>' + DAYS.map(function (d) {
+      var v = state.cardioPlan[w][d];
+      return '<tr><td><b>' + d + '</b></td><td><select data-act="cplan" data-w="' + w + '" data-d="' + d + '" data-k="0">' + Object.keys(CTYPE).map(function (k) { return '<option value="' + k + '"' + (v[0] === k ? ' selected' : '') + '>' + CTYPE[k] + '</option>'; }).join('') + '</select></td><td>' + inputText('data-act="cplan" data-w="' + w + '" data-d="' + d + '" data-k="1"', v[1]) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  }
+  h += '<section class="panel"><details><summary>Cardio par jour</summary>' + cardioTable('normal', 'Cycles 5, 3 et 5/3/1') + cardioTable('deload', 'Cycle de récupération') + '</details></section>';
+  return h;
+}
+function viewPlan() {
+  if (!state.plan) {
+    var miss = LIFTS.filter(function (l) { return refOf(l.id) === null; });
+    return '<section class="panel"><div class="head"><h2>Initialiser le macro-cycle</h2></div>' +
+      '<p>Un macro-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.</p>' +
+      (miss.length ? '<div class="banner warn">Maxes manquants : ' + miss.map(function (l) { return esc(l.name); }).join(', ') + '. Les charges afficheront « — » tant qu\'ils ne sont pas saisis dans le Profil.</div>' : '') +
+      '<div class="row"><label class="f" style="max-width:220px">Date de début<input type="date" id="start-date" value="' + todayStr() + '"></label><button class="primary" data-act="init" style="align-self:end">Initialiser le plan</button></div></section>' + planParams();
+  }
+  var last = addDays(state.plan.start, order().length * 9 - 1), h = pausePanel() + '<div id="plan-overview" style="display:flex;flex-direction:column;gap:16px">' + planOverview() + '</div>' + planParams();
+  var s = state.settings;
+  h += '<section class="panel"><div class="head"><h2>Macro-cycle suivant</h2></div><p class="small muted">Archive le plan en cours, augmente tes maxes et démarre un nouveau macro-cycle.</p><div class="fields">' +
+    '<label class="f">Ajout haut du corps (kg)' + inputText('data-act="setting" data-k="incHaut"', s.incHaut) + '</label>' +
+    '<label class="f">Ajout bas du corps (kg)' + inputText('data-act="setting" data-k="incBas"', s.incBas) + '</label>' +
+    '<label class="f">Début<input type="date" id="next-start" value="' + addDays(last, 1) + '"></label></div>' +
+    '<div class="row"><button data-act="newmacro">Archiver et démarrer le suivant</button><button class="danger" data-act="reset-plan">Supprimer ce plan</button></div></section>';
+  return h;
+}
+
+function viewSeance() {
+  if (!state.plan) return '<section class="panel"><h2>Séance</h2><p>Initialise d\'abord le macro-cycle dans l\'onglet <a href="#plan">Plan</a>.</p></section>';
+  ensureSel();
+  var c = sel.c, d = DAYS[sel.d], lid = LIFT_BY_DAY[d], cp = cardioFor(c, d), date = dayDate(c, d), p = posOf(todayStr());
+  var h = wellnessPanel(date) + '<section class="panel"><div class="head"><h2>' + esc(cname(c)) + ' · ' + d + '</h2><span class="muted">' + esc(dlong(date)) + '</span></div><div class="row">' +
+    '<select data-act="sel-c" style="width:auto">' + order().map(function (k, i) { return '<option value="' + i + '"' + (i === c ? ' selected' : '') + '>' + esc(cname(i)) + '</option>'; }).join('') + '</select>' +
+    '<select data-act="sel-d" style="width:auto">' + DAYS.map(function (k, i) { return '<option value="' + i + '"' + (i === sel.d ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select>' +
+    (p && p.c !== undefined ? '<button class="small" data-act="today">Aujourd\'hui</button>' : '') + '</div></section>';
+  if (!lid && (cp.type === 'rien' || cp.min <= 0)) h += '<section class="panel"><p>Aucune séance prévue ce jour. Repos.</p></section>';
+  if (lid) {
+    var lift = LIFTS.filter(function (x) { return x.id === lid; })[0], pr = prescription(c, lid), lg = getLog(c, d, 'f') || {}, amrap = state.settings.amrap && cid(c) !== 'rec';
+    h += '<section class="panel"><div class="head"><h2><span class="chip force" style="vertical-align:3px">Force</span> ' + esc(lift.name) + '</h2>' + (lg.done ? '<span class="chip ok">Séance faite</span>' : '') + '</div><div class="sets">' +
+      pr.map(function (x, i) {
+        var sv = lg.sets && lg.sets[i] ? lg.sets[i] : {}, last = i === 2;
+        return '<div class="set"><div class="what">Série ' + (i + 1) + ' : ' + x.reps + (amrap && last ? '+' : '') + ' reps à ' + x.pct + ' %' + (x.kg === null ? '' : ' = ' + liftLabel(lid, x.kg)) + (amrap && last ? ' (à l\'échec)' : '') + '</div>' +
+          '<label class="f">Reps faites' + inputText('data-act="setf" data-i="' + i + '" data-k="reps"', sv.reps, String(x.reps)) + '</label>' +
+          '<label class="f">Charge (kg)' + inputText('data-act="setf" data-i="' + i + '" data-k="kg"', sv.kg, x.kg === null ? 'kg' : fmt(x.kg)) + '</label></div>';
+      }).join('') + '</div>' +
+      '<label class="f">Notes' + '<textarea data-act="fnote" rows="2">' + esc(lg.note || '') + '</textarea></label>' +
+      '<div class="row"><button data-act="asplanned-f">Valider comme prévu</button><button class="' + (lg.done ? '' : 'primary') + '" data-act="done-f">' + (lg.done ? 'Rouvrir la séance' : 'Terminer la séance') + '</button></div></section>';
+  }
+  if (cp.type !== 'rien' && cp.min > 0) {
+    var cl = getLog(c, d, 'c') || {};
+    h += '<section class="panel"><div class="head"><h2><span class="chip cardio" style="vertical-align:3px">Cardio</span> ' + CTYPE[cp.type] + ' · ' + cp.min + ' min</h2>' + (cl.done ? '<span class="chip ok">Séance faite</span>' : '') + '</div>' +
+      '<p id="cardio-text">' + esc(cardioText(cp.type, asOfFor(c, d))) + '</p>' + cardioRef(c, d, cp.type) + '<p class="small muted">' + (lid ? 'À faire après la séance de force. ' : '') + (cp.adj ? 'Fractionné remplacé par du cardio facile après l\'interruption.' : '') + '</p>' +
+      '<div class="fields"><label class="f">Minutes faites' + inputText('data-act="cf" data-k="minutes"', cl.minutes, String(cp.min)) + '</label>' +
+      '<div class="f">FC moyenne<b class="num" style="font-size:16px;color:var(--fg)">' + (cl.avgHR ? fmt(cl.avgHR) + ' bpm' : '—') + '</b><span class="small">Mesurée en séance guidée, non modifiable</span></div>' +
+      '<label class="f">Effort ressenti (1 à 10)' + inputText('data-act="cf" data-k="rpe"', cl.rpe) + '</label></div>' +
+      '<label class="f">Notes<textarea data-act="cf" data-k="note" rows="2">' + esc(cl.note || '') + '</textarea></label>' +
+      '<div class="row"><button data-act="asplanned-c">Valider comme prévu</button><button class="' + (cl.done ? '' : 'primary') + '" data-act="done-c">' + (cl.done ? 'Rouvrir la séance' : 'Terminer la séance') + '</button></div></section>';
+  }
+  return h;
+}
+
+function wellnessPanel(date) {
+  var w = state.wellness[date] || {}, r = restFor(date);
+  return '<section class="panel"><div class="head"><h2>Réveil du ' + esc(dshort(date)) + '</h2><span class="small muted">Alimente l\'alerte de surcharge dans Suivi</span></div><div class="fields">' +
+    '<div class="f">FC de repos au réveil<b class="num" style="font-size:16px;color:var(--fg)">' + (r ? fmt(r.v, r.src === 'matin' ? 0 : 1) + ' bpm' : '—') + '</b><span class="small">' + esc(restLabel(r)) + '</span></div>' +
+    '<label class="f">Sommeil (heures)' + inputText('data-act="well" data-k="sleep"', w.sleep) + '</label></div>' +
+    (w.hrv ? '<p class="small muted num">HRV à la ceinture : RMSSD ' + fmt(w.hrv.rmssd) + ' ms (ln ' + fmt(w.hrv.ln, 2) + '), ' + (AM_POS[w.hrv.pos] || '').toLowerCase() + ', FC ' + fmt(w.hrv.hr) + ' bpm</p>' : '') +
+    (date === todayStr() && amInWindow() ? '<div class="row"><button class="small" data-act="am-open">Mesurer avec la ceinture</button></div>' : '') + '</section>';
+}
+
+function viewSuivi() {
+  var h = '';
+  if (!state.plan) {
+    h = '<section class="panel"><h2>Suivi</h2><p>Initialise d\'abord le macro-cycle dans l\'onglet <a href="#plan">Plan</a>.</p></section>';
+  } else {
+    var stats = order().map(function (x, i) { return cycleStats(i); }), al = alerts(stats), bad = al.indexOf('bad') >= 0, enough = al.indexOf('ok') >= 0 || bad;
+    h += bad ? '<div class="banner bad">Volume trop élevé : force en baisse sur 2 cycles consécutifs et FC de repos au-dessus de la base. Retire d\'abord la séance du J4, puis le fractionné du J8.</div>'
+      : enough ? '<div class="banner ok">Aucune alerte de surcharge sur les cycles analysés.</div>'
+      : '<div class="banner info">L\'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position).</div>';
+    h += '<section class="panel"><div class="head"><h2>Cycles</h2><span class="small muted">Base FC de repos : ' + (baseInfo() ? fmt(baseInfo().v, 1) + ' bpm (' + AM_POS[baseInfo().pos].toLowerCase() + ', ' + baseInfo().n + ' mesures)' : 'en attente de 7 mesures') + '</span></div><div class="scroll"><table><thead><tr><th>Cycle</th><th>Force</th><th>Cardio (min)</th><th>Écart reps</th><th>FC repos moy.</th><th>Alerte</th></tr></thead><tbody>' +
+      stats.map(function (s, i) {
+        return '<tr><td><b>' + esc(cname(i)) + '</b><br><span class="small muted">' + dshort(s.start) + ' au ' + dshort(s.end) + '</span></td><td class="num">' + s.fDone + ' / ' + s.fPlanned + '</td><td class="num">' + fmt(s.cDone) + ' / ' + fmt(s.cPlanned) + '</td><td class="num">' + (s.delta === null ? '—' : (s.delta > 0 ? '+' : '') + s.delta) + '</td><td class="num">' + (s.rhr === null ? '—' : fmt(s.rhr, 1)) + '</td><td>' + (al[i] === 'bad' ? '<span class="chip" style="background:var(--bad-soft);color:var(--bad)">Trop élevé</span>' : al[i] === 'ok' ? '<span class="chip ok">OK</span>' : '<span class="chip off">—</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="small muted">Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d\'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus ' + fmt(num(state.settings.rhrThreshold)) + ' bpm sur ces 2 cycles.</p></section>';
+    h += '<section class="panel"><div class="head"><h2>Minutes de cardio par cycle</h2><div class="legend"><span><i class="sw" style="background:var(--line2)"></i>Prévu</span><span><i class="sw" style="background:var(--cardio)"></i>Fait</span></div></div>' +
+      barChart(stats.map(function (s, i) { return { label: cname(i).replace('Cycle de récupération', 'Récup.').replace('Cycle ', 'C'), p: s.cPlanned, d: s.cDone }; })) + '</section>';
+    h += '<section class="panel"><div class="head"><h2>FC de repos au réveil</h2><label class="f" style="flex-direction:row;align-items:center;gap:8px">Seuil d\'alerte (bpm)<span style="width:70px">' + inputText('data-act="setting" data-k="rhrThreshold"', state.settings.rhrThreshold) + '</span></label></div><div id="rhr-box" style="display:flex;flex-direction:column;gap:12px">' + rhrBox() + '</div></section>';
+  }
+  if (state.maxHist.length) {
+    h += '<section class="panel"><div class="head"><h2>Progression des maxes</h2></div><div class="scroll"><table><thead><tr><th>Date</th><th>Mouvement</th><th>Max</th><th></th></tr></thead><tbody>' +
+      state.maxHist.map(function (e, i) { return { e: e, i: i }; }).reverse().slice(0, 30).map(function (x) {
+        var nm = LIFTS.filter(function (l) { return l.id === x.e.lift; })[0];
+        return '<tr><td class="num">' + dnum(x.e.date) + '</td><td>' + esc(nm ? nm.name : x.e.lift) + '</td><td class="num">' + kgs(x.e.value) + '</td><td><button class="small" data-act="del-max" data-i="' + x.i + '">Supprimer</button></td></tr>';
+      }).join('') + '</tbody></table></div></section>';
+  }
+  return h + pausesPanels();
+}
+
+function logSummary(key, lg) {
+  var p = key.split('|'), day = p[2], kind = p[3], t;
+  if (kind === 'f') {
+    var lid = LIFT_BY_DAY[day], nm = LIFTS.filter(function (l) { return l.id === lid; })[0];
+    t = (nm ? nm.name : 'Force') + ' : ' + ((lg.sets || []).map(function (s) { return (s.reps === '' || s.reps === undefined ? '?' : s.reps) + ' × ' + (s.kg === '' || s.kg === undefined ? '?' : fmt(s.kg)); }).join(', ') || 'pas de série saisie');
+  } else {
+    t = 'Cardio : ' + (lg.minutes === '' || lg.minutes === undefined ? '?' : fmt(lg.minutes)) + ' min' + (lg.avgHR ? ', FC ' + lg.avgHR : '');
+  }
+  return { day: day, text: t, done: !!lg.done };
+}
+function pausesPanels() {
+  var h = '';
+  if (state.pauses.length) {
+    h += '<section class="panel"><div class="head"><h2>Interruptions</h2></div><div class="scroll"><table><thead><tr><th>Date</th><th>Durée</th><th>Reprise</th></tr></thead><tbody>' +
+      state.pauses.slice().reverse().map(function (x) { return '<tr><td class="num">' + dnum(x.date) + '</td><td class="num">' + x.days + ' jours</td><td>' + esc(PTYPES[x.type] || x.type) + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+  }
+  if (state.archiveLogs.length) {
+    h += '<section class="panel"><div class="head"><h2>Séances archivées</h2><span class="small muted">Cycles recommencés après une interruption</span></div>' +
+      state.archiveLogs.slice().reverse().map(function (a) {
+        var keys = Object.keys(a.logs).sort(), nd = keys.filter(function (k) { return a.logs[k].done; }).length;
+        return '<details><summary>' + esc(a.cname) + ' · archivé le ' + dnum(a.when) + ' · ' + nd + ' séance' + (nd > 1 ? 's' : '') + ' faite' + (nd > 1 ? 's' : '') + '</summary><div class="scroll"><table><tbody>' +
+          keys.map(function (k) { var s = logSummary(k, a.logs[k]); return '<tr><td><b>' + s.day + '</b></td><td>' + esc(s.text) + '</td><td>' + (s.done ? '<span class="chip ok">fait</span>' : '<span class="chip off">non terminé</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+      }).join('') + '</section>';
+  }
+  return h;
+}
+
+function viewTest() {
+  var t = todayStr(), F = fcmaxAsOf(t), list = (state.fcmaxHist || []).map(function (e, i) { return { e: e, i: i }; }).sort(function (p, q) { return p.e.date < q.e.date ? 1 : p.e.date > q.e.date ? -1 : q.i - p.i; });
+  return '<section class="panel"><div class="head"><h2>FC max</h2><span class="small muted">Seule FC saisissable à la main</span></div>' +
+    '<div class="zones"><div class="zone"><span class="small muted">FC max retenue</span><b class="num">' + (F ? fmt(F.v) + ' bpm' : '—') + '</b><span class="small muted">' + (F ? esc(fcmaxLabel(F)) + ' · la plus haute des 12 derniers mois' : 'Aucune FC max enregistrée') + '</span></div></div>' +
+    '<div class="fields"><label class="f">FC max relevée (bpm)<input type="text" inputmode="numeric" id="fcmax-val" autocomplete="off" placeholder="bpm"></label>' +
+    '<label class="f">Date<input type="date" id="fcmax-date" value="' + t + '" max="' + t + '"></label></div>' +
+    '<div class="row"><button class="primary" data-act="fcmax-add">Enregistrer</button><span id="fcmax-msg" class="small muted" role="status"></span></div>' +
+    '<p class="small muted">Entre une valeur relevée lors d\'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois. Estimation de forme, pas un avis médical. Le test rampe guidé sera ajouté sur cette page.</p></section>' +
+    (list.length ? '<section class="panel"><div class="head"><h2>Historique des FC max</h2></div><div class="scroll"><table><tbody>' + list.map(function (x) {
+      return '<tr><td class="num">' + dnum(x.e.date) + '</td><td class="num">' + fmt(x.e.value) + ' bpm</td><td>' + (x.e.src === 'test' ? 'Test' : 'Saisie') + '</td><td><button class="small" data-act="fcmax-del" data-i="' + x.i + '">Supprimer</button></td></tr>';
+    }).join('') + '</tbody></table></div></section>' : '');
+}
+
+/* Anciennes FC saisies à la main : elles ne sont plus utilisées, leur suppression se fait après le téléchargement d'une copie. */
+var legacyCopied = false;
+function legacyFC() {
+  var n = { ref: 0, well: 0, logs: 0, base: 0 };
+  function has(v) { return v !== undefined && v !== null && v !== ''; }
+  state.cardioHist.forEach(function (e) { if (has(e.fcmax) || has(e.fcrest)) n.ref++; });
+  Object.keys(state.wellness).forEach(function (k) { var w = state.wellness[k]; if (w && has(w.rhr) && !w.hrv) n.well++; });
+  Object.keys(state.logs).forEach(function (k) { if (state.logs[k] && has(state.logs[k].avgHR)) n.logs++; });
+  state.archiveLogs.forEach(function (a) { Object.keys(a.logs || {}).forEach(function (k) { if (has(a.logs[k].avgHR)) n.logs++; }); });
+  if (state.plan && has(state.plan.baseRHR)) n.base++;
+  n.total = n.ref + n.well + n.logs + n.base;
+  return n;
+}
+function legacyPurge() {
+  state.cardioHist = state.cardioHist.filter(function (e) { delete e.fcmax; delete e.fcrest; return e.vo2max !== undefined && e.vo2max !== null && e.vo2max !== ''; });
+  Object.keys(state.wellness).forEach(function (k) {
+    var w = state.wellness[k]; if (!w) return; if (!w.hrv) delete w.rhr;
+    if (!Object.keys(w).length) delete state.wellness[k];
+  });
+  Object.keys(state.logs).forEach(function (k) { if (state.logs[k]) delete state.logs[k].avgHR; });
+  state.archiveLogs.forEach(function (a) { Object.keys(a.logs || {}).forEach(function (k) { delete a.logs[k].avgHR; }); });
+  if (state.plan) delete state.plan.baseRHR;
+}
+function legacyBanner() {
+  var n = legacyFC(); if (!n.total) return '';
+  var parts = [];
+  if (n.ref) parts.push(n.ref + ' FC max ou de repos de référence');
+  if (n.well) parts.push(n.well + ' FC de repos au réveil');
+  if (n.logs) parts.push(n.logs + ' FC moyenne' + (n.logs > 1 ? 's' : '') + ' de séance');
+  if (n.base) parts.push('la base de l\'alerte du plan');
+  return '<section class="panel" id="legacy"><div class="head"><h2>FC saisies à la main</h2></div><p>Ces valeurs ne sont plus utilisées : ' + parts.join(', ') + '. Les FC sont désormais mesurées avec la ceinture. Télécharge d\'abord une copie du carnet, puis supprime-les. Les mesures du matin, les charges, le sommeil et la VO2max sont conservés.</p>' +
+    '<div class="row"><button data-act="legacy-copy">Télécharger une copie</button><button class="danger" data-act="legacy-purge"' + (legacyCopied ? '' : ' disabled') + '>Supprimer les FC saisies</button></div>' +
+    '<p class="small muted">' + (legacyCopied ? 'Copie demandée : vérifie que le fichier est bien dans tes téléchargements avant de supprimer.' : 'La suppression est possible après le téléchargement. Elle ne peut être annulée qu\'avec cette copie.') + '</p></section>';
+}
+function viewSauvegarde() {
+  return bkPanel() + '<section class="panel"><div class="head"><h2>Sauvegarde</h2></div>' +
+    '<p>Tes données sont stockées dans ce navigateur, sur cet appareil, et dans le fichier de sauvegarde si tu en as choisi un. Vider les données du site, changer de navigateur ou utiliser une fenêtre privée les rend indisponibles dans le navigateur. Copie le texte ci-dessous pour en garder une sauvegarde.</p>' +
+    '<textarea id="backup" rows="8" spellcheck="false" style="font-family:monospace;font-size:13px">' + esc(JSON.stringify(state)) + '</textarea>' +
+    '<div class="row"><button class="primary" data-act="copy">Copier la sauvegarde</button><button data-act="import">Restaurer depuis ce texte</button><span id="backup-msg" class="small muted" role="status"></span></div>' +
+    '<p class="small muted">Pour restaurer, remplace tout le texte par ta sauvegarde puis clique sur Restaurer. Cela remplace les données actuelles.</p></section>' +
+    '<section class="panel"><div class="head"><h2>Tout effacer</h2></div><p class="small muted">Supprime maxes, mesures cardio, plan et séances de ce navigateur.</p><div class="row"><button class="danger" data-act="reset-all">Tout effacer</button></div></section>';
+}
+
+/* ---------- sauvegarde automatique dans un fichier ---------- */
+/* Le fichier contient le même JSON que la sauvegarde texte. Règle principale : ne jamais remplacer
+   un contenu que l'application n'a pas elle-même écrit ou chargé, ni écrire un carnet vide sur des données. */
+var bkSupported = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+var BK_TYPES = [{ description: 'Sauvegarde Carnet 9 jours', accept: { 'application/json': ['.json'] } }];
+var bk = { handle: null, last: '', status: 'none', savedAt: null, error: '', msg: '', blocked: false };
+var bkQueue = Promise.resolve(), bkTimer = null;
+
+function bkDb(mode, fn) {
+  return new Promise(function (ok, ko) {
+    var open = indexedDB.open('carnet9j-fichier', 1);
+    open.onupgradeneeded = function () { open.result.createObjectStore('k'); };
+    open.onerror = function () { ko(open.error); };
+    open.onsuccess = function () {
+      var db = open.result, tx = db.transaction('k', mode), out = fn(tx.objectStore('k'));
+      tx.oncomplete = function () { db.close(); ok(out && out.result); };
+      tx.onerror = tx.onabort = function () { db.close(); ko(tx.error); };
+    };
+  });
+}
+function bkRemember() {
+  var rec = { handle: bk.handle, last: bk.last, savedAt: bk.savedAt, blocked: bk.blocked };
+  return bkDb('readwrite', function (st) { st.put(rec, 'lien'); }).catch(function () {
+    bk.msg = 'Le lien vers le fichier ne pourra pas être mémorisé : il faudra le resélectionner.';
+  });
+}
+function bkRun(fn) {
+  bkQueue = bkQueue.then(fn).catch(function (e) { bk.status = 'error'; bk.error = (e && (e.name + ' : ' + e.message)) || 'erreur inconnue'; bkShow(); });
+  return bkQueue;
+}
+function bkParse(text) {
+  try {
+    var o = JSON.parse(text);
+    return isObj(o) && o.v === 1 && isObj(o.settings) ? merge(defaults(), o) : null;
+  } catch (e) { return null; }
+}
+function bkEmpty(s) { return JSON.stringify(s) === JSON.stringify(defaults()); }
+async function bkAllowed(handle, ask) {
+  var o = { mode: 'readwrite' };
+  if (!handle.queryPermission) return true;
+  if (await handle.queryPermission(o) === 'granted') return true;
+  return ask ? (await handle.requestPermission(o)) === 'granted' : false;
+}
+async function bkWrite(force) {
+  var h = bk.handle; if (!h) { bk.status = 'none'; bkShow(); return; }
+  if (!(await bkAllowed(h, false))) { bk.status = 'perm'; bkShow(); return; }
+  var file = await h.getFile(), current = await file.text(), text = JSON.stringify(state);
+  if (current === text) {
+    bk.last = text; bk.status = 'ok'; bk.blocked = false; bk.savedAt = file.lastModified;
+    await bkRemember(); bkShow(); return;
+  }
+  /* Un blocage reste en place tant que l'utilisateur n'a pas choisi une version. */
+  if (!force && bk.blocked && current !== '') { bk.status = 'conflict'; bkShow(); return; }
+  if (!force && current !== '') {
+    var inFile = bkParse(current);
+    if (current !== bk.last || (bkEmpty(state) && !(inFile && bkEmpty(inFile)))) { await bkBlock(); return; }
+  }
+  /* Fichier vide alors qu'il avait été rempli, et carnet vide : on ne conclut rien, on demande. */
+  if (!force && current === '' && bk.last && bkEmpty(state)) { await bkBlock(); return; }
+  var w = await h.createWritable();
+  try { await w.write(text); await w.close(); }
+  catch (e) { try { await w.abort(); } catch (x) {} throw e; }
+  bk.last = text; bk.status = 'ok'; bk.blocked = false; bk.error = ''; bk.savedAt = (await h.getFile()).lastModified;
+  await bkRemember(); bkShow();
+}
+async function bkBlock() { bk.blocked = true; bk.status = 'conflict'; await bkRemember(); bkShow(); }
+/* Carnet devenu vide alors que le fichier contenait des données (effacement, nettoyage partiel). */
+function bkGuard() {
+  var prev = bk.last ? bkParse(bk.last) : null;
+  if (bk.handle && !bk.blocked && prev && !bkEmpty(prev) && bkEmpty(state)) { bk.blocked = true; bk.status = 'conflict'; bkRemember(); }
+}
+function bkSchedule() {
+  if (!bkSupported || !bk.handle) { bkShow(); return; }
+  bkGuard();
+  if (bk.status === 'ok') { bk.status = 'pending'; bkShow(); }
+  clearTimeout(bkTimer);
+  bkTimer = setTimeout(function () { bkTimer = null; bkRun(function () { return bkWrite(false); }); }, 600);
+}
+function bkFlush() { if (bkTimer) { clearTimeout(bkTimer); bkTimer = null; bkRun(function () { return bkWrite(false); }); } }
+
+function bkApply(text, data) {
+  state = data; sel = null; pauseDraft = null;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageOK = true; } catch (e) { storageOK = false; }
+  render();
+}
+/* Les sélecteurs de fichier doivent être ouverts directement depuis le clic. */
+async function bkCreate() {
+  var h = await window.showSaveFilePicker({ suggestedName: 'carnet9j-sauvegarde.json', types: BK_TYPES });
+  var granted = await bkAllowed(h, true);
+  await bkRun(async function () {
+    bk.handle = h; bk.last = ''; bk.savedAt = null; bk.msg = ''; bk.blocked = false;
+    bk.status = granted ? 'pending' : 'perm';
+    await bkRemember(); await bkWrite(false);
+  });
+}
+async function bkRestore() {
+  var h = (await window.showOpenFilePicker({ types: BK_TYPES, multiple: false }))[0];
+  var text = await (await h.getFile()).text(), data = bkParse(text);
+  if (!data) { bk.msg = 'Ce fichier est vide ou n\'est pas une sauvegarde du carnet. Rien n\'a été modifié.'; bkShow(); return; }
+  if (!bkEmpty(state) && JSON.stringify(state) !== JSON.stringify(data) &&
+      !confirm('Remplacer les données affichées par celles du fichier ' + h.name + ' ?')) return;
+  var granted = false;
+  try { granted = await bkAllowed(h, true); } catch (e) {}
+  await bkRun(async function () {
+    clearTimeout(bkTimer); bkTimer = null;
+    bk.handle = h; bk.blocked = false; bk.last = text; bk.savedAt = (await h.getFile()).lastModified; bk.msg = 'Sauvegarde restaurée depuis ' + h.name + '.';
+    bk.status = granted ? 'pending' : 'perm';
+    bkApply(text, data);
+    await bkRemember();
+    if (granted) await bkWrite(false); else bkShow();
+  });
+}
+async function bkAction(act) {
+  bk.msg = '';
+  try {
+    if (act === 'bk-create') await bkCreate();
+    else if (act === 'bk-restore') await bkRestore();
+    else if (act === 'bk-allow') { if (await bkAllowed(bk.handle, true)) await bkRun(function () { return bkWrite(false); }); }
+    else if (act === 'bk-retry') await bkRun(function () { return bkWrite(false); });
+    else if (act === 'bk-load') {
+      if (!bkEmpty(state) && !confirm('Remplacer les données affichées par celles du fichier ?')) return;
+      if (!(await bkAllowed(bk.handle, true))) return;
+      await bkRun(async function () {
+        var text = await (await bk.handle.getFile()).text(), data = bkParse(text);
+        if (!data) { bk.msg = 'Le fichier est vide ou illisible. Rien n\'a été modifié.'; bkShow(); return; }
+        bk.last = text; bk.blocked = false; bk.msg = 'Données du fichier chargées.'; bkApply(text, data); await bkWrite(false);
+      });
+    } else if (act === 'bk-force') {
+      if (!confirm('Remplacer le contenu du fichier par les données affichées ? L\'ancien contenu sera perdu.')) return;
+      if (await bkAllowed(bk.handle, true)) await bkRun(function () { bk.msg = ''; return bkWrite(true); });
+    } else if (act === 'bk-unlink') {
+      await bkRun(async function () {
+        clearTimeout(bkTimer); bkTimer = null; bk.handle = null; bk.last = ''; bk.savedAt = null; bk.blocked = false; bk.status = 'none'; bk.msg = '';
+        await bkDb('readwrite', function (st) { st.delete('lien'); }); bkShow();
+      });
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    bk.msg = 'Action impossible : ' + ((e && (e.name + ', ' + e.message)) || 'erreur inconnue'); bkShow();
+  }
+}
+function bkWhen() {
+  if (!bk.savedAt) return 'jamais';
+  var d = new Date(bk.savedAt);
+  return d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR');
+}
+function bkBtn(act, label, cls) { return '<button class="small ' + (cls || '') + '" data-act="' + act + '">' + label + '</button>'; }
+function bkBox() {
+  if (!bkSupported) return { cls: 'warn', html: 'Sauvegarde automatique dans un fichier indisponible sur ce navigateur ou à cette adresse. Utilise la sauvegarde texte de l\'onglet Données.' };
+  var name = bk.handle ? esc(bk.handle.name) : '', last = 'Dernière sauvegarde fichier : ' + bkWhen() + '.', cls = 'warn', t, b = '';
+  if (!bk.handle) {
+    if (bkEmpty(state)) { t = 'Carnet vide. Si tu as une sauvegarde, restaure-la avant de saisir quoi que ce soit.'; b = bkBtn('bk-restore', 'Restaurer depuis un fichier', 'primary'); }
+    else { t = 'Aucune sauvegarde automatique : un nettoyage du navigateur effacerait tes données.'; b = bkBtn('bk-create', 'Créer le fichier de sauvegarde', 'primary') + bkBtn('bk-restore', 'Restaurer depuis un fichier'); }
+  } else if (bk.status === 'ok') { cls = 'ok'; t = last + ' Fichier : ' + name + '.'; }
+  else if (bk.status === 'pending') { cls = 'info'; t = 'Sauvegarde en attente. ' + last; }
+  else if (bk.status === 'perm') { t = 'Autorisation requise pour écrire dans ' + name + '. ' + last; b = bkBtn('bk-allow', 'Autoriser la sauvegarde', 'primary'); }
+  else if (bk.status === 'conflict') {
+    cls = 'bad'; t = 'Rien n\'a été écrit : le contenu de ' + name + ' diffère de ce que l\'application attend. Choisis la version à garder.';
+    b = bkBtn('bk-load', 'Charger le fichier', 'primary') + bkBtn('bk-force', 'Remplacer le fichier', 'danger');
+  } else { cls = 'bad'; t = 'Échec de la sauvegarde (' + esc(bk.error) + '). ' + last; b = bkBtn('bk-retry', 'Réessayer') + bkBtn('bk-restore', 'Choisir un autre fichier'); }
+  return { cls: cls, html: t + (bk.msg ? '<br>' + esc(bk.msg) : '') + (b ? '<div class="row" style="margin-top:8px">' + b + '</div>' : '') };
+}
+function bkShow() {
+  var box = bkBox(), el = document.getElementById('file-status');
+  var sig = box.cls + box.html;
+  /* Ne pas recréer les boutons à l'identique : un toucher en cours serait perdu. */
+  if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.className = 'banner ' + box.cls; el.innerHTML = box.html; }
+  el.hidden = false;
+}
+function bkPanel() {
+  if (!bkSupported) return '';
+  return '<section class="panel"><div class="head"><h2>Fichier automatique</h2></div>' +
+    '<p>Après chaque saisie validée, le carnet est réécrit dans le fichier choisi. L\'état de la sauvegarde s\'affiche en haut de la page. Après un nettoyage du navigateur, utilise « Restaurer depuis un fichier ».</p>' +
+    '<p class="small muted">Pour créer un fichier, donne-lui un nouveau nom : choisir un fichier existant dans cette fenêtre peut le vider. Pour reprendre un fichier existant, passe toujours par « Restaurer ». Place-le hors d\'un dossier synchronisé en ligne si tes données doivent rester sur l\'appareil.</p>' +
+    '<div class="row">' + bkBtn('bk-restore', 'Restaurer depuis un fichier') +
+    (bkEmpty(state) ? '' : bkBtn('bk-create', bk.handle ? 'Créer un autre fichier' : 'Créer le fichier de sauvegarde')) +
+    (bk.handle ? bkBtn('bk-unlink', 'Arrêter la sauvegarde automatique') : '') + '</div></section>';
+}
+async function bkInit() {
+  bkShow();
+  if (!bkSupported) return;
+  await bkRun(async function () {
+    var rec = null;
+    try { rec = await bkDb('readonly', function (st) { return st.get('lien'); }); } catch (e) {}
+    if (rec && rec.handle && !bk.handle) { bk.handle = rec.handle; bk.last = rec.last || ''; bk.savedAt = rec.savedAt || null; bk.blocked = !!rec.blocked; bkGuard(); await bkWrite(false); if (route() === 'sauvegarde') render(); }
+  });
+}
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') bkFlush(); });
+
+/* ---------- mesure du matin (FC de repos et HRV) ---------- */
+/* Protocole : voir sources dans la documentation de la fonction. 90 s de stabilisation, 60 s d'enregistrement,
+   respiration libre. Indicateur : RMSSD (écart quadratique moyen entre intervalles RR successifs). */
+var AM = { from: 6, to: 10, stab: 90, rec: 60, maxArt: 5, silence: 5000, minBeats: 30 };
+var AM_POS = { allonge: 'Allongé', assis: 'Assis' };
+var am = { open: false, phase: 'idle', run: 0, device: null, timer: null, lock: null, dismissed: '', result: null };
+
+function amInWindow(d) { var h = (d || new Date()).getHours(); return h >= AM.from && h < AM.to; }
+function amDoneToday() { var w = state.wellness[todayStr()]; return !!(w && w.hrv); }
+function amPos() { try { return localStorage.getItem('carnet9j-am-pos') === 'assis' ? 'assis' : 'allonge'; } catch (e) { return 'allonge'; } }
+function amParse(dv) {
+  var flags = dv.getUint8(0), i = 1, hr;
+  if (flags & 1) { hr = dv.getUint16(i, true); i += 2; } else { hr = dv.getUint8(i); i += 1; }
+  if (flags & 8) i += 2;
+  var rr = [];
+  if (flags & 16) for (; i + 1 < dv.byteLength; i += 2) rr.push(dv.getUint16(i, true) * 1000 / 1024);
+  return { hr: hr, rr: rr, contact: (flags & 4) ? !!(flags & 2) : null };
+}
+/* Un intervalle est écarté s'il est hors de 300 à 2000 ms, ou s'il s'éloigne de plus de 20 % de la médiane
+   de ses voisins (seuil choisi, non validé). Les différences ne franchissent jamais un intervalle écarté. */
+function amStats(rr) {
+  var ok = rr.map(function (v, i) {
+    if (v < 300 || v > 2000) return false;
+    var near = rr.slice(Math.max(0, i - 2), i + 3).filter(function (x) { return x >= 300 && x <= 2000; }).sort(function (a, b) { return a - b; });
+    var m = near.length % 2 ? near[(near.length - 1) / 2] : (near[near.length / 2 - 1] + near[near.length / 2]) / 2;
+    return Math.abs(v - m) <= 0.2 * m;
+  });
+  var good = rr.filter(function (v, i) { return ok[i]; }), sq = [], i;
+  for (i = 1; i < rr.length; i++) if (ok[i] && ok[i - 1]) sq.push(Math.pow(rr[i] - rr[i - 1], 2));
+  var rmssd = sq.length ? Math.sqrt(mean(sq)) : null;
+  return {
+    beats: rr.length, kept: good.length, pairs: sq.length,
+    artPct: rr.length ? 100 * (rr.length - good.length) / rr.length : 100,
+    hr: good.length ? 60000 / mean(good) : null,
+    rmssd: rmssd, ln: rmssd > 0 ? Math.log(rmssd) : null,
+    seconds: rr.reduce(function (a, b) { return a + b; }, 0) / 1000
+  };
+}
+function amCheck(st) {
+  if (!st.beats) return 'La ceinture n\'a transmis aucun intervalle entre battements.';
+  if (st.artPct > AM.maxArt) return 'Signal trop irrégulier : ' + fmt(st.artPct, 1) + ' % des battements écartés (limite ' + AM.maxArt + ' %). Humidifie les électrodes et reste immobile.';
+  if (st.kept < AM.minBeats || st.seconds < AM.rec * 0.85 || st.rmssd === null) return 'Enregistrement incomplet. Vérifie le contact de la ceinture.';
+  return '';
+}
+/* Moyenne de ln RMSSD et de la FC sur les 7 derniers jours, même position, au moins 3 mesures. */
+function amWeek(pos) {
+  var t = todayStr(), from = addDays(t, -6), list = [];
+  Object.keys(state.wellness).forEach(function (k) {
+    var h = state.wellness[k].hrv; if (h && h.pos === pos && k >= from && k <= t) list.push(h);
+  });
+  return { n: list.length, ln: list.length >= 3 ? mean(list.map(function (h) { return h.ln; })) : null, hr: list.length >= 3 ? mean(list.map(function (h) { return h.hr; })) : null };
+}
+
+function amEl() { return document.getElementById('am'); }
+function amHtml(h) { var el = amEl(); el.innerHTML = '<div class="am-in">' + h + '</div>'; }
+function amButton(act, label, cls) { return '<button class="' + (cls || '') + '" data-act="' + act + '">' + label + '</button>'; }
+function amOpen() {
+  if (am.open) return;
+  am.open = true; am.result = null; amEl().hidden = false; document.body.style.overflow = 'hidden'; amIntro();
+}
+function amClose() {
+  amStop(); am.open = false; am.phase = 'idle'; am.result = null; am.dismissed = todayStr();
+  amEl().hidden = true; document.body.style.overflow = '';
+  if (location.hash === '#matin') location.hash = state.plan ? 'seance' : 'profil'; else render();
+}
+function amAuto() {
+  if (location.hash === '#matin') amOpen();
+  /* Pas d'ouverture automatique sur un carnet vide ou une sauvegarde à arbitrer : la restauration passe avant. */
+  else if (!am.open && amInWindow() && !amDoneToday() && am.dismissed !== todayStr() && !bkEmpty(state) && bk.status !== 'conflict') amOpen();
+}
+function amIntro(msg) {
+  am.phase = 'intro';
+  var pos = amPos();
+  amHtml('<h2>Bonjour</h2>' + (msg ? '<p role="alert">' + esc(msg) + '</p>' : '') +
+    '<ul><li>Au réveil, après être passé aux toilettes</li><li>Avant café et petit-déjeuner</li><li>Ceinture humidifiée, au calme</li><li>Immobile, sans parler, respiration naturelle</li></ul>' +
+    '<div class="seg">' + Object.keys(AM_POS).map(function (k) { return '<button data-act="am-pos" data-pos="' + k + '" aria-pressed="' + (k === pos) + '">' + AM_POS[k] + '</button>'; }).join('') + '</div>' +
+    '<p class="small">Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin.</p>' +
+    (amInWindow() ? '' : '<p class="small">Hors du créneau de ' + AM.from + ' h à ' + AM.to + ' h : essai sans enregistrement.</p>') +
+    amButton('am-start', 'Commencer', 'go') + amButton('am-close', 'Passer', 'quiet'));
+}
+function amStop() {
+  am.run++; clearInterval(am.timer); am.timer = null;
+  if (am.device) {
+    try { am.device.removeEventListener('gattserverdisconnected', am.onCut); am.device.gatt.disconnect(); } catch (e) {}
+    am.device = null;
+  }
+  if (am.lock) { try { am.lock.release(); } catch (e) {} am.lock = null; }
+}
+function amFail(msg) { amStop(); amIntro(msg); }
+async function amStart() {
+  if (!navigator.bluetooth) { amIntro('Bluetooth indisponible ici. Utilise Chrome sur Android, à une adresse en HTTPS.'); return; }
+  amStop();
+  var id = am.run, t0 = null, last = 0, rr = [], began = Date.now();
+  am.phase = 'connect';
+  amHtml('<p>Connexion à la ceinture</p>' + amButton('am-cancel', 'Annuler', 'quiet'));
+  try {
+    var device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
+    if (id !== am.run) return;
+    am.device = device;
+    am.onCut = function () { if (id === am.run) amFail('Connexion perdue pendant la mesure. Recommence.'); };
+    device.addEventListener('gattserverdisconnected', am.onCut);
+    var server = await device.gatt.connect(), service = await server.getPrimaryService('heart_rate');
+    var ch = await service.getCharacteristic('heart_rate_measurement');
+    if (id !== am.run) { try { device.gatt.disconnect(); } catch (x) {} return; }
+    ch.addEventListener('characteristicvaluechanged', function (e) {
+      if (id !== am.run) return;
+      var m = amParse(e.target.value), now = Date.now();
+      if (m.hr === 0 || m.contact === false) return;
+      last = now;
+      if (t0 === null) { t0 = now; amMeasureView(); return; }
+      var s = (now - t0) / 1000;
+      if (s > AM.stab && s <= AM.stab + AM.rec) Array.prototype.push.apply(rr, m.rr);
+    });
+    await ch.startNotifications();
+    if (id !== am.run) return;
+    began = Date.now();
+  } catch (e) {
+    if (id !== am.run) return;
+    amFail(e && e.name === 'NotFoundError' ? 'Aucune ceinture choisie.' : 'Connexion impossible : ' + (e && e.message)); return;
+  }
+  try {
+    if (navigator.wakeLock) {
+      var l = await navigator.wakeLock.request('screen');
+      if (id !== am.run) { l.release(); return; }
+      am.lock = l;
+    }
+  } catch (e) {}
+  am.timer = setInterval(function () {
+    if (id !== am.run) return;
+    var now = Date.now();
+    if (t0 === null) { if (now - began > 20000) amFail('Aucune donnée. Vérifie le contact de la ceinture.'); return; }
+    var s = (now - t0) / 1000, total = AM.stab + AM.rec;
+    if (now - last > AM.silence) { amFail('Signal interrompu. Vérifie la ceinture et recommence.'); return; }
+    if (s >= total + 0.5) { amFinish(rr); return; }
+    amTick(s, total);
+  }, 250);
+}
+function amMeasureView() {
+  am.phase = 'measure';
+  amHtml('<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="46"/><circle class="arc" id="am-arc" cx="50" cy="50" r="46" transform="rotate(-90 50 50)" stroke-dasharray="289.03" stroke-dashoffset="289.03"/></svg>' +
+    '<p id="am-phase" role="status">Installe-toi</p><p class="small">Tu peux fermer les yeux. Laisse cette page ouverte.</p>' + amButton('am-cancel', 'Arrêter', 'quiet'));
+}
+function amTick(s, total) {
+  var arc = document.getElementById('am-arc'), ph = document.getElementById('am-phase'); if (!arc || !ph) return;
+  arc.style.strokeDashoffset = String(289.03 * (1 - Math.min(1, s / total)));
+  var text = s < AM.stab ? 'Installe-toi' : 'Mesure en cours';
+  if (ph.textContent !== text) ph.textContent = text;
+}
+function amFinish(rr) {
+  var st = amStats(rr), why = amCheck(st);
+  amStop();
+  try { if (navigator.vibrate) navigator.vibrate([200, 150, 200]); } catch (e) {}
+  if (why) { amIntro(why); return; }
+  am.phase = 'result';
+  var now = new Date();
+  am.result = { date: todayStr(), save: amInWindow(now), hrv: { rmssd: Math.round(st.rmssd * 10) / 10, ln: Math.round(st.ln * 1000) / 1000, hr: Math.round(st.hr), pos: amPos(), at: now.toISOString(), beats: st.beats, artPct: Math.round(st.artPct * 10) / 10 } };
+  amResult();
+}
+function amResult() {
+  var r = am.result, h = r.hrv, w = state.wellness[r.date] || {}, week = amWeek(h.pos);
+  var old = w.hrv ? num(w.hrv.hr) : NaN;
+  amHtml('<p>FC de repos</p><div class="val">' + h.hr + '</div><p>bpm</p><p>HRV (RMSSD)</p><div class="val">' + fmt(Math.round(h.rmssd)) + '</div><p>ms</p>' +
+    '<p class="small">ln RMSSD ' + fmt(h.ln, 2) + ' · ' + AM_POS[h.pos].toLowerCase() + ' · ' + fmt(h.artPct, 1) + ' % de battements écartés</p>' +
+    '<p class="small">' + (week.ln === null ? 'Repère sur 7 jours disponible à partir de 3 mesures enregistrées (' + week.n + ' pour l\'instant).' : 'Moyenne enregistrée sur 7 jours (' + week.n + ' mesures) : ln RMSSD ' + fmt(week.ln, 2) + ', FC ' + fmt(week.hr, 0) + ' bpm.') + '</p>' +
+    (r.save && isFinite(old) ? '<p class="small">La mesure déjà enregistrée aujourd\'hui (' + fmt(old) + ' bpm) sera remplacée.</p>' : '') +
+    (r.save ? amButton('am-save', 'Enregistrer', 'go') + amButton('am-close', 'Ne pas enregistrer', 'quiet') : '<p class="small">Essai hors créneau, non enregistré.</p>' + amButton('am-close', 'Fermer', 'go')) +
+    '<p class="small">Estimation de forme, pas un avis médical.</p>');
+}
+function amAction(el) {
+  var act = el.dataset.act;
+  if (act === 'am-open') amOpen();
+  else if (act === 'am-start') amStart();
+  else if (act === 'am-cancel') amFail('Mesure arrêtée.');
+  else if (act === 'am-close') amClose();
+  else if (act === 'am-pos') { try { localStorage.setItem('carnet9j-am-pos', el.dataset.pos); } catch (e) {} amIntro(); }
+  else if (act === 'am-save' && am.result) {
+    var r = am.result; if (!state.wellness[r.date]) state.wellness[r.date] = {};
+    state.wellness[r.date].hrv = r.hrv; baseInfo(); save(); amClose();
+  }
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { if (am.phase === 'connect' && am.device) amFail('Mesure interrompue : la page a été quittée.'); else if (am.phase === 'measure') amFail('Mesure interrompue : la page a été quittée.'); }
+  else if (!am.open) amAuto();
+});
+window.addEventListener('hashchange', function () { if (location.hash === '#matin') amOpen(); });
+
+/* ---------- interruption ---------- */
+var pauseDraft = null;
+var PTYPES = {
+  shift: 'Reprendre au jour où tu t\'es arrêté',
+  cycleJ1: 'Reprendre au J1 du cycle en cours',
+  back: 'Reculer d\'un cycle',
+  recup: 'Nouveau macro-cycle avec un cycle de récupération'
+};
+function defaultPauseType(n) { return n <= 7 ? 'shift' : n <= 14 ? 'cycleJ1' : n <= 28 ? 'back' : 'recup'; }
+function planPause(n, type) {
+  var P = state.plan, o = order(), len = o.length * 9, today = todayStr();
+  var iNow = diffDays(P.start, today), iStop = Math.min(Math.max(0, iNow - n), len - 1), cStop = Math.floor(iStop / 9);
+  var r = { n: n, type: type, archiveFrom: null, easyFrac: 0, easyDays: 0, newOrder: null, reduce: false, today: today }, target = iStop;
+  if (type === 'shift') { r.easyFrac = n >= 3 ? 1 : 0; }
+  else if (type === 'cycleJ1') { target = cStop * 9; r.easyDays = 3; r.archiveFrom = cStop; }
+  else if (type === 'back') {
+    var id = o[cStop], tc = (id === 'c5' || id === 'rec' || cStop === 0) ? cStop : cStop - 1;
+    target = tc * 9; r.archiveFrom = tc;
+  } else { r.newOrder = ['rec', 'c5', 'c3', 'c531', 'rec']; target = 0; r.reduce = true; }
+  r.targetIdx = target; r.newStart = addDays(today, -target);
+  return r;
+}
+function archiveCycles(from, reason) {
+  var P = state.plan, by = {};
+  Object.keys(state.logs).forEach(function (k) {
+    var p = k.split('|'); if (p[0] !== P.id) return;
+    var c = +p[1]; if (c < from || !Object.keys(state.logs[k]).length) return;
+    if (!by[c]) by[c] = {}; by[c][k] = state.logs[k]; delete state.logs[k];
+  });
+  Object.keys(by).forEach(function (c) { state.archiveLogs.push({ when: todayStr(), reason: reason, cname: cname(+c), logs: by[c] }); });
+}
+function countDone(from) {
+  var n = 0;
+  Object.keys(state.logs).forEach(function (k) { var p = k.split('|'); if (p[0] === state.plan.id && +p[1] >= from && state.logs[k].done) n++; });
+  return n;
+}
+function reduceList() {
+  var k = num(state.settings.pauseReduce) || 0, out = [];
+  LIFTS.forEach(function (l) { var m = num(state.maxes[l.id]); if (isFinite(m)) out.push({ id: l.id, name: l.name, from: m, to: Math.round(m * (1 - k / 100) * 10) / 10 }); });
+  return out;
+}
+function pausePanel() {
+  return '<section class="panel"><div class="head"><h2>Interruption</h2><span class="small muted">Vacances, maladie, déplacement</span></div>' +
+    '<p class="small muted">Indique combien de jours tu n\'as pas pu t\'entraîner, jusqu\'à aujourd\'hui. La reprise proposée s\'affiche avant d\'être appliquée.</p>' +
+    '<div class="row"><label class="f" style="width:230px">Durée de l\'interruption (jours)<input type="text" inputmode="numeric" id="pause-days" autocomplete="off" placeholder="par exemple 12"></label><button data-act="pause-calc" style="align-self:end">Calculer la reprise</button></div>' +
+    '<div id="pause-prev" role="status"></div></section>';
+}
+function showPause(msg) {
+  var el = document.getElementById('pause-prev'); if (!el) return;
+  if (msg) { el.innerHTML = '<div class="banner warn">' + esc(msg) + '</div>'; return; }
+  var r = planPause(pauseDraft.n, pauseDraft.type), P = state.plan, o = r.newOrder || order(), tc = Math.floor(r.targetIdx / 9), L = [];
+  L.push('Reprise aujourd\'hui (' + dlong(r.today) + ') : <b>' + esc(cnameIn(o, tc)) + ', ' + DAYS[r.targetIdx % 9] + '</b>.');
+  L.push('Fin du plan : ' + dnum(addDays(r.newStart, o.length * 9 - 1)) + ' (avant : ' + dnum(addDays(P.start, order().length * 9 - 1)) + ').');
+  if (r.easyFrac) L.push('Le premier fractionné après la reprise devient du cardio facile.');
+  if (r.easyDays) L.push('Les fractionnés des 3 premiers jours deviennent du cardio facile.');
+  if (r.archiveFrom !== null) {
+    var nd = countDone(r.archiveFrom);
+    L.push(nd ? nd + ' séance' + (nd > 1 ? 's' : '') + ' déjà faite' + (nd > 1 ? 's' : '') + ' à partir de ' + esc(cname(r.archiveFrom)) + ' seront archivées, les saisies repartent vierges.' : 'Aucune séance déjà faite à archiver.');
+  }
+  if (r.newOrder) {
+    L.push('Nouveau macro-cycle de 5 cycles (45 jours) : récupération, Cycle 5, Cycle 3, Cycle 5/3/1, récupération. Le plan actuel est archivé.');
+    var rl = reduceList(), k = num(state.settings.pauseReduce) || 0;
+    L.push(rl.length ? 'Maxes réduits de ' + fmt(k) + ' % : ' + rl.map(function (x) { return esc(x.name) + ' ' + fmt(x.from) + ' → ' + fmt(x.to) + ' kg'; }).join(', ') + '.' : 'Aucun max saisi, rien à réduire.');
+  }
+  el.innerHTML = '<div class="sep"></div><h3>Interruption de ' + pauseDraft.n + ' jour' + (pauseDraft.n > 1 ? 's' : '') + '</h3>' +
+    '<label class="f">Reprise<select data-act="pause-type">' + Object.keys(PTYPES).map(function (k) { return '<option value="' + k + '"' + (k === pauseDraft.type ? ' selected' : '') + '>' + esc(PTYPES[k]) + (k === defaultPauseType(pauseDraft.n) ? ' (proposé)' : '') + '</option>'; }).join('') + '</select></label>' +
+    '<ul class="steps">' + L.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+    '<div class="row"><button class="primary" data-act="pause-apply">Appliquer la reprise</button><button data-act="pause-cancel">Annuler</button></div>';
+}
+function applyPause() {
+  var d = pauseDraft, P = state.plan, r = planPause(d.n, d.type), today = todayStr();
+  if (r.archiveFrom !== null) archiveCycles(r.archiveFrom, 'interruption de ' + d.n + ' jours');
+  if (r.newOrder) {
+    state.archive.push({ id: P.id, start: P.start, reason: 'interruption de ' + d.n + ' jours' });
+    reduceList().forEach(function (x) { state.maxes[x.id] = x.to; state.maxHist.push({ date: today, lift: x.id, value: x.to }); });
+    newPlan(today, r.newOrder);
+  } else {
+    P.start = r.newStart;
+    P.adj = (r.easyFrac || r.easyDays) ? { resume: today, easyFrac: r.easyFrac, easyDays: r.easyDays } : null;
+  }
+  state.pauses.push({ date: today, days: d.n, type: d.type });
+  pauseDraft = null; sel = null; save(); render();
+}
+
+/* ---------- rendu et routage ---------- */
+var views = { profil: viewProfil, plan: viewPlan, seance: viewSeance, suivi: viewSuivi, sauvegarde: viewSauvegarde, test: viewTest };
+function route() {
+  var r = location.hash.replace('#', '');
+  if (ROUTES.indexOf(r) < 0) r = (state.plan ? 'seance' : 'profil');
+  return r;
+}
+function render() {
+  var r = route();
+  document.getElementById('main').innerHTML = '<div style="display:flex;flex-direction:column;gap:16px">' + legacyBanner() + views[r]() + '</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs a'), function (a) {
+    if (a.getAttribute('href') === '#' + r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  document.getElementById('status').textContent = statusLine();
+  if (r === 'profil') profilDerived();
+  document.getElementById('storage-warn').hidden = storageOK;
+  bkShow();
+}
+function go(r) { if (location.hash === '#' + r) render(); else location.hash = r; }
+window.addEventListener('hashchange', render);
+
+function armed(el, label) {
+  if (el.dataset.armed) return true;
+  el.dataset.armed = '1'; el.dataset.orig = el.textContent; el.textContent = label;
+  setTimeout(function () { if (el.isConnected && el.dataset.armed) { delete el.dataset.armed; el.textContent = el.dataset.orig; } }, 4000);
+  return false;
+}
+function refreshAfterSetting() {
+  var r = route();
+  if (r === 'profil') profilDerived();
+  document.getElementById('status').textContent = statusLine();
+}
+
+/* ---------- événements ---------- */
+document.addEventListener('change', function (e) {
+  var el = e.target.closest('[data-act]'); if (!el) return;
+  var act = el.dataset.act, v = el.type === 'checkbox' ? el.checked : el.value, n = num(v);
+  if (act === 'setting') {
+    var k = el.dataset.k;
+    if (k === 'refMode') state.settings.refMode = v;
+    else if (k === 'bodyweight') state.settings.bodyweight = isFinite(n) ? n : '';
+    else if (isFinite(n) && n >= 0) state.settings[k] = n;
+    else el.value = state.settings[k];
+    save(); refreshAfterSetting();
+    if (route() === 'suivi') render();
+  } else if (act === 'max') {
+    var id = el.dataset.id;
+    if (v.trim() === '') { delete state.maxes[id]; }
+    else if (isFinite(n) && n > 0) {
+      if (num(state.maxes[id]) !== n) state.maxHist.push({ date: todayStr(), lift: id, value: n });
+      state.maxes[id] = n;
+    } else el.value = state.maxes[id] || '';
+    save(); profilDerived();
+  } else if (act === 'cardiofield') {
+    var f = el.dataset.f;
+    if (isFinite(n) && n > 0) {
+      if (latest(f) !== n) { var en = { date: todayStr() }; en[f] = n; state.cardioHist.push(en); }
+    } else el.value = latest(f) || '';
+    save(); profilDerived();
+  } else if (act === 'pct') {
+    var sv = state.cycles[el.dataset.c].sets[+el.dataset.s], kk = +el.dataset.k;
+    if (isFinite(n) && n > 0) sv[kk] = n; else el.value = sv[kk];
+    save();
+  } else if (act === 'cplan') {
+    var row = state.cardioPlan[el.dataset.w][el.dataset.d], ck = +el.dataset.k;
+    if (ck === 0) row[0] = v; else if (isFinite(n) && n >= 0) row[1] = n; else el.value = row[1];
+    save(); var ov = document.getElementById('plan-overview'); if (ov) ov.innerHTML = planOverview();
+  } else if (act === 'sel-c') { sel.c = +v; render();
+  } else if (act === 'sel-d') { sel.d = +v; render();
+  } else if (act === 'setf') {
+    var lg = ensureLog(sel.c, DAYS[sel.d], 'f'); if (!lg.sets) lg.sets = [{}, {}, {}];
+    lg.sets[+el.dataset.i][el.dataset.k] = v.trim() === '' ? '' : (isFinite(n) ? n : ''); save();
+  } else if (act === 'pause-type') { if (pauseDraft) { pauseDraft.type = v; showPause(); }
+  } else if (act === 'fnote') { ensureLog(sel.c, DAYS[sel.d], 'f').note = v; save();
+  } else if (act === 'cf') {
+    var cl = ensureLog(sel.c, DAYS[sel.d], 'c'), key = el.dataset.k;
+    cl[key] = key === 'note' ? v : (v.trim() === '' ? '' : (isFinite(n) ? n : '')); save();
+  } else if (act === 'well') {
+    var dt = dayDate(sel.c, DAYS[sel.d]); if (!state.wellness[dt]) state.wellness[dt] = {};
+    state.wellness[dt][el.dataset.k] = v.trim() === '' ? '' : (isFinite(n) ? n : ''); save();
+  }
+});
+
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('button[data-act]'); if (!el) return;
+  var act = el.dataset.act;
+  if (act.indexOf('bk-') === 0) { bkAction(act); return; }
+  if (act.indexOf('am-') === 0) { amAction(el); return; }
+  if (act === 'fcmax-add') {
+    var fv = num(document.getElementById('fcmax-val').value), fd = document.getElementById('fcmax-date').value || todayStr(), fm = document.getElementById('fcmax-msg');
+    if (!isFinite(fv) || fv !== Math.round(fv) || fv < 100 || fv > 230) { fm.textContent = 'Saisis un nombre entier de battements par minute entre 100 et 230.'; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fd) || fd > todayStr()) { fm.textContent = 'La date doit être aujourd\'hui ou dans le passé.'; return; }
+    state.fcmaxHist.push({ date: fd, value: fv, src: 'saisie' }); save(); render(); return;
+  }
+  if (act === 'fcmax-del') { if (!armed(el, 'Confirmer la suppression')) return; state.fcmaxHist.splice(+el.dataset.i, 1); save(); render(); return; }
+  if (act === 'legacy-copy') {
+    var lb = new Blob([JSON.stringify(state)], { type: 'application/json' }), la = document.createElement('a');
+    la.href = URL.createObjectURL(lb); la.download = 'carnet9j-copie-avant-suppression-FC-' + todayStr() + '.json'; document.body.appendChild(la); la.click(); la.remove();
+    setTimeout(function () { URL.revokeObjectURL(la.href); }, 10000); legacyCopied = true; render(); return;
+  }
+  if (act === 'legacy-purge') { if (!legacyCopied || !armed(el, 'Confirmer : supprimer les FC saisies')) return; legacyPurge(); legacyCopied = false; save(); render(); return; }
+  if (act === 'rc-range' || act === 'rc-nav') {
+    if (act === 'rc-range') { rc.range = +el.dataset.v; rc.off = 0; } else rc.off = Math.max(0, rc.off - (+el.dataset.v));
+    var rb_ = document.getElementById('rhr-box'); if (rb_) rb_.innerHTML = rhrBox(); return;
+  }
+  if (act === 'init') {
+    var sd = document.getElementById('start-date').value || todayStr();
+    newPlan(sd); save(); go('plan'); render();
+  } else if (act === 'goto') {
+    ensureSel(); sel.c = +el.dataset.c; sel.d = DAYS.indexOf(el.dataset.d); go('seance');
+  } else if (act === 'today') {
+    var p = posOf(todayStr()); if (p && p.c !== undefined) { sel.c = p.c; sel.d = p.d; render(); }
+  } else if (act === 'done-f' || act === 'done-c') {
+    var k = act === 'done-f' ? 'f' : 'c', lg = ensureLog(sel.c, DAYS[sel.d], k);
+    lg.done = !lg.done; if (lg.done) lg.date = todayStr(); save(); render();
+  } else if (act === 'asplanned-f') {
+    var l2 = ensureLog(sel.c, DAYS[sel.d], 'f'), pr = prescription(sel.c, LIFT_BY_DAY[DAYS[sel.d]]);
+    l2.sets = pr.map(function (x, i) { var o = l2.sets && l2.sets[i] ? l2.sets[i] : {}; return { reps: x.reps, kg: x.kg === null ? (o.kg || '') : x.kg }; });
+    l2.done = true; l2.date = todayStr(); save(); render();
+  } else if (act === 'asplanned-c') {
+    var c2 = ensureLog(sel.c, DAYS[sel.d], 'c'), cp = cardioFor(sel.c, DAYS[sel.d]);
+    c2.minutes = cp.min; c2.done = true; c2.date = todayStr(); save(); render();
+  } else if (act === 'pause-calc') {
+    var pn = parseInt(document.getElementById('pause-days').value, 10);
+    if (!isFinite(pn) || pn < 1 || pn > 365) { pauseDraft = null; showPause('Saisis un nombre de jours entier entre 1 et 365.'); return; }
+    if (diffDays(state.plan.start, todayStr()) < 0) { pauseDraft = null; showPause('Le plan commence le ' + dnum(state.plan.start) + '. Il n\'y a rien à décaler avant cette date.'); return; }
+    pauseDraft = { n: pn, type: defaultPauseType(pn) }; showPause();
+  } else if (act === 'pause-apply') { if (pauseDraft) applyPause();
+  } else if (act === 'pause-cancel') { pauseDraft = null; var pv = document.getElementById('pause-prev'); if (pv) pv.innerHTML = '';
+  } else if (act === 'del-cardio') { state.cardioHist.splice(+el.dataset.i, 1); save(); profilDerived(); render();
+  } else if (act === 'del-max') { state.maxHist.splice(+el.dataset.i, 1); save(); render();
+  } else if (act === 'newmacro') {
+    if (!armed(el, 'Confirmer : augmenter les maxes et démarrer')) return;
+    var s = state.settings;
+    LIFTS.forEach(function (l) {
+      var m = num(state.maxes[l.id]); if (!isFinite(m)) return;
+      var nv = m + (l.grp === 'bas' ? num(s.incBas) || 0 : num(s.incHaut) || 0);
+      if (nv !== m) { state.maxes[l.id] = nv; state.maxHist.push({ date: todayStr(), lift: l.id, value: nv }); }
+    });
+    state.archive.push({ id: state.plan.id, start: state.plan.start });
+    newPlan(document.getElementById('next-start').value || todayStr()); save(); render();
+  } else if (act === 'reset-plan') {
+    if (!armed(el, 'Confirmer la suppression du plan')) return;
+    Object.keys(state.logs).forEach(function (k) { if (k.indexOf(state.plan.id + '|') === 0) delete state.logs[k]; });
+    state.plan = null; sel = null; save(); render();
+  } else if (act === 'copy') {
+    var ta = document.getElementById('backup'), msg = document.getElementById('backup-msg');
+    ta.value = JSON.stringify(state); ta.select();
+    var done = function () { msg.textContent = 'Copié.'; }, fail = function () { msg.textContent = 'Copie bloquée : le texte est sélectionné, utilise Ctrl+C ou Cmd+C.'; };
+    try { navigator.clipboard.writeText(ta.value).then(done, fail); } catch (er) { fail(); }
+  } else if (act === 'import') {
+    var t = document.getElementById('backup'), m2 = document.getElementById('backup-msg');
+    try {
+      var o = JSON.parse(t.value); if (!isObj(o) || !o.settings) throw new Error('format');
+      state = merge(defaults(), o); sel = null; save(); render();
+      document.getElementById('main').insertAdjacentHTML('afterbegin', '<div class="banner ok" role="status">Sauvegarde restaurée.</div>');
+    } catch (er) { m2.textContent = 'Texte invalide : la sauvegarde n\'a pas été restaurée.'; }
+  } else if (act === 'reset-all') {
+    if (!armed(el, 'Confirmer : tout effacer')) return;
+    state = defaults(); sel = null; save(); go('profil'); render();
+  }
+});
+
+if (!location.hash) { /* route par défaut gérée dans route() */ }
+save();
+render();
+/* La page du matin attend la lecture du fichier de sauvegarde, pour ne pas écrire sur des données non relues. */
+bkInit().then(amAuto);
+})();
+</script>
+
+</body></html>
