@@ -1,0 +1,210 @@
+package app.carnet.c9j;
+
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Profil : maxes, réglages, FC et zones, FC max saisie, charges prévues, sauvegarde. Porté de viewProfil et viewTest (partie FC max). */
+final class ScreenProfil {
+    private ScreenProfil() {}
+
+    static View build(Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final Actions A = h.act();
+        final Map<String, Object> st = h.state();
+        LinearLayout root = ui.vbox();
+        final String today = R.today();
+
+        /* Pour démarrer */
+        Rules.Fm F = R.fcmaxAsOf(today);
+        Rules.Rest Rp = R.restProfile();
+        boolean anyMax = false;
+        for (String[] l : Actions.LIFTS) if (!Double.isNaN(R.refOf(l[0]))) anyMax = true;
+        LinearLayout p0 = ui.panel("Pour démarrer", null);
+        ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
+        ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
+        ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le macro-cycle dans l'onglet Plan"));
+        ui.add(p0, ui.muted("Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas."));
+        root.addView(p0);
+
+        /* Maxes de force */
+        final LinearLayout pm = ui.panel("Maxes de force", "Charge maximale sur 1 répétition (1RM), mesurée ou estimée");
+        Map<String, Object> s = Rules.m(st.get("settings"));
+        final TextView[] refs = new TextView[Actions.LIFTS.length];
+        final Runnable[] previewRef = new Runnable[1];
+        final Runnable derived = () -> { refreshRefs(h, refs); if (previewRef[0] != null) previewRef[0].run(); };
+        ui.add(pm, labeled(ui, "Les pourcentages portent sur", ui.select(new String[]{"le 1RM", "le training max"}, "tm".equals(s.get("refMode")) ? 1 : 0, i -> {
+            A.setSetting("refMode", i == 1 ? "tm" : "1rm"); h.changed(); derived.run(); }))) ;
+        ui.add(pm, ui.field("Training max (% du 1RM)", Actions.show(s.get("tmFactor")), null, true, false, v -> { String r = A.setSetting("tmFactor", v); h.changed(); derived.run(); return r; }));
+        ui.add(pm, ui.field("Arrondi des charges (kg)", Actions.show(s.get("rounding")), null, true, false, v -> { String r = A.setSetting("rounding", v); h.changed(); derived.run(); return r; }));
+        ui.add(pm, ui.field("Poids du corps (kg), pour les tractions", Actions.show(s.get("bodyweight")), "facultatif", true, false, v -> { String r = A.setSetting("bodyweight", v); h.changed(); return r; }));
+        for (int i = 0; i < Actions.LIFTS.length; i++) {
+            final String[] l = Actions.LIFTS[i];
+            LinearLayout line = ui.hbox();
+            LinearLayout name = ui.vbox();
+            name.addView(ui.bold(l[1]));
+            name.addView(ui.muted(l[3]));
+            refs[i] = ui.muted("");
+            name.addView(refs[i]);
+            LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, -2, 1f);
+            name.setLayoutParams(a);
+            line.addView(name);
+            View f = ui.field(null, Actions.show(Rules.get(st.get("maxes"), l[0])), "kg", true, false, v -> { String r = A.setMax(l[0], v); h.changed(); derived.run(); return r; });
+            f.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(120), -2));
+            line.addView(f);
+            ui.add(pm, line);
+        }
+        ui.add(pm, ui.muted("Pour les tractions, saisis la charge totale pour 1 répétition (poids du corps plus lest)."));
+        root.addView(pm);
+
+        /* Cardio */
+        LinearLayout pc = ui.panel("Cardio", "FC mesurées, non modifiables (sauf la FC max, plus bas)");
+        ui.add(pc, ui.row(
+            ui.tile("FC max", F != null ? Rules.fmt(F.v) + " bpm" : "—", F != null ? Rules.fcmaxLabel(F) + " · la plus haute des 12 derniers mois" : "Aucune FC max enregistrée"),
+            ui.tile("FC de repos", Rp != null ? Rules.fmt(Rp.v, 1) + " bpm" : "—", Rp != null ? "Moyenne de " + Rp.n + " mesure" + (Rp.n > 1 ? "s" : "") + " du matin sur 30 jours" : "Aucune mesure du matin sur 30 jours")));
+        Rules.Dv V = R.latest("vo2max");
+        ui.add(pc, ui.field("VO2max (ml/kg/min)", V != null ? Actions.show(V.v) : "", "ml/kg/min", true, false, v -> { String r = A.setCardioField("vo2max", v); h.changed(); return r; }));
+        Rules.Zones z = R.zones(null);
+        if (z.easy != null) {
+            ui.add(pc, ui.row(
+                ui.tile("Cardio facile (estimation)", z.easy[0] + " à " + z.easy[1] + " bpm", z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"),
+                ui.tile("Fractionné (estimation)", z.hard[0] + " à " + z.hard[1] + " bpm", "90 à 95 % de la FC max")));
+            if (z.uth != null) ui.add(pc, ui.tile("VO2max estimée (formule d'Uth, 2004)", Rules.fmt(z.uth, 0) + " ml/kg/min", V != null ? "Comparaison avec ta valeur saisie : " + Rules.fmt(Rules.num(V.v)) : "Estimation grossière, à confirmer par un test"));
+            ui.add(pc, ui.muted("Pour chaque séance de l'onglet Séance, la FC de repos est celle du matin, sinon la moyenne des 7 jours précédents, sinon des 30 jours précédents."));
+        } else {
+            ui.add(pc, ui.muted("Enregistre une FC max ci-dessous pour obtenir tes zones en bpm."));
+        }
+        List<Object> ch = Rules.l(st.get("cardioHist"));
+        if (ch != null) {
+            for (int i = ch.size() - 1; i >= 0; i--) {
+                final int ix = i;
+                Object e = ch.get(i);
+                if (!Rules.truthy(Rules.get(e, "vo2max"))) continue;
+                LinearLayout line = ui.hbox();
+                TextView t = ui.p(Rules.dnum((String) Rules.get(e, "date")) + " · VO2max " + Rules.fmt(Rules.num(Rules.get(e, "vo2max"))));
+                t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                line.addView(t);
+                line.addView(ui.button("Supprimer", "small", v -> { A.delCardio(ix); h.changed(); h.render(); }));
+                ui.add(pc, line);
+            }
+        }
+        root.addView(pc);
+
+        /* FC max */
+        LinearLayout pf = ui.panel("FC max", "Seule FC saisissable à la main");
+        final String[] date = {today};
+        final String[] val = {""};
+        final TextView msg = ui.muted("");
+        ui.add(pf, ui.field("FC max relevée (bpm)", "", "bpm", true, false, v -> { val[0] = v; return null; }));
+        ui.add(pf, ui.muted("Date"));
+        ui.add(pf, ui.dateButton(date, today, null));
+        ui.add(pf, ui.button("Enregistrer", "primary", v -> {
+            String err = A.addFcmax(val[0], date[0]);
+            if (err != null) { msg.setText(err); return; }
+            h.changed(); h.render();
+        }));
+        ui.add(pf, msg);
+        ui.add(pf, ui.muted("Entre une valeur relevée lors d'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois. Estimation de forme, pas un avis médical. Le test rampe avec la ceinture viendra à l'étape 3."));
+        List<Object> fl = Rules.l(st.get("fcmaxHist"));
+        if (fl != null) {
+            List<Integer> idx = new ArrayList<>();
+            for (int i = 0; i < fl.size(); i++) idx.add(i);
+            idx.sort((a, b) -> {
+                String da = String.valueOf(Rules.get(fl.get(a), "date")), db = String.valueOf(Rules.get(fl.get(b), "date"));
+                int c = db.compareTo(da);
+                return c != 0 ? c : b - a;
+            });
+            for (int i : idx) {
+                final int ix = i;
+                Object e = fl.get(i);
+                Object src = Rules.get(e, "src");
+                LinearLayout line = ui.hbox();
+                TextView t = ui.p(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
+                t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                line.addView(t);
+                line.addView(ui.armed("Supprimer", "Confirmer", "small", () -> { A.delFcmax(ix); h.changed(); h.render(); }));
+                ui.add(pf, line);
+            }
+        }
+        root.addView(pf);
+
+        /* Charges prévues */
+        final LinearLayout pp = ui.panel("Charges prévues", null);
+        final TextView ppNote = ui.muted("");
+        pp.addView(ppNote);
+        final LinearLayout ppBody = ui.vbox();
+        pp.addView(ppBody);
+        previewRef[0] = () -> fillPreview(h, ppNote, ppBody);
+        root.addView(pp);
+
+        /* Sauvegarde */
+        LinearLayout pb = ui.panel("Sauvegarde et données", "Aucun envoi hors du téléphone : l'application n'a pas accès au réseau.");
+        ui.add(pb, ui.button("Importer depuis le presse-papiers", "plain", v -> h.importClipboard()));
+        ui.add(pb, ui.button("Importer un fichier .json", "plain", v -> h.importFile()));
+        ui.add(pb, ui.button("Exporter une copie", "plain", v -> h.exportFile()));
+        ui.add(pb, ui.muted("Ne dépose jamais cette copie dans un dépôt GitHub public : elle contient tes données de santé."));
+        final LinearLayout ctl = ui.vbox();
+        ui.add(pb, ui.button("Afficher le contrôle des chiffres", "small", v -> {
+            if (ctl.getChildCount() > 0) { ctl.removeAllViews(); return; }
+            for (String line : Report.build(R)) ctl.addView(ui.p(line));
+        }));
+        pb.addView(ctl);
+        root.addView(pb);
+
+        derived.run();
+        return root;
+    }
+
+    private static View labeled(Ui ui, String label, View v) {
+        LinearLayout l = ui.vbox();
+        l.addView(ui.muted(label));
+        l.addView(v, new LinearLayout.LayoutParams(-1, -2));
+        return l;
+    }
+
+    private static void refreshRefs(Host h, TextView[] refs) {
+        for (int i = 0; i < Actions.LIFTS.length; i++) {
+            double r = h.rules().refOf(Actions.LIFTS[i][0]);
+            refs[i].setText("Référence de calcul : " + (Double.isNaN(r) ? "—" : Rules.fmt(r) + " kg"));
+        }
+    }
+
+    private static void fillPreview(Host h, TextView note, LinearLayout body) {
+        Ui ui = h.ui();
+        Rules R = h.rules();
+        Map<String, Object> st = h.state();
+        boolean anyMax = false;
+        for (String[] l : Actions.LIFTS) if (!Double.isNaN(R.refOf(l[0]))) anyMax = true;
+        note.setText(anyMax ? "Séries 1, 2 et 3, en kg" : "Saisis tes maxes pour voir les charges");
+        body.removeAllViews();
+        List<View[]> rows = new ArrayList<>();
+        String[] heads = new String[1 + Rules.CYC.length];
+        heads[0] = "Mouvement";
+        for (int c = 0; c < Rules.CYC.length; c++) {
+            Map<String, Object> d = Rules.m(Rules.get(st.get("cycles"), Rules.CYC[c]));
+            StringBuilder reps = new StringBuilder();
+            for (Object x : Rules.l(d.get("sets"))) { if (reps.length() > 0) reps.append(" / "); reps.append(Rules.fmt(Rules.num(Rules.at(x, 0)))); }
+            heads[c + 1] = d.get("name") + " (" + reps + " reps)";
+        }
+        for (String[] l : Actions.LIFTS) {
+            View[] r = new View[heads.length];
+            r[0] = ui.bold(l[1]);
+            for (int c = 0; c < Rules.CYC.length; c++) {
+                StringBuilder b = new StringBuilder();
+                for (Object x : Rules.l(Rules.get(Rules.get(st.get("cycles"), Rules.CYC[c]), "sets"))) {
+                    double k = R.loadFor(l[0], Rules.num(Rules.at(x, 1)));
+                    if (b.length() > 0) b.append(" / ");
+                    b.append(Double.isNaN(k) ? "—" : Rules.fmt(k));
+                }
+                r[c + 1] = ui.p(b.toString());
+            }
+            rows.add(r);
+        }
+        body.addView(ui.table(heads, rows, 120));
+    }
+}

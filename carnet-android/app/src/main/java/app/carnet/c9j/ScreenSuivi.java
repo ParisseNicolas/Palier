@@ -1,0 +1,192 @@
+package app.carnet.c9j;
+
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Suivi : alerte de surcharge, cycles, minutes de cardio, FC de repos, progression des maxes, interruptions. Porté de viewSuivi. */
+final class ScreenSuivi {
+    private ScreenSuivi() {}
+
+    private static int range = 30, off = 0;   // état du graphique de FC de repos, comme rc du site
+
+    static String ptype(String t) {
+        if ("shift".equals(t)) return "Reprendre au jour où tu t'es arrêté";
+        if ("cycleJ1".equals(t)) return "Reprendre au J1 du cycle en cours";
+        if ("back".equals(t)) return "Reculer d'un cycle";
+        if ("recup".equals(t)) return "Nouveau macro-cycle avec un cycle de récupération";
+        return String.valueOf(t);
+    }
+
+    static String posLabel(String p) { return "assis".equals(p) ? "assis" : "allongé"; }
+
+    static View build(Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final Actions A = h.act();
+        final Map<String, Object> st = h.state();
+        LinearLayout root = ui.vbox();
+        List<Object> measured = Rules.l(st.get("measured"));
+        int nm = measured == null ? 0 : measured.size();
+        LinearLayout pm = ui.panel("Séances mesurées", null);
+        ui.add(pm, ui.button((nm == 0 ? "Aucune séance" : nm + (nm > 1 ? " séances" : " séance")) + " ›", "plain", v -> h.go("mesures")));
+
+        if (R.plan() == null) {
+            LinearLayout p = ui.panel("Suivi", null);
+            ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
+            root.addView(p);
+            root.addView(pm);
+        } else {
+            List<Rules.Stats> stats = new ArrayList<>();
+            for (int i = 0; i < R.order().size(); i++) stats.add(R.cycleStats(i));
+            List<String> al = R.alerts(stats);
+            boolean bad = al.contains("bad"), enough = al.contains("ok") || bad;
+            if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs et FC de repos au-dessus de la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
+            else if (enough) root.addView(ui.banner("ok", "Aucune alerte de surcharge sur les cycles analysés."));
+            else root.addView(ui.banner("info", "L'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position)."));
+            root.addView(pm);
+
+            Rules.Base b = R.baseInfo();
+            LinearLayout pc = ui.panel("Cycles", "Base FC de repos : " + (b != null ? Rules.fmt(b.v, 1) + " bpm (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "en attente de 7 mesures"));
+            List<View[]> rows = new ArrayList<>();
+            for (int i = 0; i < stats.size(); i++) {
+                Rules.Stats s = stats.get(i);
+                LinearLayout name = ui.vbox();
+                name.addView(ui.bold(R.cname(i)));
+                name.addView(ui.muted(Rules.dshort(s.start) + " au " + Rules.dshort(s.end)));
+                String a = al.get(i);
+                rows.add(new View[]{name, ui.p(s.fDone + " / " + s.fPlanned), ui.p(Rules.fmt(s.cDone) + " / " + Rules.fmt(s.cPlanned)),
+                    ui.p(s.delta == null ? "—" : (s.delta > 0 ? "+" : "") + Json.numberToString(s.delta)), ui.p(s.rhr == null ? "—" : Rules.fmt(s.rhr, 1)),
+                    a.equals("bad") ? ui.chip("Trop élevé", "bad") : a.equals("ok") ? ui.chip("OK", "ok") : ui.chip("—", "off")});
+            }
+            ui.add(pc, ui.table(new String[]{"Cycle", "Force", "Cardio (min)", "Écart reps", "FC repos moy.", "Alerte"}, rows, 92));
+            double thr = Rules.num(Rules.get(st.get("settings"), "rhrThreshold"));
+            ui.add(pc, ui.muted("Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles."));
+            root.addView(pc);
+
+            LinearLayout pb = ui.panel("Minutes de cardio par cycle", "Gris : prévu, bleu : fait");
+            List<ChartPrims.BarRow> br = new ArrayList<>();
+            for (int i = 0; i < stats.size(); i++) {
+                String lab = R.cname(i).replace("Cycle de récupération", "Récup.").replace("Cycle ", "C");
+                br.add(new ChartPrims.BarRow(lab, stats.get(i).cPlanned, stats.get(i).cDone));
+            }
+            ui.add(pb, ui.chart(ChartPrims.bars(br)));
+            root.addView(pb);
+
+            LinearLayout pr = ui.panel("FC de repos au réveil", null);
+            ui.add(pr, ui.field("Seuil d'alerte (bpm)", Actions.show(Rules.get(st.get("settings"), "rhrThreshold")), null, true, false, v -> { String r = A.setSetting("rhrThreshold", v); h.changed(); h.render(); return r; }));
+            final LinearLayout box = ui.vbox();
+            fillRhr(h, box);
+            pr.addView(box);
+            root.addView(pr);
+        }
+
+        List<Object> mh = Rules.l(st.get("maxHist"));
+        if (mh != null && !mh.isEmpty()) {
+            LinearLayout p = ui.panel("Progression des maxes", null);
+            int shown = 0;
+            for (int i = mh.size() - 1; i >= 0 && shown < 30; i--, shown++) {
+                final int ix = i;
+                Object e = mh.get(i);
+                String lift = String.valueOf(Rules.get(e, "lift")), nmL = lift;
+                for (String[] l : Actions.LIFTS) if (l[0].equals(lift)) nmL = l[1];
+                LinearLayout line = ui.hbox();
+                TextView t = ui.p(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + nmL + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " kg");
+                t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                line.addView(t);
+                line.addView(ui.button("Supprimer", "small", v -> { A.delMax(ix); h.changed(); h.render(); }));
+                ui.add(p, line);
+            }
+            root.addView(p);
+        }
+
+        List<Object> pauses = Rules.l(st.get("pauses"));
+        if (pauses != null && !pauses.isEmpty()) {
+            LinearLayout p = ui.panel("Interruptions", null);
+            for (int i = pauses.size() - 1; i >= 0; i--) {
+                Object x = pauses.get(i);
+                ui.add(p, ui.p(Rules.dnum(String.valueOf(Rules.get(x, "date"))) + " · " + Actions.show(Rules.get(x, "days")) + " jours · " + ptype(String.valueOf(Rules.get(x, "type")))));
+            }
+            root.addView(p);
+        }
+        List<Object> arch = Rules.l(st.get("archiveLogs"));
+        if (arch != null && !arch.isEmpty()) {
+            LinearLayout p = ui.panel("Séances archivées", "Cycles recommencés après une interruption");
+            for (int i = arch.size() - 1; i >= 0; i--) {
+                Object a = arch.get(i);
+                Map<String, Object> logs = Rules.m(Rules.get(a, "logs"));
+                int nd = 0;
+                List<String> keys = new ArrayList<>();
+                if (logs != null) { keys.addAll(logs.keySet()); java.util.Collections.sort(keys); for (String k : keys) if (Rules.truthy(Rules.get(logs.get(k), "done"))) nd++; }
+                final LinearLayout body = ui.vbox();
+                body.setVisibility(View.GONE);
+                for (String k : keys) body.addView(ui.muted(logSummary(k, Rules.m(logs.get(k)))));
+                ui.add(p, ScreenPlan.toggle(ui, a == null ? "" : Rules.get(a, "cname") + " · archivé le " + Rules.dnum(String.valueOf(Rules.get(a, "when"))) + " · " + nd + " séance" + (nd > 1 ? "s" : "") + " faite" + (nd > 1 ? "s" : ""), body));
+                p.addView(body);
+            }
+            root.addView(p);
+        }
+        return root;
+    }
+
+    static String logSummary(String key, Map<String, Object> lg) {
+        String[] p = key.split("\\|");
+        String day = p.length > 2 ? p[2] : "?", kind = p.length > 3 ? p[3] : "";
+        boolean done = lg != null && Rules.truthy(lg.get("done"));
+        String t;
+        if (kind.equals("f")) {
+            String lid = Rules.liftByDay(day), nm = "Force";
+            for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
+            StringBuilder b = new StringBuilder();
+            List<Object> sets = lg == null ? null : Rules.l(lg.get("sets"));
+            if (sets != null) for (Object s : sets) {
+                Object r = Rules.get(s, "reps"), k = Rules.get(s, "kg");
+                if (b.length() > 0) b.append(", ");
+                b.append(r == null || "".equals(r) ? "?" : Actions.show(r)).append(" × ").append(k == null || "".equals(k) ? "?" : Rules.fmt(Rules.num(k)));
+            }
+            t = nm + " : " + (b.length() == 0 ? "pas de série saisie" : b.toString());
+        } else {
+            Object m = lg == null ? null : lg.get("minutes");
+            t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";
+        }
+        return day + " · " + t + " · " + (done ? "fait" : "non terminé");
+    }
+
+    private static void fillRhr(Host h, LinearLayout box) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        box.removeAllViews();
+        List<Rules.Meas> all = R.measures();
+        if (all.isEmpty()) { box.addView(ui.muted("Aucune mesure. La FC de repos vient de la mesure du matin avec la ceinture (entre 6 h et 10 h).")); return; }
+        String t = R.today(), first = all.get(0).date, from, to;
+        boolean allR = range == 0;
+        if (allR) { from = first; to = t; }
+        else { to = Rules.addDays(t, -off * range); from = Rules.addDays(to, -(range - 1)); }
+        List<Rules.Meas> pts = new ArrayList<>();
+        for (Rules.Meas m : all) if (m.date.compareTo(from) >= 0 && m.date.compareTo(to) <= 0) pts.add(m);
+        int[] vals = {30, 90, 365, 0};
+        String[] labs = {"30 j", "90 j", "1 an", "Tout"};
+        View[] bs = new View[4];
+        for (int i = 0; i < 4; i++) {
+            final int v = vals[i];
+            bs[i] = ui.button((range == v ? "● " : "") + labs[i], "small", x -> { range = v; off = 0; fillRhr(h, box); });
+        }
+        ui.add(box, ui.row(bs));
+        View prev = ui.button("◀ Période précédente", "small", x -> { off += 1; fillRhr(h, box); });
+        View next = ui.button("Période suivante ▶", "small", x -> { off = Math.max(0, off - 1); fillRhr(h, box); });
+        prev.setEnabled(!(allR || from.compareTo(first) <= 0));
+        next.setEnabled(!(allR || off == 0));
+        ui.add(box, ui.row(prev, next));
+        if (pts.isEmpty()) { box.addView(ui.muted("Aucune mesure sur cette période.")); return; }
+        List<Double> hv = new ArrayList<>();
+        for (Rules.Meas m : pts) hv.add(m.hr);
+        Rules.Base b = R.baseInfo();
+        ui.add(box, ui.muted("Du " + Rules.dshort(from) + " au " + Rules.dshort(to) + " · " + pts.size() + " mesure" + (pts.size() > 1 ? "s" : "") + " · moyenne " + Rules.fmt(Rules.mean(hv), 1) + " bpm"));
+        ui.add(box, ui.chart(ChartPrims.rhr(pts, from, to, b == null ? null : b.v)));
+        ui.add(box, ui.muted("Une mesure par jour (la dernière enregistrée). Cercle : allongé, losange : assis."));
+    }
+}

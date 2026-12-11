@@ -2,17 +2,17 @@ package app.carnet.c9j;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.InputStream;
@@ -22,102 +22,197 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Étape 1 : stockage local, import et export de la sauvegarde du site, contrôle des chiffres.
- * L'application ne déclare aucune permission réseau : les données ne peuvent pas quitter le téléphone.
+ * Carnet 9 jours, application native. Étape 2 : écrans Séance, Plan, Suivi, Profil et Séances mesurées.
+ * Aucune permission réseau : les données ne peuvent pas quitter le téléphone.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements Host {
     private static final int REQ_IMPORT = 1, REQ_EXPORT = 2;
+    private static final String[] TABS = {"seance", "plan", "suivi", "profil"};
+    private static final String[] TAB_LABELS = {"Séance", "Plan", "Suivi", "Profil"};
 
+    private Ui ui;
     private File file;
-    private Map<String, Object> state;   // null : fichier existant mais illisible
-    private TextView msg, body;
+    private Map<String, Object> state;      // null : fichier existant mais illisible
+    private Rules rules;
+    private Actions act;
+    private String route;
+    private String mesSel;
+    private String selPlan;
+    private int selC, selD;
+
+    private ScrollView scroll;
+    private LinearLayout content, nav;
+    private TextView status;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ui = new Ui(this);
         file = new File(getFilesDir(), "carnet9j.json");
-        state = Data.load(file);
+        setState(Data.load(file));
 
-        ScrollView sv = new ScrollView(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(16);
-        root.setPadding(p, dp(28), p, p);
-        sv.addView(root);
+        LinearLayout root = ui.vbox();
+        root.setBackgroundColor(ui.bg);
 
-        TextView h = text("Carnet 9 jours", 24, true);
-        root.addView(h);
-        root.addView(text("Étape 1 : stockage local, import de ta sauvegarde et contrôle des chiffres.", 14, false));
+        LinearLayout head = ui.vbox();
+        head.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(6));
+        head.addView(ui.text("CARNET 9 JOURS", 26, ui.fg, true));
+        status = ui.muted("");
+        head.addView(status);
+        root.addView(head);
 
-        Button imp = button("Importer ma sauvegarde (fichier .json)");
-        imp.setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("*/*");
-            startActivityForResult(i, REQ_IMPORT);
-        });
-        root.addView(imp);
+        scroll = new ScrollView(this);
+        content = ui.vbox();
+        content.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(16));
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        Button clip = button("Importer depuis le presse-papiers");
-        clip.setOnClickListener(v -> {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            android.content.ClipData cd = cm == null ? null : cm.getPrimaryClip();
-            CharSequence t = cd != null && cd.getItemCount() > 0 ? cd.getItemAt(0).coerceToText(this) : null;
-            if (t == null || t.length() == 0) { say("Le presse-papiers est vide. Sur le site : onglet Sauvegarde, Copier la sauvegarde."); return; }
-            importText(t.toString());
-        });
-        root.addView(clip);
+        nav = ui.hbox();
+        nav.setBackgroundColor(ui.surface);
+        root.addView(nav, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
 
-        Button exp = button("Exporter une copie");
-        exp.setOnClickListener(v -> {
-            if (state == null) { say("Données illisibles : rien à exporter."); return; }
-            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("application/json");
-            i.putExtra(Intent.EXTRA_TITLE, "carnet9j-sauvegarde.json");
-            startActivityForResult(i, REQ_EXPORT);
-        });
-        root.addView(exp);
-
-        msg = text("", 14, false);
-        msg.setTextColor(Color.rgb(0x1a, 0x5c, 0x2e));
-        root.addView(msg);
-
-        TextView t2 = text("Contrôle : compare ces valeurs avec le site, le même jour", 16, true);
-        t2.setPadding(0, dp(16), 0, dp(4));
-        root.addView(t2);
-        body = text("", 14, false);
-        body.setTypeface(Typeface.MONOSPACE);
-        root.addView(body);
-
-        setContentView(sv);
-        refresh();
+        route = defaultRoute();
+        render();
     }
 
-    private void refresh() {
+    private void setState(Map<String, Object> s) {
+        state = s;
+        if (s != null) {
+            rules = new Rules(s, LocalDate::now);
+            act = new Actions(s, rules, System::currentTimeMillis);
+        } else {
+            rules = null;
+            act = null;
+        }
+        selPlan = null;
+    }
+
+    private String defaultRoute() { return state != null && rules.plan() != null ? "seance" : "profil"; }
+
+    /* ---------- Host ---------- */
+    @Override public Ui ui() { return ui; }
+    @Override public Map<String, Object> state() { return state; }
+    @Override public Rules rules() { return rules; }
+    @Override public Actions act() { return act; }
+    @Override public String mesSel() { return mesSel; }
+    @Override public void mesSel(String id) { mesSel = id; }
+
+    @Override public void changed() {
+        if (state == null) return;
+        try { Data.save(file, state); rules.dirty = false; }
+        catch (Exception e) { say("Enregistrement impossible : " + e.getMessage()); }
+        status.setText(rules.statusLine());
+    }
+
+    @Override public void go(String r) {
+        if (!r.equals(route)) { route = r; if (!r.equals("mesures")) mesSel = null; render(); scroll.scrollTo(0, 0); }
+        else render();
+    }
+
+    @Override public void select(int c, int d) { ensureSel(); selC = c; selD = d; }
+    @Override public int selC() { ensureSel(); return selC; }
+    @Override public int selD() { ensureSel(); return selD; }
+
+    private void ensureSel() {
+        Map<String, Object> p = rules == null ? null : rules.plan();
+        if (p == null) { selPlan = null; return; }
+        String id = String.valueOf(p.get("id"));
+        if (id.equals(selPlan)) return;
+        selPlan = id;
+        Rules.Pos pos = rules.posOf(rules.today());
+        selC = pos != null && !pos.before && !pos.after ? pos.c : 0;
+        selD = pos != null && !pos.before && !pos.after ? pos.d : 0;
+    }
+
+    @Override public void say(String m) { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); }
+
+    /* ---------- rendu ---------- */
+    @Override public void render() {
+        View f = getCurrentFocus();
+        if (f != null) f.clearFocus();       // valide le champ en cours avant de reconstruire
+        int y = scroll.getScrollY();
+        content.removeAllViews();
         if (state == null) {
-            body.setText("Le fichier de données existe mais n'est pas lisible. Aucune écriture automatique n'est faite. "
-                + "Importe ta sauvegarde pour réparer.");
+            status.setText("Données illisibles");
+            LinearLayout p = ui.panel("Données illisibles", null);
+            ui.add(p, ui.p("Le fichier de données existe mais n'est pas lisible. Aucune écriture automatique n'est faite. Importe ta sauvegarde pour réparer."));
+            ui.add(p, ui.button("Importer depuis le presse-papiers", "primary", v -> importClipboard()));
+            ui.add(p, ui.button("Importer un fichier .json", "plain", v -> importFile()));
+            content.addView(p);
+            buildNav();
             return;
         }
-        if (Data.isEmpty(state)) {
-            body.setText("Aucune donnée. Sur le site, ouvre l'onglet Sauvegarde, copie ou télécharge ta sauvegarde, "
-                + "puis importe le fichier ici.");
-            return;
-        }
-        Rules r = new Rules(state, LocalDate::now);
-        StringBuilder sb = new StringBuilder();
         try {
-            for (String s : Report.build(r)) sb.append(s).append('\n');
+            View v;
+            switch (route) {
+                case "plan": v = ScreenPlan.build(this); break;
+                case "suivi": v = ScreenSuivi.build(this); break;
+                case "profil": v = ScreenProfil.build(this); break;
+                case "mesures": v = ScreenMesures.build(this); break;
+                default: route = "seance"; v = ScreenSeance.build(this); break;
+            }
+            content.addView(v);
         } catch (RuntimeException e) {
-            sb.append("Erreur de calcul : ").append(e).append('\n');
+            LinearLayout p = ui.panel("Erreur d'affichage", null);
+            ui.add(p, ui.p(String.valueOf(e)));
+            ui.add(p, ui.muted("Tes données ne sont pas modifiées. Signale ce message."));
+            content.addView(p);
         }
-        body.setText(sb.toString());
-        if (r.dirty) saveQuiet();
+        if (rules.dirty) changed();
+        status.setText(rules.statusLine());
+        buildNav();
+        final int fy = y;
+        scroll.post(() -> scroll.scrollTo(0, fy));
     }
 
-    private void saveQuiet() {
-        try { Data.save(file, state); } catch (Exception e) { say("Enregistrement impossible : " + e.getMessage()); }
+    private void buildNav() {
+        nav.removeAllViews();
+        String cur = route.equals("mesures") ? "suivi" : route;
+        for (int i = 0; i < TABS.length; i++) {
+            final String t = TABS[i];
+            Button b = new Button(this);
+            b.setText(TAB_LABELS[i]);
+            b.setAllCaps(false);
+            b.setTextSize(15);
+            boolean on = t.equals(cur);
+            b.setTextColor(on ? ui.force : ui.muted);
+            b.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            b.setBackground(ui.box(on ? ui.forceSoft : ui.surface, 0, 0));
+            b.setOnClickListener(v -> go(t));
+            nav.addView(b, new LinearLayout.LayoutParams(0, ui.dp(52), 1f));
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (route.equals("mesures")) {
+            if (mesSel != null) { mesSel = null; render(); } else go("suivi");
+        } else super.onBackPressed();
+    }
+
+    /* ---------- import et export ---------- */
+    @Override public void importFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, REQ_IMPORT);
+    }
+
+    @Override public void importClipboard() {
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        ClipData cd = cm == null ? null : cm.getPrimaryClip();
+        CharSequence t = cd != null && cd.getItemCount() > 0 ? cd.getItemAt(0).coerceToText(this) : null;
+        if (t == null || t.length() == 0) { say("Le presse-papiers est vide. Sur le site : onglet Sauvegarde, Copier la sauvegarde."); return; }
+        importText(t.toString());
+    }
+
+    @Override public void exportFile() {
+        if (state == null) { say("Données illisibles : rien à exporter."); return; }
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, "carnet9j-sauvegarde.json");
+        startActivityForResult(i, REQ_EXPORT);
     }
 
     @Override
@@ -125,32 +220,35 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         Uri u = data.getData();
-        if (req == REQ_IMPORT) doImport(u); else if (req == REQ_EXPORT) doExport(u);
-    }
-
-    private void doImport(Uri u) {
-        String text;
-        try (InputStream in = getContentResolver().openInputStream(u)) {
-            if (in == null) throw new java.io.IOException("fichier inaccessible");
-            text = Data.readAll(in);
-        } catch (Exception e) {
-            say("Lecture impossible : " + e.getMessage() + ". Rien n'a été modifié.");
-            return;
+        if (req == REQ_IMPORT) {
+            String text;
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                if (in == null) throw new java.io.IOException("fichier inaccessible");
+                text = Data.readAll(in);
+            } catch (Exception e) {
+                say("Lecture impossible : " + e.getMessage() + ". Rien n'a été modifié.");
+                return;
+            }
+            importText(text);
+        } else if (req == REQ_EXPORT) {
+            try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+                if (o == null) throw new java.io.IOException("fichier inaccessible");
+                o.write(Data.toJson(state).getBytes(StandardCharsets.UTF_8));
+                say("Copie exportée. Ne la dépose jamais dans un dépôt GitHub public.");
+            } catch (Exception e) {
+                say("Export impossible : " + e.getMessage());
+            }
         }
-        importText(text);
     }
 
     private void importText(String text) {
-        Map<String, Object> d = Data.parse(text);
-        if (d == null) {
-            say("Ce fichier n'est pas une sauvegarde du carnet. Rien n'a été modifié.");
-            return;
-        }
+        final Map<String, Object> d = Data.parse(text);
+        if (d == null) { say("Ce n'est pas une sauvegarde du carnet. Rien n'a été modifié."); return; }
         boolean same = state != null && Data.toJson(state).equals(Data.toJson(d));
         if (state != null && !Data.isEmpty(state) && !same) {
             new AlertDialog.Builder(this)
                 .setTitle("Remplacer les données ?")
-                .setMessage("Les données actuelles de l'application seront remplacées par celles du fichier.")
+                .setMessage("Les données actuelles de l'application seront remplacées par celles de la sauvegarde.")
                 .setNegativeButton("Annuler", null)
                 .setPositiveButton("Remplacer", (dlg, w) -> applyImport(d))
                 .show();
@@ -162,42 +260,13 @@ public class MainActivity extends Activity {
     private void applyImport(Map<String, Object> d) {
         try {
             Data.save(file, d);
-            state = d;
+            setState(d);
+            route = defaultRoute();
+            mesSel = null;
             say("Sauvegarde importée.");
-            refresh();
+            render();
         } catch (Exception e) {
             say("Enregistrement impossible : " + e.getMessage() + ". Rien n'a été modifié.");
         }
-    }
-
-    private void doExport(Uri u) {
-        try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
-            if (o == null) throw new java.io.IOException("fichier inaccessible");
-            o.write(Data.toJson(state).getBytes(StandardCharsets.UTF_8));
-            say("Copie exportée. Ne la dépose jamais dans un dépôt GitHub public.");
-        } catch (Exception e) {
-            say("Export impossible : " + e.getMessage());
-        }
-    }
-
-    /* ---------- petits utilitaires de vue ---------- */
-    private void say(String s) { msg.setText(s); }
-    private int dp(int v) { return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics())); }
-
-    private TextView text(String s, int sp, boolean bold) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(Color.rgb(0x22, 0x22, 0x22));
-        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(4), 0, dp(4));
-        return t;
-    }
-
-    private Button button(String s) {
-        Button b = new Button(this);
-        b.setText(s);
-        b.setAllCaps(false);
-        return b;
     }
 }

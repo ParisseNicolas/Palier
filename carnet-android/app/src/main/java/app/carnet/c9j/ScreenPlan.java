@@ -1,0 +1,187 @@
+package app.carnet.c9j;
+
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Plan : initialisation, vue des cycles et des jours, paramètres, macro-cycle suivant. Porté de viewPlan. */
+final class ScreenPlan {
+    private ScreenPlan() {}
+
+    static String ctype(String t) { return "facile".equals(t) ? "Vélo facile" : "frac".equals(t) ? "Vélo fractionné" : "Aucun cardio"; }
+
+    static View build(Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final Actions A = h.act();
+        final Map<String, Object> st = h.state();
+        final String today = R.today();
+        LinearLayout root = ui.vbox();
+        Map<String, Object> plan = R.plan();
+        final LinearLayout overview = ui.vbox();
+        final Runnable refreshOv = () -> fillOverview(h, overview);
+
+        if (plan == null) {
+            LinearLayout p = ui.panel("Initialiser le macro-cycle", null);
+            ui.add(p, ui.p("Un macro-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9."));
+            List<String> miss = new ArrayList<>();
+            for (String[] l : Actions.LIFTS) if (Double.isNaN(R.refOf(l[0]))) miss.add(l[1]);
+            if (!miss.isEmpty()) ui.add(p, ui.banner("warn", "Maxes manquants : " + String.join(", ", miss) + ". Les charges afficheront « — » tant qu'ils ne sont pas saisis dans le Profil."));
+            final String[] d = {today};
+            ui.add(p, ui.muted("Date de début"));
+            ui.add(p, ui.dateButton(d, null, null));
+            ui.add(p, ui.button("Initialiser le plan", "primary", v -> { A.initPlan(d[0]); h.changed(); h.render(); }));
+            root.addView(p);
+            root.addView(params(h, refreshOv));
+            return root;
+        }
+
+        LinearLayout pause = ui.panel("Interruption", "Vacances, maladie, déplacement");
+        ui.add(pause, ui.muted("Le calcul de la reprise après une interruption sera ajouté à l'étape 4. En attendant, utilise le site pour cette opération."));
+        root.addView(pause);
+
+        fillOverview(h, overview);
+        root.addView(overview);
+        root.addView(params(h, refreshOv));
+
+        String last = Rules.addDays((String) plan.get("start"), R.order().size() * 9 - 1);
+        Map<String, Object> s = Rules.m(st.get("settings"));
+        LinearLayout pn = ui.panel("Macro-cycle suivant", "Archive le plan en cours, augmente tes maxes et démarre un nouveau macro-cycle.");
+        ui.add(pn, ui.field("Ajout haut du corps (kg)", Actions.show(s.get("incHaut")), null, true, false, v -> { String r = A.setSetting("incHaut", v); h.changed(); return r; }));
+        ui.add(pn, ui.field("Ajout bas du corps (kg)", Actions.show(s.get("incBas")), null, true, false, v -> { String r = A.setSetting("incBas", v); h.changed(); return r; }));
+        final String[] nd = {Rules.addDays(last, 1)};
+        ui.add(pn, ui.muted("Début"));
+        ui.add(pn, ui.dateButton(nd, null, null));
+        ui.add(pn, ui.armed("Archiver et démarrer le suivant", "Confirmer : augmenter les maxes et démarrer", "plain", () -> { A.newMacro(nd[0]); h.changed(); h.render(); }));
+        ui.add(pn, ui.armed("Supprimer ce plan", "Confirmer la suppression du plan", "danger", () -> { A.resetPlan(); h.changed(); h.render(); }));
+        root.addView(pn);
+        return root;
+    }
+
+    private static void fillOverview(Host h, LinearLayout box) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        box.removeAllViews();
+        if (R.plan() == null) return;
+        List<Object> ord = R.order();
+        for (int c = 0; c < ord.size(); c++) {
+            String id = String.valueOf(ord.get(c));
+            Map<String, Object> def = Rules.m(Rules.get(h.state().get("cycles"), id));
+            StringBuilder sets = new StringBuilder();
+            for (Object x : Rules.l(def.get("sets"))) { if (sets.length() > 0) sets.append(", "); sets.append(Rules.fmt(Rules.num(Rules.at(x, 0)))).append(" × ").append(Rules.fmt(Rules.num(Rules.at(x, 1)))).append(" %"); }
+            LinearLayout p = ui.panel(R.cname(c), Rules.dshort(R.dayDate(c, "J1")) + " au " + Rules.dshort(R.dayDate(c, "J9")) + " · " + sets);
+            for (int r = 0; r < 3; r++) {
+                View[] t = new View[3];
+                for (int k = 0; k < 3; k++) t[k] = dayTile(h, c, Rules.DAYS[r * 3 + k]);
+                ui.add(p, ui.row(t));
+            }
+            box.addView(p);
+        }
+    }
+
+    private static View dayTile(Host h, int c, String d) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        String lid = Rules.liftByDay(d), date = R.dayDate(c, d), today = R.today();
+        Rules.Cardio cp = R.cardioFor(c, d);
+        Rules.Pos pos = R.posOf(today);
+        boolean isToday = pos != null && !pos.before && !pos.after && pos.c == c && pos.d == java.util.Arrays.asList(Rules.DAYS).indexOf(d);
+        Map<String, Object> fl = R.getLog(c, d, "f"), cl = R.getLog(c, d, "c");
+        LinearLayout t = ui.vbox();
+        t.setBackground(ui.box(ui.surface2, isToday ? ui.force : ui.line, 8));
+        t.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6));
+        LinearLayout head = ui.hbox();
+        TextView a = ui.text(d, 17, ui.fg, true);
+        a.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(a);
+        head.addView(ui.muted(Rules.dshort(date)));
+        t.addView(head);
+        boolean any = false;
+        if (lid != null) {
+            any = true;
+            String nm = "";
+            for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
+            t.addView(ui.text("Force · " + nm + (fl != null && Rules.truthy(fl.get("done")) ? " ✓" : ""), 13, ui.force, true));
+            List<Rules.PSet> pr = R.prescription(c, lid);
+            StringBuilder b = new StringBuilder();
+            for (Rules.PSet x : pr) { if (b.length() > 0) b.append(" / "); b.append(Double.isNaN(x.kg) ? Rules.fmt(x.reps) + "×" + Rules.fmt(x.pct) + "%" : Rules.fmt(x.kg)); }
+            if (!pr.isEmpty() && !Double.isNaN(pr.get(0).kg)) b.append(" kg");
+            t.addView(ui.muted(b.toString()));
+        }
+        if (!"rien".equals(cp.type) && cp.min > 0) {
+            any = true;
+            t.addView(ui.text("Cardio · " + ctype(cp.type) + " " + Rules.fmt(cp.min) + " min" + (cp.adj ? " (adapté)" : "") + (cl != null && Rules.truthy(cl.get("done")) ? " ✓" : ""), 13, ui.cardio, true));
+            Rules.Zones z = R.zones(date.compareTo(today) < 0 ? date : today);
+            int[] r = "frac".equals(cp.type) ? z.hard : "facile".equals(cp.type) ? z.easy : null;
+            if (r != null) t.addView(ui.muted(r[0] + " à " + r[1] + " bpm"));
+        }
+        if (!any) t.addView(ui.muted("Repos"));
+        final int dIdx = java.util.Arrays.asList(Rules.DAYS).indexOf(d);
+        t.setOnClickListener(v -> { h.select(c, dIdx); h.go("seance"); });
+        return t;
+    }
+
+    private static View params(Host h, Runnable refreshOv) {
+        final Ui ui = h.ui();
+        final Actions A = h.act();
+        final Map<String, Object> st = h.state();
+        LinearLayout root = ui.vbox();
+
+        LinearLayout p1 = ui.panel("Pourcentages par cycle", null);
+        final LinearLayout b1 = ui.vbox();
+        b1.setVisibility(View.GONE);
+        for (String c : Rules.CYC) {
+            Map<String, Object> def = Rules.m(Rules.get(st.get("cycles"), c));
+            b1.addView(ui.bold(String.valueOf(def.get("name"))));
+            List<Object> sets = Rules.l(def.get("sets"));
+            for (int si = 0; si < sets.size(); si++) {
+                final int s = si;
+                Object x = sets.get(si);
+                ui.add(b1, ui.row(
+                    ui.field("Série " + (si + 1) + " : reps", Actions.show(Rules.at(x, 0)), null, true, false, v -> { String r = A.setPct(c, s, 0, v); h.changed(); refreshOv.run(); return r; }),
+                    ui.field("Série " + (si + 1) + " : %", Actions.show(Rules.at(x, 1)), null, true, false, v -> { String r = A.setPct(c, s, 1, v); h.changed(); refreshOv.run(); return r; })));
+            }
+        }
+        b1.addView(ui.muted("Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %."));
+        p1.addView(toggle(ui, "Afficher / masquer", b1));
+        p1.addView(b1);
+        root.addView(p1);
+
+        LinearLayout p2 = ui.panel("Cardio par jour", null);
+        final LinearLayout b2 = ui.vbox();
+        b2.setVisibility(View.GONE);
+        String[] keys = {"rien", "facile", "frac"};
+        String[] labels = {"Aucun cardio", "Vélo facile", "Vélo fractionné"};
+        for (String w : new String[]{"normal", "deload"}) {
+            b2.addView(ui.bold("normal".equals(w) ? "Cycles 5, 3 et 5/3/1" : "Cycle de récupération"));
+            for (String d : Rules.DAYS) {
+                Object v = Rules.get(Rules.get(st.get("cardioPlan"), w), d);
+                int cur = 0;
+                for (int i = 0; i < keys.length; i++) if (keys[i].equals(Rules.at(v, 0))) cur = i;
+                LinearLayout line = ui.hbox();
+                TextView dn = ui.bold(d);
+                dn.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(36), -2));
+                line.addView(dn);
+                View sp = ui.select(labels, cur, i -> { A.setCplan(w, d, 0, keys[i]); h.changed(); refreshOv.run(); });
+                sp.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                line.addView(sp);
+                View f = ui.field(null, Actions.show(Rules.at(v, 1)), "min", true, false, x -> { String r = A.setCplan(w, d, 1, x); h.changed(); refreshOv.run(); return r; });
+                f.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(80), -2));
+                line.addView(f);
+                ui.add(b2, line);
+            }
+        }
+        p2.addView(toggle(ui, "Afficher / masquer", b2));
+        p2.addView(b2);
+        root.addView(p2);
+        return root;
+    }
+
+    static View toggle(Ui ui, String label, View target) {
+        return ui.button(label, "small", v -> target.setVisibility(target.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+    }
+}

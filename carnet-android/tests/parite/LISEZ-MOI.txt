@@ -1,0 +1,6 @@
+Tests de parité entre le site (carnet.html) et le code Java.
+Ils s'exécutent dans un environnement avec Python, Playwright, Node et un JDK 17 ou plus.
+Les chemins (/home/claude/poc/carnet.html, /tmp/c9) sont ceux de l'environnement de travail : à adapter.
+parity.py     : règles métier (zones, FC, cycles, alertes) sur 6 jeux de données d'EXEMPLE et 6 dates
+parity_act.py : 62 actions (saisies, plan, journaux) rejouées sur le site et en Java, état comparé à l'octet près
+parity_ch.py  : géométrie de 13 graphiques
