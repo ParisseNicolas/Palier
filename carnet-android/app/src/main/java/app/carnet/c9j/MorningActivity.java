@@ -1,0 +1,314 @@
+package app.carnet.c9j;
+
+import android.Manifest;
+import android.app.Activity;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanRecord;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelUuid;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Mesure du matin : FC de repos et HRV (RMSSD). 90 s de stabilisation, 60 s d'enregistrement, écran gardé allumé.
+ * Comme sur le site, quitter l'écran pendant la mesure l'interrompt. Le calcul est dans Morning (identique au site, testé).
+ */
+public class MorningActivity extends Activity {
+    private static final int REQ = 21;
+
+    private Ui ui;
+    private App app;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private LinearLayout body;
+    private String mode = "";                 // intro, scan, connect, measure, result
+    private String note = "";
+    private Morning M;
+    private Morning.Result result;
+    private Belt belt;
+    private boolean scanning;
+    private BluetoothLeScanner scanner;
+    private ScanCallback scanCb;
+    private final Set<String> seen = new HashSet<>();
+    private LinearLayout devices;
+    private TextView scanInfo, vPhase;
+    private Dial dial;
+    private Runnable afterPerm;
+
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() { step(); main.postDelayed(this, 250); }
+    };
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        app = App.get();
+        ui = new Ui(this);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(ui.bg);
+        body = ui.vbox();
+        body.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(24));
+        sv.addView(body);
+        setContentView(sv);
+        show("intro");
+    }
+
+    @Override protected void onResume() { super.onResume(); main.post(ticker); }
+
+    @Override protected void onStop() {
+        super.onStop();
+        main.removeCallbacks(ticker);
+        if (mode.equals("connect") || mode.equals("measure")) fail("Mesure interrompue : la page a été quittée.");
+        if (scanning) { stopScan(); scanning = false; show("intro"); }
+    }
+
+    @Override protected void onDestroy() { stopBelt(); stopScan(); super.onDestroy(); }
+
+    @Override public void onBackPressed() { if (mode.equals("measure") || mode.equals("connect")) fail("Mesure arrêtée."); else dismiss(); }
+
+    private void dismiss() { App.amDismissed = app.rules == null ? "" : app.rules.today(); stopBelt(); finish(); }
+
+    private void add(View v) { ui.add(body, v); }
+
+    private void show(String m) {
+        mode = m;
+        body.removeAllViews();
+        vPhase = null; dial = null;
+        switch (m) {
+            case "intro": buildIntro(); break;
+            case "scan": buildScan(); break;
+            case "connect": buildConnect(); break;
+            case "measure": buildMeasure(); break;
+            default: buildResult(); break;
+        }
+    }
+
+    private int hour() { return Calendar.getInstance().get(Calendar.HOUR_OF_DAY); }
+
+    /* ---------- introduction ---------- */
+    private void buildIntro() {
+        body.addView(ui.text("Bonjour", 24, ui.fg, true));
+        if (!note.isEmpty()) add(ui.banner("bad", note));
+        add(ui.p("• Au réveil, après être passé aux toilettes"));
+        add(ui.p("• Avant café et petit-déjeuner"));
+        add(ui.p("• Ceinture humidifiée, au calme"));
+        add(ui.p("• Immobile, sans parler, respiration naturelle"));
+        final String pos = app.amPos();
+        LinearLayout seg = ui.hbox();
+        final Button bA = ui.button("Allongé", pos.equals("allonge") ? "primary" : "plain", v -> { app.amPos("allonge"); show("intro"); });
+        final Button bS = ui.button("Assis", pos.equals("assis") ? "primary" : "plain", v -> { app.amPos("assis"); show("intro"); });
+        seg.addView(bA, new LinearLayout.LayoutParams(0, -2, 1f));
+        seg.addView(bS, new LinearLayout.LayoutParams(0, -2, 1f));
+        add(seg);
+        add(ui.muted("Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin."));
+        if (!Morning.inWindow(hour())) add(ui.muted("Hors du créneau de " + Morning.FROM + " h à " + Morning.TO + " h : essai sans enregistrement."));
+        add(ui.button("Commencer", "primary", v -> withPerms(app.beltAddr() == null, this::begin)));
+        add(ui.button("Passer", "plain", v -> dismiss()));
+    }
+
+    /* ---------- permissions ---------- */
+    private void withPerms(boolean scan, Runnable next) {
+        List<String> need = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.BLUETOOTH_CONNECT);
+            if (scan && checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.BLUETOOTH_SCAN);
+        } else if (scan && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        if (need.isEmpty()) { next.run(); return; }
+        afterPerm = next;
+        requestPermissions(need.toArray(new String[0]), REQ);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code != REQ || afterPerm == null) return;
+        Runnable next = afterPerm; afterPerm = null;
+        for (int r : res) if (r != PackageManager.PERMISSION_GRANTED) { note = "Permission refusée : autorise « Appareils à proximité » (Bluetooth) dans les réglages du téléphone."; show("intro"); return; }
+        next.run();
+    }
+
+    /* ---------- ceinture ---------- */
+    private void begin() {
+        String a = app.beltAddr();
+        if (a != null) { connect(a); return; }
+        startScan();
+    }
+
+    private void buildScan() {
+        body.addView(ui.text("Ceinture", 24, ui.fg, true));
+        scanInfo = ui.p("Recherche pendant 10 s. Mets la ceinture, sangle humide.");
+        add(scanInfo);
+        devices = ui.vbox();
+        add(devices);
+        add(ui.button("Annuler", "plain", v -> { stopScan(); scanning = false; show("intro"); }));
+    }
+
+    private void startScan() {
+        BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
+        if (ad == null || !ad.isEnabled()) { note = "Active le Bluetooth du téléphone, puis recommence."; show("intro"); return; }
+        stopScan(); seen.clear(); scanning = true;
+        show("scan");
+        scanner = ad.getBluetoothLeScanner();
+        scanCb = new ScanCallback() {
+            @Override public void onScanResult(int type, ScanResult r) {
+                BluetoothDevice dv = r.getDevice();
+                ScanRecord rec = r.getScanRecord();
+                String name = rec != null && rec.getDeviceName() != null ? rec.getDeviceName() : null;
+                if (name == null) { try { name = dv.getName(); } catch (SecurityException e) { name = null; } }
+                boolean hr = rec != null && rec.getServiceUuids() != null && rec.getServiceUuids().contains(new ParcelUuid(Belt.HR_SERVICE));
+                boolean polar = name != null && (name.toLowerCase(Locale.ROOT).contains("polar") || name.toLowerCase(Locale.ROOT).contains("h9"));
+                if (!(hr || polar) || !seen.add(dv.getAddress()) || devices == null) return;
+                final String addr = dv.getAddress(), nm = name == null ? "(sans nom)" : name;
+                devices.addView(ui.button(nm + "  " + addr + "  (" + r.getRssi() + " dBm)", "plain", v -> {
+                    stopScan(); scanning = false; app.rememberBelt(addr, nm); connect(addr);
+                }), new LinearLayout.LayoutParams(-1, -2));
+            }
+            @Override public void onScanFailed(int code) { if (scanInfo != null) scanInfo.setText("Recherche impossible (code " + code + ")."); }
+        };
+        try { scanner.startScan(null, new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb); }
+        catch (Exception e) { note = "Recherche impossible : " + e.getClass().getSimpleName(); scanning = false; show("intro"); return; }
+        main.postDelayed(() -> {
+            if (!scanning) return;
+            stopScan();
+            if (scanInfo != null) scanInfo.setText(devices.getChildCount() == 0 ? "Aucune ceinture trouvée. Ferme toute autre application qui l'utilise, vérifie que la sangle est humide et portée." : "Choisis ta ceinture :");
+        }, 10000);
+    }
+
+    private void stopScan() {
+        try { if (scanner != null && scanCb != null) scanner.stopScan(scanCb); } catch (Exception e) { /* ignoré */ }
+        scanCb = null;
+    }
+
+    private void stopBelt() { if (belt != null) { belt.stop(); belt = null; } }
+
+    private void connect(String addr) {
+        long now = SystemClock.elapsedRealtime();
+        M = new Morning(now, System.currentTimeMillis(), hour(), app.amPos(), app.rules.today());
+        show("connect");
+        belt = new Belt(this, addr, new Belt.Listener() {
+            @Override public void onHr(int bpm, Boolean contact) { }
+            @Override public void onBeat(int bpm, Boolean contact, double[] rr) {
+                if (M == null) return;
+                boolean first = !M.started();
+                M.onBeat(SystemClock.elapsedRealtime(), bpm, rr, contact);
+                if (first && M.started() && mode.equals("connect")) show("measure");
+            }
+            @Override public void onLink(boolean connected, boolean subscribed) {
+                if (subscribed && M != null && !M.started()) M.subscribed(SystemClock.elapsedRealtime());
+                // une coupure pendant la mesure est traitée comme sur le site : le silence de plus de 5 s interrompt la mesure
+            }
+        });
+        belt.start();
+    }
+
+    private void buildConnect() {
+        body.addView(ui.text("Connexion à la ceinture", 20, ui.fg, true));
+        add(ui.muted("Ceinture mise, sangle humide. Reste immobile."));
+        add(ui.button("Annuler", "plain", v -> fail("Mesure arrêtée.")));
+    }
+
+    private void buildMeasure() {
+        dial = new Dial(this);
+        dial.setLayoutParams(new LinearLayout.LayoutParams(-1, ui.dp(200)));
+        body.addView(dial);
+        vPhase = ui.text("Installe-toi", 20, ui.fg, true);
+        vPhase.setGravity(Gravity.CENTER);
+        add(vPhase);
+        add(ui.muted("Tu peux fermer les yeux. L'écran reste allumé."));
+        add(ui.button("Arrêter", "plain", v -> fail("Mesure arrêtée.")));
+    }
+
+    private void fail(String msg) { stopBelt(); M = null; note = msg; show("intro"); }
+
+    private void step() {
+        if (M == null) return;
+        Morning.Step s = M.tick(SystemClock.elapsedRealtime());
+        if (s.fail != null) { fail(s.fail); return; }
+        if (s.result != null) {
+            stopBelt(); M = null; result = s.result;
+            try {
+                Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (vb != null) vb.vibrate(VibrationEffect.createWaveform(new long[]{0, 200, 150, 200}, -1));
+            } catch (Exception e) { /* ignoré */ }
+            show("result");
+            return;
+        }
+        if (s.measuring && dial != null) { dial.set(s.progress); if (vPhase != null && !vPhase.getText().toString().equals(s.phase)) vPhase.setText(s.phase); }
+    }
+
+    /* ---------- résultat ---------- */
+    private void buildResult() {
+        Map<String, Object> h = result.hrv;
+        String pos = String.valueOf(h.get("pos"));
+        double hr = Rules.num(h.get("hr")), rm = Rules.num(h.get("rmssd")), ln = Rules.num(h.get("ln")), art = Rules.num(h.get("artPct"));
+        Morning.Week w = Morning.week(app.rules, pos);
+        Object oldH = Rules.get(Rules.get(app.state.get("wellness"), result.date), "hrv");
+        double old = oldH == null ? Double.NaN : Rules.num(Rules.get(oldH, "hr"));
+        add(ui.p("FC de repos"));
+        add(ui.text(Rules.fmt(hr), 44, ui.fg, true));
+        add(ui.p("bpm"));
+        add(ui.p("HRV (RMSSD)"));
+        add(ui.text(Rules.fmt((double) Math.round(rm)), 44, ui.fg, true));
+        add(ui.p("ms"));
+        add(ui.muted("ln RMSSD " + Rules.fmt(ln, 2) + " · " + pos.replace("allonge", "allongé") + " · " + Rules.fmt(art, 1) + " % de battements écartés"));
+        add(ui.muted(w.ln == null ? "Repère sur 7 jours disponible à partir de 3 mesures enregistrées (" + w.n + " pour l'instant)."
+            : "Moyenne enregistrée sur 7 jours (" + w.n + " mesures) : ln RMSSD " + Rules.fmt(w.ln, 2) + ", FC " + Rules.fmt(w.hr, 0) + " bpm."));
+        if (result.save && Rules.fin(old)) add(ui.muted("La mesure déjà enregistrée aujourd'hui (" + Rules.fmt(old) + " bpm) sera remplacée."));
+        if (result.save) {
+            add(ui.button("Enregistrer", "primary", v -> {
+                app.act.saveMorning(result.date, result.hrv);
+                String e = app.save();
+                if (e != null) android.widget.Toast.makeText(this, e, android.widget.Toast.LENGTH_LONG).show();
+                dismiss();
+            }));
+            add(ui.button("Ne pas enregistrer", "plain", v -> dismiss()));
+        } else {
+            add(ui.muted("Essai hors créneau, non enregistré."));
+            add(ui.button("Fermer", "primary", v -> dismiss()));
+        }
+        add(ui.muted("Estimation de forme, pas un avis médical."));
+    }
+
+    private final class Dial extends View {
+        private final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private double prog;
+        Dial(Context cx) { super(cx); }
+        void set(double p) { if (p != prog) { prog = p; invalidate(); } }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f - ui.dp(8), cx = w / 2f, cy = h / 2f;
+            RectF o = new RectF(cx - r, cy - r, cx + r, cy + r);
+            pt.reset(); pt.setAntiAlias(true); pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(8)); pt.setColor(ui.line2);
+            cv.drawOval(o, pt);
+            if (prog > 0) { pt.setColor(ui.cardio); pt.setStrokeCap(Paint.Cap.ROUND); cv.drawArc(o, -90, (float) (360 * prog), false, pt); }
+        }
+    }
+}

@@ -291,4 +291,49 @@ final class Actions {
         double n = Rules.num(v);
         p.put(k, k.equals("step") ? (Object) (n == 15 ? 15.0 : 10.0) : (Rules.fin(n) ? (Object) n : ""));
     }
+
+    /* ---------- mesure du matin ---------- */
+    /** am-save : enregistre la HRV du matin dans le journal de réveil, puis recalcule la base de FC de repos. */
+    void saveMorning(String date, Map<String, Object> hrv) {
+        Map<String, Object> w = obj("wellness");
+        if (!Rules.truthy(w.get(date))) w.put(date, new LinkedHashMap<String, Object>());
+        Rules.m(w.get(date)).put("hrv", hrv);
+        R.baseInfo();
+    }
+
+    /* ---------- interruption ---------- */
+    private void archiveCycles(int from, String reason) {
+        Map<String, Object> P = R.plan();
+        String id = String.valueOf(P.get("id"));
+        java.util.TreeMap<Integer, Map<String, Object>> by = new java.util.TreeMap<>();
+        Map<String, Object> logs = obj("logs");
+        for (String k : new ArrayList<>(logs.keySet())) {
+            String[] p = k.split("\\|");
+            if (!p[0].equals(id) || p.length < 2) continue;
+            int c = (int) Rules.num(p[1]);
+            Map<String, Object> lg = Rules.m(logs.get(k));
+            if (c < from || lg == null || lg.isEmpty()) continue;
+            by.computeIfAbsent(c, x -> new LinkedHashMap<>()).put(k, lg);
+            logs.remove(k);
+        }
+        for (Map.Entry<Integer, Map<String, Object>> e : by.entrySet())
+            list("archiveLogs").add(o("when", today(), "reason", reason, "cname", R.cname(e.getKey()), "logs", e.getValue()));
+    }
+
+    /** applyPause : applique la reprise calculée par Pause.plan. */
+    void applyPause(int n, String type) {
+        Map<String, Object> P = R.plan();
+        Pause.Plan r = Pause.plan(R, n, type);
+        String today = today(), reason = "interruption de " + n + " jours";
+        if (r.archiveFrom != null) archiveCycles(r.archiveFrom, reason);
+        if (r.newOrder != null) {
+            list("archive").add(o("id", P.get("id"), "start", P.get("start"), "reason", reason));
+            for (Pause.Red x : Pause.reduceList(st)) { obj("maxes").put(x.id, x.to); list("maxHist").add(o("date", today, "lift", x.id, "value", x.to)); }
+            newPlan(today, r.newOrder);
+        } else {
+            P.put("start", r.newStart);
+            P.put("adj", (r.easyFrac != 0 || r.easyDays != 0) ? o("resume", today, "easyFrac", (double) r.easyFrac, "easyDays", (double) r.easyDays) : null);
+        }
+        list("pauses").add(o("date", today, "days", (double) n, "type", type));
+    }
 }

@@ -16,6 +16,8 @@ interface Host {
     int selC();
     int selD();
     void select(int c, int d);
+    /** Remet la sélection du jour sur aujourd'hui (sel = null du site). */
+    void resetSel();
     void say(String msg);
     void importFile();
     void importClipboard();

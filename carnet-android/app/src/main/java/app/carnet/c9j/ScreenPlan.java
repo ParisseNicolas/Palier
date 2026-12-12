@@ -40,9 +40,7 @@ final class ScreenPlan {
             return root;
         }
 
-        LinearLayout pause = ui.panel("Interruption", "Vacances, maladie, déplacement");
-        ui.add(pause, ui.muted("Le calcul de la reprise après une interruption sera ajouté à l'étape 4. En attendant, utilise le site pour cette opération."));
-        root.addView(pause);
+        root.addView(pausePanel(h));
 
         fillOverview(h, overview);
         root.addView(overview);
@@ -183,5 +181,57 @@ final class ScreenPlan {
 
     static View toggle(Ui ui, String label, View target) {
         return ui.button(label, "small", v -> target.setVisibility(target.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+    }
+
+    /* ---------- interruption (pausePanel et showPause du site) ---------- */
+    private static String pDays = "";
+    private static int pN;
+    private static String pType;          // null : pas d'aperçu affiché
+    private static String pMsg;
+
+    private static Integer parseIntLead(String t) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\s*([+-]?\\d+)").matcher(t == null ? "" : t);
+        if (!m.find()) return null;
+        try { return Integer.parseInt(m.group(1)); } catch (NumberFormatException e) { return null; }
+    }
+
+    static View pausePanel(final Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        LinearLayout p = ui.panel("Interruption", "Vacances, maladie, déplacement");
+        ui.add(p, ui.muted("Indique combien de jours tu n'as pas pu t'entraîner, jusqu'à aujourd'hui. La reprise proposée s'affiche avant d'être appliquée."));
+        ui.add(p, ui.field("Durée de l'interruption (jours)", pDays, "par exemple 12", true, false, v -> { pDays = v; return null; }));
+        ui.add(p, ui.button("Calculer la reprise", "plain", v -> {
+            View f = ((android.app.Activity) ui.cx).getCurrentFocus();
+            if (f != null) f.clearFocus();                       // valide le champ avant de lire la durée
+            Integer n = parseIntLead(pDays);
+            pType = null; pMsg = null;
+            if (n == null || n < 1 || n > 365) pMsg = "Saisis un nombre de jours entier entre 1 et 365.";
+            else if (Rules.diffDays((String) R.plan().get("start"), R.today()) < 0) pMsg = "Le plan commence le " + Rules.dnum((String) R.plan().get("start")) + ". Il n'y a rien à décaler avant cette date.";
+            else { pN = n; pType = Pause.defaultType(n); }
+            h.render();
+        }));
+        if (pMsg != null) ui.add(p, ui.banner("warn", pMsg));
+        if (pType != null) {
+            final Pause.Plan r = Pause.plan(R, pN, pType);
+            ui.add(p, ui.text("Interruption de " + pN + " jour" + (pN > 1 ? "s" : ""), 17, ui.fg, true));
+            String[] lab = new String[Pause.TYPES.length];
+            int cur = 0;
+            for (int i = 0; i < lab.length; i++) {
+                lab[i] = Pause.LABELS[i] + (Pause.TYPES[i].equals(Pause.defaultType(pN)) ? " (proposé)" : "");
+                if (Pause.TYPES[i].equals(pType)) cur = i;
+            }
+            ui.add(p, ui.muted("Reprise"));
+            ui.add(p, ui.select(lab, cur, i -> { pType = Pause.TYPES[i]; h.render(); }));
+            for (String l : Pause.lines(R, r)) ui.add(p, ui.p("• " + l));
+            ui.add(p, ui.row(
+                ui.button("Appliquer la reprise", "primary", v -> {
+                    h.act().applyPause(pN, pType);
+                    pType = null; pMsg = null; pDays = "";
+                    h.resetSel(); h.changed(); h.render();
+                }),
+                ui.button("Annuler", "plain", v -> { pType = null; pMsg = null; h.render(); })));
+        }
+        return p;
     }
 }

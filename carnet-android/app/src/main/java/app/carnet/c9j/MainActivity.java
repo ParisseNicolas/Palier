@@ -86,7 +86,17 @@ public class MainActivity extends Activity implements Host {
 
     @Override protected void onResume() {
         super.onResume();
-        if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();   // retour d'une séance : les journaux ont pu changer
+        if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
+        maybeMorning();   // retour d'une séance : les journaux ont pu changer
+    }
+
+    /** Ouverture automatique de la mesure du matin (amAuto du site) : créneau, mesure du jour absente, pas écartée, rien d'autre en cours. */
+    private void maybeMorning() {
+        if (rules == null || state == null || SessionService.S.prepared || SessionService.S.over) return;
+        if (Morning.shouldAutoOpen(rules, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), App.amDismissed)) {
+            App.amDismissed = rules.today();      // une seule ouverture automatique par jour et par processus
+            startActivity(new Intent(this, MorningActivity.class));
+        }
     }
 
     private String defaultRoute() { return state != null && rules.plan() != null ? "seance" : "profil"; }
@@ -112,6 +122,7 @@ public class MainActivity extends Activity implements Host {
     }
 
     @Override public void select(int c, int d) { ensureSel(); selC = c; selD = d; }
+    @Override public void resetSel() { selPlan = null; }
     @Override public int selC() { ensureSel(); return selC; }
     @Override public int selD() { ensureSel(); return selD; }
 

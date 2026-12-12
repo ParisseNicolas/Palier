@@ -10,3 +10,7 @@ parity_ch.py  : géométrie de 13 graphiques
   python3 gs_parity.py    (rejoue 14 scénarios sur le site, horloge simulée, écrit /tmp/c9/s3/site_out.json et scen_in.json)
   python3 compare.py      (compile RunScen.java, rejoue en Java, compare : attendu "écarts 0")
 Les chemins sont écrits en dur (/tmp/c9, /home/claude/poc).
+
+Étape 4 (mesure du matin, reprise après interruption)
+  python3 make_site3.py ; python3 morning_parity.py   (15 scénarios + 124 séries RR ; attendu "écarts 0")
+  python3 parity_pause.py                              (384 cas de reprise ; attendu "écarts 0")

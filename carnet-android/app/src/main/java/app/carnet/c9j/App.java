@@ -45,5 +45,10 @@ public class App extends Application {
     void rememberBelt(String addr, String name) { prefs().edit().putString("beltAddr", addr).putString("beltName", name == null ? "" : name).apply(); }
     void forgetBelt() { prefs().edit().remove("beltAddr").remove("beltName").apply(); }
 
+    /* mesure du matin : position choisie (comme carnet9j-am-pos du site) et jour où la mesure a été écartée (mémoire du processus) */
+    String amPos() { return "assis".equals(prefs().getString("amPos", "allonge")) ? "assis" : "allonge"; }
+    void amPos(String p) { prefs().edit().putString("amPos", "assis".equals(p) ? "assis" : "allonge").apply(); }
+    static String amDismissed = "";
+
     File draftFile() { return new File(getFilesDir(), "gs-draft.json"); }
 }

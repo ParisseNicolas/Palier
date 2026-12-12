@@ -22,6 +22,8 @@ import java.util.UUID;
 final class Belt {
     interface Listener {
         void onHr(int bpm, Boolean contact);
+        /** Mesure complète avec les intervalles RR en ms (mesure du matin). */
+        default void onBeat(int bpm, Boolean contact, double[] rr) { }
         void onLink(boolean connected, boolean subscribed);
     }
 
@@ -73,11 +75,28 @@ final class Belt {
         return new int[]{bpm, contact};
     }
 
+    static final class Beat { int hr; Boolean contact; double[] rr; }
+
+    /** Même lecture que amParse du site : FC 8 ou 16 bits, énergie ignorée, intervalles RR (unités de 1/1024 s) convertis en ms. */
+    static Beat parseBeat(byte[] v) {
+        if (v == null || v.length < 2) return null;
+        int flags = v[0] & 0xFF, i = 1;
+        Beat b = new Beat();
+        if ((flags & 1) != 0) { if (v.length < 3) return null; b.hr = (v[1] & 0xFF) | ((v[2] & 0xFF) << 8); i = 3; }
+        else { b.hr = v[1] & 0xFF; i = 2; }
+        if ((flags & 8) != 0) i += 2;
+        java.util.ArrayList<Double> l = new java.util.ArrayList<>();
+        if ((flags & 16) != 0) for (; i + 1 < v.length; i += 2) l.add(((v[i] & 0xFF) | ((v[i + 1] & 0xFF) << 8)) * 1000.0 / 1024);
+        b.rr = new double[l.size()];
+        for (int k = 0; k < b.rr.length; k++) b.rr[k] = l.get(k);
+        b.contact = (flags & 4) != 0 ? Boolean.valueOf((flags & 2) != 0) : null;
+        return b;
+    }
+
     private void got(byte[] v) {
-        final int[] p = parse(v);
-        if (p == null) return;
-        final Boolean ct = p[1] < 0 ? null : Boolean.valueOf(p[1] == 1);
-        main.post(() -> { if (on) ls.onHr(p[0], ct); });
+        final Beat b = parseBeat(v);
+        if (b == null) return;
+        main.post(() -> { if (on) { ls.onHr(b.hr, b.contact); ls.onBeat(b.hr, b.contact, b.rr); } });
     }
 
     private final BluetoothGattCallback cb = new BluetoothGattCallback() {
