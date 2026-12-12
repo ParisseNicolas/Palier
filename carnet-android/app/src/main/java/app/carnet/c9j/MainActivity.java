@@ -92,7 +92,8 @@ public class MainActivity extends Activity implements Host {
 
     /** Ouverture automatique de la mesure du matin (amAuto du site) : créneau, mesure du jour absente, pas écartée, rien d'autre en cours. */
     private void maybeMorning() {
-        if (rules == null || state == null || SessionService.S.prepared || SessionService.S.over) return;
+        // seule une séance en cours ou préparée (ceinture occupée) bloque ; un résultat de séance resté affiché (S.over) ne bloque pas
+        if (rules == null || state == null || SessionService.S.prepared) return;
         if (Morning.shouldAutoOpen(rules, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), App.amDismissed)) {
             App.amDismissed = rules.today();      // une seule ouverture automatique par jour et par processus
             startActivity(new Intent(this, MorningActivity.class));
