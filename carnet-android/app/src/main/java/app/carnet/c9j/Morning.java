@@ -14,7 +14,7 @@ import java.util.Map;
  * 90 s de stabilisation puis 60 s d'enregistrement des intervalles RR. Temps injecté (millisecondes).
  */
 final class Morning {
-    static final int FROM = 6, TO = 10, STAB = 90, REC = 60, MIN_BEATS = 30;
+    static final int STAB = 90, REC = 60, MIN_BEATS = 30;
     static final double MAX_ART = 5;
     static final long SILENCE = 5000;
 
@@ -24,8 +24,7 @@ final class Morning {
     /** Résultat d'un pas de temps : fail non nul = échec (retour à l'introduction), result non nul = mesure terminée. */
     static final class Step { String fail; Result result; boolean measuring; double s; String phase; double progress; }
 
-    static boolean inWindow(int hour) { return hour >= FROM && hour < TO; }
-
+    
     static Double mean(List<Double> a) {
         if (a.isEmpty()) return null;
         double s = 0;
@@ -91,9 +90,9 @@ final class Morning {
         return Rules.truthy(h);
     }
 
-    /** Ouverture automatique : dans le créneau, mesure du jour absente, pas déjà écartée, carnet non vide. */
-    static boolean shouldAutoOpen(Rules R, int hour, String dismissed) {
-        return inWindow(hour) && !doneToday(R) && !R.today().equals(dismissed) && !Data.isEmpty(R.st);
+    /** Ouverture automatique à chaque ouverture de l'appli, sans créneau : tant que la mesure du jour est absente, que « Pas de mesure aujourd'hui » n'a pas été touché et que le carnet n'est pas vide. */
+    static boolean shouldAutoOpen(Rules R, String dismissed) {
+        return !doneToday(R) && !R.today().equals(dismissed) && !Data.isEmpty(R.st);
     }
 
     static String iso(long wallMs) {
@@ -140,7 +139,7 @@ final class Morning {
             String why = check(k);
             if (!why.isEmpty()) { st.fail = why; return st; }
             Result r = new Result();
-            r.date = today; r.save = inWindow(hour);
+            r.date = today; r.save = true;
             Map<String, Object> h = new LinkedHashMap<>();
             h.put("rmssd", (double) Math.round(k.rmssd * 10) / 10);
             h.put("ln", (double) Math.round((k.ln == null ? 0 : k.ln) * 1000) / 1000);

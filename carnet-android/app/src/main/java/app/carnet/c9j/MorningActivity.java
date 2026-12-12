@@ -71,6 +71,7 @@ public class MorningActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         app = App.get();
+        App.amOpen = true;
         ui = new Ui(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         ScrollView sv = new ScrollView(this);
@@ -91,11 +92,15 @@ public class MorningActivity extends Activity {
         if (scanning) { stopScan(); scanning = false; show("intro"); }
     }
 
-    @Override protected void onDestroy() { stopBelt(); stopScan(); super.onDestroy(); }
+    @Override protected void onDestroy() { App.amOpen = false; stopBelt(); stopScan(); super.onDestroy(); }
 
     @Override public void onBackPressed() { if (mode.equals("measure") || mode.equals("connect")) fail("Mesure arrêtée."); else dismiss(); }
 
-    private void dismiss() { App.amDismissed = app.rules == null ? "" : app.rules.today(); stopBelt(); finish(); }
+    /** Ferme l'écran sans rien mémoriser : il se rouvrira à la prochaine ouverture de l'appli. */
+    private void dismiss() { stopBelt(); finish(); }
+
+    /** « Pas de mesure aujourd'hui » : plus d'ouverture automatique pour le reste de la journée. */
+    private void skipToday() { if (app.rules != null) app.amDismissToday(app.rules.today()); dismiss(); }
 
     private void add(View v) { ui.add(body, v); }
 
@@ -130,9 +135,8 @@ public class MorningActivity extends Activity {
         seg.addView(bS, new LinearLayout.LayoutParams(0, -2, 1f));
         add(seg);
         add(ui.muted("Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin."));
-        if (!Morning.inWindow(hour())) add(ui.muted("Hors du créneau de " + Morning.FROM + " h à " + Morning.TO + " h : essai sans enregistrement."));
         add(ui.button("Commencer", "primary", v -> withPerms(app.beltAddr() == null, this::begin)));
-        add(ui.button("Passer", "plain", v -> dismiss()));
+        add(ui.button("Pas de mesure aujourd'hui", "plain", v -> skipToday()));
     }
 
     /* ---------- permissions ---------- */

@@ -48,7 +48,11 @@ public class App extends Application {
     /* mesure du matin : position choisie (comme carnet9j-am-pos du site) et jour où la mesure a été écartée (mémoire du processus) */
     String amPos() { return "assis".equals(prefs().getString("amPos", "allonge")) ? "assis" : "allonge"; }
     void amPos(String p) { prefs().edit().putString("amPos", "assis".equals(p) ? "assis" : "allonge").apply(); }
-    static String amDismissed = "";
+    /** Jour (AAAA-MM-JJ) où l'utilisateur a touché « Pas de mesure aujourd'hui » ; conservé entre deux démarrages. */
+    String amDismissedDay() { return prefs().getString("amDismissedDay", ""); }
+    void amDismissToday(String day) { prefs().edit().putString("amDismissedDay", day == null ? "" : day).apply(); }
+    /** Vrai tant que l'écran de mesure du matin existe : évite de le rouvrir pendant qu'il est déjà là. */
+    static boolean amOpen = false;
 
     File draftFile() { return new File(getFilesDir(), "gs-draft.json"); }
 }

@@ -1,12 +1,12 @@
 # Carnet 9 jours, application native, étape 4 : mesure du matin et reprise après interruption
 
-Nouveau : mesure du matin (FC de repos et HRV, RMSSD) à la ceinture, avec ouverture automatique entre 6 h et 10 h, et calcul de la reprise après une interruption (onglet Plan). Avec cette étape, toutes les fonctions du site existent dans l'application. Reste l'étape 5 : bascule et retrait du site.
+Nouveau : mesure du matin (FC de repos et HRV, RMSSD) à la ceinture, avec ouverture automatique à chaque ouverture de l'application tant qu'elle n'est pas faite, et calcul de la reprise après une interruption (onglet Plan). Avec cette étape, toutes les fonctions du site existent dans l'application. Reste l'étape 5 : bascule et retrait du site.
 
 ## Installer
 Même clé de signature : s'installe par-dessus l'étape 3 (versionCode 4), sans perte de données. Aucune nouvelle permission sauf VIBRATE (vibration de fin de mesure).
 
 ## Utiliser
-- Mesure du matin : s'ouvre toute seule au premier lancement de la journée entre 6 h et 10 h si la mesure du jour n'existe pas (une fois par jour et par démarrage de l'application) ; sinon bouton « Mesurer avec la ceinture » dans le panneau Réveil de l'onglet Séance (jour courant, dans le créneau). Choisis allongé ou assis et garde la même position chaque jour. Hors créneau, un essai est possible, sans enregistrement.
+- Mesure du matin : l'écran s'ouvre à chaque ouverture de l'application, à toute heure, tant que la mesure du jour n'existe pas. Il cesse de s'ouvrir dès que la mesure du jour est enregistrée, ou que tu touches « Pas de mesure aujourd'hui » (mémorisé jusqu'au lendemain, même si l'application est fermée puis rouverte). Retour, « Fermer » ou « Ne pas enregistrer » ne mémorisent rien : il se rouvrira à la prochaine ouverture. Le bouton « Mesurer avec la ceinture » du panneau Réveil (onglet Séance, jour courant) reste disponible. Choisis allongé ou assis et garde la même position chaque jour.
 - Pendant la mesure l'écran reste allumé ; le quitter ou le verrouiller l'interrompt (même règle que le site).
 - Reprise après interruption : onglet Plan, panneau « Interruption » : durée en jours (1 à 365), « Calculer la reprise », choix du type (un type est proposé selon la durée), aperçu, « Appliquer la reprise ». Aucune modification avant ce dernier bouton.
 
@@ -22,7 +22,7 @@ Même clé de signature : s'installe par-dessus l'étape 3 (versionCode 4), sans
 
 ## Ce qui a été testé ici
 - Reprise après interruption (Java) contre le site : 384 combinaisons (8 plans, 12 durées, 4 types) ; 336 aperçus identiques (1'162 lignes de texte, types proposés) et 84 applications dont l'état complet du fichier de données est identique à l'octet près (archivage des cycles, maxes réduits, nouveau macro-cycle). 48 cas refusés par le site (plan commençant dans le futur) : message reproduit dans l'application, comparé à la main.
-- Mesure du matin (Java) contre le site : 15 scénarios rejoués avec les mêmes trames Bluetooth (FC 8 et 16 bits, énergie, contact, intervalles RR), horloge simulée : mesures valides, trop d'artefacts, limite à 4,5 %, trou de signal, contact perdu, aucune donnée, trop peu de battements, hors créneau, remplacement d'une mesure existante, repère sur 7 jours avec et sans 3 mesures. Plus 124 séries d'intervalles RR passées à la fonction de calcul des deux côtés. 2'439 valeurs comparées, 0 écart (états enregistrés inclus).
+- Mesure du matin (Java) contre le site : 15 scénarios rejoués avec les mêmes trames Bluetooth (FC 8 et 16 bits, énergie, contact, intervalles RR), horloge simulée : mesures valides, trop d'artefacts, limite à 4,5 %, trou de signal, contact perdu, aucune donnée, trop peu de battements, hors créneau, remplacement d'une mesure existante, repère sur 7 jours avec et sans 3 mesures. Plus 124 séries d'intervalles RR passées à la fonction de calcul des deux côtés. 2'439 valeurs comparées. Après le changement 4c (plus de créneau), 2 écarts attendus subsistent, tous deux dans le scénario hors créneau (enregistrement désormais autorisé à toute heure).
 - Les tests des étapes 1 à 3 restent valables.
 - Tout le code Android compile contre android.jar.
 

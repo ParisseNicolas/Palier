@@ -14,3 +14,4 @@ Les chemins sont écrits en dur (/tmp/c9, /home/claude/poc).
 Étape 4 (mesure du matin, reprise après interruption)
   python3 make_site3.py ; python3 morning_parity.py   (15 scénarios + 124 séries RR ; attendu "écarts 0")
   python3 parity_pause.py                              (384 cas de reprise ; attendu "écarts 0")
+Changement 4c : plus de créneau 6 h à 10 h. Le test morning_parity.py signale 2 écarts attendus (scénario hors-creneau : save et état), car le site n'enregistre pas hors créneau et l'application si.

@@ -94,8 +94,8 @@ public class MainActivity extends Activity implements Host {
     private void maybeMorning() {
         // seule une séance en cours ou préparée (ceinture occupée) bloque ; un résultat de séance resté affiché (S.over) ne bloque pas
         if (rules == null || state == null || SessionService.S.prepared) return;
-        if (Morning.shouldAutoOpen(rules, java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), App.amDismissed)) {
-            App.amDismissed = rules.today();      // une seule ouverture automatique par jour et par processus
+        if (App.amOpen) return;
+        if (Morning.shouldAutoOpen(rules, App.get().amDismissedDay())) {
             startActivity(new Intent(this, MorningActivity.class));
         }
     }

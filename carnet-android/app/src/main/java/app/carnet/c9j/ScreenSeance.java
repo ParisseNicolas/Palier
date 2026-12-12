@@ -42,7 +42,7 @@ final class ScreenSeance {
         LinearLayout pw = ui.panel("Réveil du " + Rules.dshort(date), "Alimente l'alerte de surcharge dans Suivi");
         ui.add(pw, ui.tile("FC de repos au réveil", r != null ? Rules.fmt(r.v, "matin".equals(r.src) ? 0 : 1) + " bpm" : "—", Rules.restLabel(r)));
         ui.add(pw, ui.field("Sommeil (heures)", w == null ? "" : Actions.show(w.get("sleep")), null, true, false, v -> { A.setWell(date, "sleep", v); h.changed(); return null; }));
-        if (date.equals(R.today()) && Morning.inWindow(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)))
+        if (date.equals(R.today()))
             ui.add(pw, ui.button("Mesurer avec la ceinture", "small", v -> ui.cx.startActivity(new Intent(ui.cx, MorningActivity.class))));
         Object hrv = w == null ? null : w.get("hrv");
         if (Rules.truthy(hrv)) {
