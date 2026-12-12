@@ -1,0 +1,49 @@
+package app.carnet.c9j;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.io.File;
+import java.time.LocalDate;
+import java.util.Map;
+
+/** Processus de l'application : les données vivent ici pour que l'écran et le service de séance partagent le même état. */
+public class App extends Application {
+    private static App inst;
+    File file;
+    Map<String, Object> state;     // null : fichier existant mais illisible
+    Rules rules;
+    Actions act;
+
+    @Override public void onCreate() {
+        super.onCreate();
+        inst = this;
+        file = new File(getFilesDir(), "carnet9j.json");
+        setState(Data.load(file));
+    }
+
+    static App get() { return inst; }
+
+    void setState(Map<String, Object> s) {
+        state = s;
+        if (s != null) { rules = new Rules(s, LocalDate::now); act = new Actions(s, rules, System::currentTimeMillis); }
+        else { rules = null; act = null; }
+    }
+
+    /** Enregistre l'état. Renvoie un message d'erreur, ou null. */
+    String save() {
+        if (state == null) return "Données illisibles";
+        try { Data.save(file, state); rules.dirty = false; return null; }
+        catch (Exception e) { return "Enregistrement impossible : " + e.getMessage(); }
+    }
+
+    /* ceinture habituelle : réglage de l'application, hors du fichier de données */
+    private SharedPreferences prefs() { return getSharedPreferences("carnet-app", Context.MODE_PRIVATE); }
+    String beltAddr() { return prefs().getString("beltAddr", null); }
+    String beltName() { return prefs().getString("beltName", ""); }
+    void rememberBelt(String addr, String name) { prefs().edit().putString("beltAddr", addr).putString("beltName", name == null ? "" : name).apply(); }
+    void forgetBelt() { prefs().edit().remove("beltAddr").remove("beltName").apply(); }
+
+    File draftFile() { return new File(getFilesDir(), "gs-draft.json"); }
+}

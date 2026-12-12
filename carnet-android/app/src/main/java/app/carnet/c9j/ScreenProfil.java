@@ -95,6 +95,30 @@ final class ScreenProfil {
         }
         root.addView(pc);
 
+        /* Test rampe */
+        {
+            Ramp.P rp = Ramp.prefs(st);
+            Map<String, Object> pref = Rules.m(st.get("rampPrefs"));
+            LinearLayout pr = ui.panel("Test rampe", "33 min 12 s, effort maximal");
+            ui.add(pr, ui.muted("Vélo affichant la puissance en watts. Échauffement 12 min 30, 10 paliers de 1 min, sprint de 37 s, retour au calme de 10 min. Annonces vocales et minuteur : ceinture connectée, l'écran peut se verrouiller."));
+            ui.add(pr, ui.field("Échauffement et retour au calme (W)", pref == null ? "" : Actions.show(pref.get("warm")), "W", true, false, v -> { A.setRampPref("warm", v); h.changed(); h.render(); return null; }));
+            ui.add(pr, ui.field("Palier 1 (W)", pref == null ? "" : Actions.show(pref.get("first")), "W", true, false, v -> { A.setRampPref("first", v); h.changed(); h.render(); return null; }));
+            ui.add(pr, ui.muted("Pas entre paliers"));
+            ui.add(pr, ui.select(new String[]{"+10 W", "+15 W"}, pref != null && Rules.num(pref.get("step")) == 15 ? 1 : 0, i -> { A.setRampPref("step", i == 1 ? "15" : "10"); h.changed(); h.render(); }));
+            if (rp != null) {
+                StringBuilder sb = new StringBuilder();
+                for (int k = 1; k <= Ramp.N; k++) sb.append(k > 1 ? ", " : "").append(rp.pow(k));
+                ui.add(pr, ui.muted("Paliers : " + sb + " W"));
+            } else ui.add(pr, ui.muted("Renseigne les deux puissances (entiers de 20 à 1'000 W)."));
+            android.widget.Button go = ui.button("Préparer le test", "primary", v -> {
+                if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new android.content.Intent(ui.cx, SessionActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
+                ui.cx.startActivity(new android.content.Intent(ui.cx, SessionActivity.class).putExtra("mode", "ramp"));
+            });
+            go.setEnabled(rp != null);
+            ui.add(pr, go);
+            root.addView(pr);
+        }
+
         /* FC max */
         LinearLayout pf = ui.panel("FC max", "Seule FC saisissable à la main");
         final String[] date = {today};

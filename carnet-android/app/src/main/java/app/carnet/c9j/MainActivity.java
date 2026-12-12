@@ -48,8 +48,9 @@ public class MainActivity extends Activity implements Host {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ui = new Ui(this);
-        file = new File(getFilesDir(), "carnet9j.json");
-        setState(Data.load(file));
+        App a = App.get();
+        file = a.file;
+        state = a.state; rules = a.rules; act = a.act;
 
         LinearLayout root = ui.vbox();
         root.setBackgroundColor(ui.bg);
@@ -77,15 +78,15 @@ public class MainActivity extends Activity implements Host {
     }
 
     private void setState(Map<String, Object> s) {
-        state = s;
-        if (s != null) {
-            rules = new Rules(s, LocalDate::now);
-            act = new Actions(s, rules, System::currentTimeMillis);
-        } else {
-            rules = null;
-            act = null;
-        }
+        App a = App.get();
+        a.setState(s);
+        state = a.state; rules = a.rules; act = a.act;
         selPlan = null;
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();   // retour d'une séance : les journaux ont pu changer
     }
 
     private String defaultRoute() { return state != null && rules.plan() != null ? "seance" : "profil"; }

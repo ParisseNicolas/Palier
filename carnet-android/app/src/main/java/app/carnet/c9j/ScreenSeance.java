@@ -1,5 +1,6 @@
 package app.carnet.c9j;
 
+import android.content.Intent;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,6 +32,9 @@ final class ScreenSeance {
         final Rules.Cardio cp = R.cardioFor(c, d);
         final String date = R.dayDate(c, d);
         Rules.Pos pos = R.posOf(R.today());
+
+        View dp = draftPanel(h);
+        if (dp != null) root.addView(dp);
 
         /* Réveil */
         Rules.Rest r = R.restFor(date);
@@ -104,9 +108,14 @@ final class ScreenSeance {
             ui.add(p, ui.row(
                 ui.tile("FC max de référence", z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—", Rules.fcmaxLabel(z.fmax)),
                 ui.tile("FC de repos de référence", z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—", Rules.restLabel(z.frest))));
-            ui.add(p, ui.muted("Ces valeurs sont mesurées, pas saisies. La séance guidée avec la ceinture sera ajoutée à l'étape 3."));
+            ui.add(p, ui.muted("Ces valeurs sont mesurées, pas saisies."));
+            ui.add(p, ui.button("Séance guidée", "primary", v -> {
+                if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
+                ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di));
+            }));
             ui.add(p, ui.muted((lid != null ? "À faire après la séance de force. " : "") + (cp.adj ? "Fractionné remplacé par du cardio facile après l'interruption." : "")));
             ui.add(p, ui.field("Minutes faites", cl == null ? "" : Actions.show(cl.get("minutes")), Rules.fmt(cp.min), true, false, v -> { A.setCardioLog(c, d, "minutes", v); h.changed(); return null; }));
+            ui.add(p, logTiles(ui, cl));
             ui.add(p, ui.field("Effort ressenti (1 à 10)", cl == null ? "" : Actions.show(cl.get("rpe")), null, true, false, v -> { A.setCardioLog(c, d, "rpe", v); h.changed(); return null; }));
             ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
             ui.add(p, ui.button("Valider comme prévu", "plain", v -> { A.asPlannedCardio(c, d); h.changed(); h.render(); }));
@@ -114,5 +123,53 @@ final class ScreenSeance {
             root.addView(p);
         }
         return root;
+    }
+
+    /** gsLogHtml : FC lues à la ceinture, non modifiables. */
+    static View logTiles(Ui ui, Map<String, Object> cl) {
+        LinearLayout l = ui.vbox();
+        double avg = cl == null ? Double.NaN : Rules.num(cl.get("avgHR"));
+        boolean has = cl != null && Rules.truthy(cl.get("hrFromBelt")) && Rules.fin(avg) && avg != 0;
+        l.addView(ui.tile("FC moyenne", Rules.fin(avg) && avg != 0 ? Rules.fmt(avg) + " bpm" : "—", "Mesurée en séance guidée, non modifiable"));
+        if (has) {
+            double mx = Rules.num(cl.get("maxHR")), zs = Rules.num(cl.get("hrZoneS")), zt = Rules.num(cl.get("hrZoneTotalS"));
+            l.addView(ui.tile("FC max de la séance", Rules.fin(mx) && mx != 0 ? Rules.fmt(mx) + " bpm" : "—", null));
+            if (Rules.fin(zt) && zt != 0) l.addView(ui.tile("Temps dans la zone", Series.mmss(zs) + " sur " + Series.mmss(zt), null));
+        }
+        return l;
+    }
+
+    /** gsDraftPanel : séance guidée interrompue (l'application a été arrêtée pendant la séance). */
+    static View draftPanel(final Host h) {
+        if (SessionService.S.prepared || SessionService.S.over) return null;
+        final App app = App.get();
+        final java.io.File f = app.draftFile();
+        if (!f.exists()) return null;
+        final Map<String, Object> d;
+        try {
+            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+            d = Rules.m(Json.parse(new String(b, java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (Exception e) { return null; }
+        if (d == null || Rules.m(d.get("acc")) == null) return null;
+        Guided.Recovered rc = Guided.recover(d);
+        if (rc.st.n == 0 && Rules.num(d.get("T")) == 0) return null;
+        final Ui ui = h.ui();
+        String date = String.valueOf(d.get("date"));
+        LinearLayout p = ui.panel("Séance guidée interrompue", Rules.dshort(date) + " · " + d.get("d"));
+        ui.add(p, ui.p("L'application s'est arrêtée pendant la séance : " + Series.mmss(rc.st.activeS) + " enregistrées"
+            + (rc.st.avg != null ? ", FC moyenne " + rc.st.avg + " bpm, maximum " + rc.st.max + " bpm" : "") + "."));
+        final Guided.Recovered r = rc;
+        ui.add(p, ui.row(
+            ui.button("Enregistrer ces mesures", "primary", v -> {
+                Map<String, Object> plan = h.rules().plan();
+                if (plan != null && String.valueOf(plan.get("id")).equals(String.valueOf(d.get("planId")))) {
+                    h.act().writeGuided((int) Rules.num(d.get("c")), String.valueOf(d.get("d")), r.st, Boolean.TRUE.equals(d.get("belt")), r.ser, r.rec, r.zone,
+                        String.valueOf(d.get("kind")), date, String.valueOf(d.get("planId")), true);
+                    h.changed();
+                }
+                f.delete(); h.render();
+            }),
+            ui.button("Supprimer", "plain", v -> { f.delete(); h.render(); })));
+        return p;
     }
 }

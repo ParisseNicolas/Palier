@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '0.2-etape2'
+        versionCode 3
+        versionName '0.3-etape3'
     }
 
     // Clé de test fixe (non secrète) : chaque version signée pareil peut s'installer par-dessus la précédente.

@@ -4,3 +4,9 @@ Les chemins (/home/claude/poc/carnet.html, /tmp/c9) sont ceux de l'environnement
 parity.py     : règles métier (zones, FC, cycles, alertes) sur 6 jeux de données d'EXEMPLE et 6 dates
 parity_act.py : 62 actions (saisies, plan, journaux) rejouées sur le site et en Java, état comparé à l'octet près
 parity_ch.py  : géométrie de 13 graphiques
+
+Étape 3 (moteurs de séance guidée et de test rampe)
+  python3 make_site3.py   (copie du site exposant ses fonctions internes)
+  python3 gs_parity.py    (rejoue 14 scénarios sur le site, horloge simulée, écrit /tmp/c9/s3/site_out.json et scen_in.json)
+  python3 compare.py      (compile RunScen.java, rejoue en Java, compare : attendu "écarts 0")
+Les chemins sont écrits en dur (/tmp/c9, /home/claude/poc).

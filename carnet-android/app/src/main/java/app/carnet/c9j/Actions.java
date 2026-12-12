@@ -217,4 +217,78 @@ final class Actions {
     void delMeasured(String id) {
         list("measured").removeIf(x -> id.equals(Rules.get(x, "id")));
     }
+
+    /* ---------- enregistrement des séances mesurées ---------- */
+    java.util.function.IntSupplier rnd = () -> (int) Math.floor(Math.random() * 1296);
+
+    /** mesAdd : id (heure en base 36 puis hasard) et pas de la courbe, ajoutés en dernier. */
+    void mesAdd(Map<String, Object> it) {
+        list("measured");
+        it.put("id", Long.toString(nowMillis.getAsLong(), 36) + Integer.toString(rnd.getAsInt(), 36));
+        it.put("bin", (double) Series.BIN);
+        list("measured").add(it);
+    }
+
+    private static List<Object> ints(List<Integer> l) {
+        List<Object> o = new ArrayList<>();
+        for (Integer x : l) o.add(x == null ? null : (Object) Double.valueOf(x));
+        return o;
+    }
+
+    private static Object d(Integer x) { return x == null ? null : (Object) Double.valueOf(x); }
+
+    /** gsWrite. zone : {easy, hard} de la séance (peut être null). */
+    void writeGuided(int c, String dday, Guided.Stats s, boolean belt, List<Integer> ser, List<Guided.Rec> rec, Map<String, Object> zone,
+                     String kind, String date, String planId, boolean stopped) {
+        Map<String, Object> cl = ensureLog(c, dday, "c");
+        if (belt && s.avg != null && ser != null && ser.size() > 1) {
+            Map<String, Object> zn = new LinkedHashMap<>();
+            if (zone != null) for (String k : new String[]{"easy", "hard"}) if (zone.get(k) != null) zn.put(k, zone.get(k));
+            List<Object> ph = new ArrayList<>();
+            if (rec != null) for (Guided.Rec r : rec) {
+                List<Object> row = new ArrayList<>();
+                row.add((double) Math.round(r.t0)); row.add((double) Math.round(r.t1 == null ? s.activeS : r.t1)); row.add(r.name); row.add(r.z == null ? "" : r.z);
+                ph.add(row);
+            }
+            mesAdd(o("kind", "guided", "date", date, "label", kind.equals("frac") ? "Vélo fractionné" : "Vélo facile", "c", (double) c, "d", dday, "planId", planId,
+                     "dur", (double) s.activeS, "avg", d(s.avg), "max", d(s.max), "zoneS", (double) s.zoneS, "zoneTotalS", (double) s.zoneTotalS, "gapS", (double) s.gapS,
+                     "stopped", stopped, "zone", zn, "s", ints(ser), "ph", ph));
+        }
+        if (belt && s.avg != null) {
+            cl.put("avgHR", d(s.avg)); cl.put("maxHR", d(s.max)); cl.put("hrFromBelt", true);
+            cl.put("hrZoneS", (double) s.zoneS); cl.put("hrZoneTotalS", (double) s.zoneTotalS); cl.put("hrGapS", (double) s.gapS);
+        }
+        Object mn = cl.get("minutes");
+        if ((mn == null || "".equals(mn)) && s.activeS > 0) cl.put("minutes", (double) Math.round(s.activeS / 60.0));
+    }
+
+    /** gs-fcmax : valide le maximum d'une séance comme FC max. */
+    void addFcmaxSeance(int value) { list("fcmaxHist").add(o("date", today(), "value", (double) value, "src", "seance")); }
+
+    /** rt-save : FC max du test et courbe détaillée. */
+    void saveRamp(Ramp.Result r) {
+        if (r == null || r.best == null) return;
+        Ramp.L l = Ramp.layout();
+        List<Object> phs = new ArrayList<>();
+        phs.add(row(0, l.pal - l.warm, "Échauffement", (double) r.p.warm));
+        for (int k = 1; k <= Ramp.N; k++) phs.add(row(l.pal - l.warm + (k - 1) * Ramp.STEP, l.pal - l.warm + k * Ramp.STEP, "Palier " + k, (double) r.p.pow(k)));
+        phs.add(row(l.sprint - l.warm, l.cool - l.warm, "Sprint", null));
+        phs.add(row(l.cool - l.warm, l.end - l.warm, "Retour au calme", (double) r.p.warm));
+        list("fcmaxHist").add(o("date", today(), "value", (double) r.best.v, "src", "test"));
+        if (r.ser != null && r.ser.size() > 1)
+            mesAdd(o("kind", "ramp", "date", today(), "label", "Test rampe", "dur", (double) r.dur, "avg", d(r.avg), "max", (double) r.best.v, "raw", d(r.raw),
+                     "where", r.where, "stopped", r.stopped, "xmax", (double) (l.end - l.warm), "s", ints(r.ser), "ph", phs));
+    }
+
+    private static List<Object> row(double a, double b, String name, Object w) {
+        List<Object> r = new ArrayList<>(); r.add(a); r.add(b); r.add(name); r.add(w); return r;
+    }
+
+    /** rampset : réglages du test rampe. */
+    void setRampPref(String k, String v) {
+        Map<String, Object> p = Rules.m(st.get("rampPrefs"));
+        if (p == null) { p = new LinkedHashMap<>(); p.put("warm", ""); p.put("first", ""); p.put("step", 10.0); st.put("rampPrefs", p); }
+        double n = Rules.num(v);
+        p.put(k, k.equals("step") ? (Object) (n == 15 ? 15.0 : 10.0) : (Rules.fin(n) ? (Object) n : ""));
+    }
 }
