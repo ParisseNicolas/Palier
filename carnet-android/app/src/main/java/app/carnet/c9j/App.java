@@ -21,6 +21,8 @@ public class App extends Application {
         inst = this;
         file = new File(getFilesDir(), "carnet9j.json");
         setState(Data.load(file));
+        Chrono.load(prefs().getLong("chronoStart", -1));
+        Chrono.sink = v -> prefs().edit().putLong("chronoStart", v).apply();
     }
 
     static App get() { return inst; }
@@ -53,6 +55,18 @@ public class App extends Application {
     void amDismissToday(String day) { prefs().edit().putString("amDismissedDay", day == null ? "" : day).apply(); }
     /** Vrai tant que l'écran de mesure du matin existe : évite de le rouvrir pendant qu'il est déjà là. */
     static boolean amOpen = false;
+
+    /* suivi de force en notification : jour et mouvement suivis, série courante (hors fichier de données, le format du site n'a pas de place pour l'échauffement) */
+    String seqKey() { return prefs().getString("seqKey", ""); }
+    int seqIdx() { return prefs().getInt("seqIdx", 0); }
+    boolean seqOn() { return prefs().getBoolean("seqOn", false); }
+    int seqC() { return prefs().getInt("seqC", 0); }
+    String seqD() { return prefs().getString("seqD", "J1"); }
+    void seqSet(String key, int c, String d, int idx, boolean on) {
+        prefs().edit().putString("seqKey", key).putInt("seqC", c).putString("seqD", d).putInt("seqIdx", idx).putBoolean("seqOn", on).apply();
+    }
+    /** Appelé (fil principal) quand un toucher sur la notification a fait avancer la suite. */
+    static Runnable onSeqChanged;
 
     File draftFile() { return new File(getFilesDir(), "gs-draft.json"); }
 }

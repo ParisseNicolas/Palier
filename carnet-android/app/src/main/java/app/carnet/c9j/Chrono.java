@@ -1,14 +1,19 @@
 package app.carnet.c9j;
 
-/** Chronomètre de repos : un seul état (heure de départ), temps injecté en millisecondes. */
+import java.util.function.LongConsumer;
+
+/** Chronomètre de repos : un seul état, l'heure murale de départ (millisecondes), conservée entre deux démarrages. */
 final class Chrono {
     private Chrono() {}
 
-    /** Heure de départ (horloge monotone) ou -1 si arrêté. En mémoire : repart arrêté au démarrage de l'application. */
+    /** Heure murale de départ ou -1 si arrêté. */
     static long start = -1;
+    /** Enregistrement de l'état (réglages de l'application). */
+    static LongConsumer sink = v -> {};
 
-    static void restart(long now) { start = now; }
-    static void stop() { start = -1; }
+    static void load(long v) { start = v; }
+    static void restart(long now) { start = now; sink.accept(start); }
+    static void stop() { start = -1; sink.accept(-1); }
     static boolean running() { return start >= 0; }
     static long elapsedS(long now) { return start < 0 ? 0 : Math.max(0, (now - start) / 1000); }
 

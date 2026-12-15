@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName '0.5-echauffement-chrono'
+        versionCode 8
+        versionName '0.6-notification-force'
     }
 
     // Clé de test fixe (non secrète) : chaque version signée pareil peut s'installer par-dessus la précédente.

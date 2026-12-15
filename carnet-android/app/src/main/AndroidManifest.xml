@@ -44,6 +44,8 @@
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
+        <receiver android:name=".SeqReceiver" android:exported="false" />
+
         <service
             android:name=".SessionService"
             android:exported="false"

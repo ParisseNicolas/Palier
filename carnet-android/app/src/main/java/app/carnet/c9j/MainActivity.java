@@ -86,7 +86,8 @@ public class MainActivity extends Activity implements Host {
         selPlan = null;
     }
 
-    /* ---------- chronomètre de repos, visible sur tous les onglets ---------- */
+    /* ---------- chronomètre de repos et suivi de force en notification ---------- */
+    private LinearLayout chronoBar;
     private TextView chronoTime;
     private Button chronoGo, chronoStop;
     private final android.os.Handler chronoH = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -95,35 +96,80 @@ public class MainActivity extends Activity implements Host {
     };
 
     private View chronoBar() {
-        LinearLayout bar = ui.hbox();
-        bar.setBackgroundColor(ui.surface2);
-        bar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
+        chronoBar = ui.hbox();
+        chronoBar.setBackgroundColor(ui.surface2);
+        chronoBar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
         chronoTime = ui.text("00:00", 34, ui.fg, true);
-        chronoTime.setOnClickListener(v -> chronoRestart());
-        bar.addView(chronoTime, new LinearLayout.LayoutParams(0, -2, 1f));
-        chronoGo = ui.button("Lancer", "primary", v -> chronoRestart());
-        chronoStop = ui.button("Arrêter", "plain", v -> { Chrono.stop(); chronoRefresh(); });
+        chronoTime.setOnClickListener(v -> chronoGoClicked());
+        chronoBar.addView(chronoTime, new LinearLayout.LayoutParams(0, -2, 1f));
+        chronoGo = ui.button("Lancer", "primary", v -> chronoGoClicked());
+        chronoStop = ui.button("Arrêter", "plain", v -> {
+            Chrono.stop();
+            App a = App.get();
+            a.seqSet(a.seqKey(), a.seqC(), a.seqD(), a.seqIdx(), false);
+            Notif.cancel(this);
+            chronoRefresh();
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMargins(ui.dp(8), 0, 0, 0);
-        bar.addView(chronoGo, lp);
-        bar.addView(chronoStop, lp);
+        chronoBar.addView(chronoGo, lp);
+        chronoBar.addView(chronoStop, lp);
         chronoRefresh();
-        return bar;
+        return chronoBar;
     }
 
-    private void chronoRestart() { Chrono.restart(android.os.SystemClock.elapsedRealtime()); chronoRefresh(); }
+    /** Jour affiché s'il a une section force : {c, jour, mouvement, clé jour/mouvement}, sinon null. */
+    private String[] seqCtx() {
+        if (rules == null || state == null || rules.plan() == null) return null;
+        int c = selC(), di = selD();
+        String d = Rules.DAYS[di], lid = Rules.liftByDay(d);
+        if (lid == null) return null;
+        return new String[]{String.valueOf(c), d, lid, rules.dayDate(c, d) + "/" + lid};
+    }
+
+    private boolean seqFinished(String[] x) {
+        App a = App.get();
+        if (!a.seqKey().equals(x[3])) return false;
+        return a.seqIdx() >= Seq.steps(rules.prescription(Integer.parseInt(x[0]), x[2]), rules.inc()).size();
+    }
+
+    /** « Lancer » : démarre le chrono et le suivi en notification ; « Relancer » : repart de zéro sans valider de série. */
+    private void chronoGoClicked() {
+        String[] x = seqCtx();
+        if (x == null || seqFinished(x)) return;
+        App a = App.get();
+        int idx = a.seqKey().equals(x[3]) ? a.seqIdx() : 0;
+        a.seqSet(x[3], Integer.parseInt(x[0]), x[1], idx, true);
+        Chrono.restart(System.currentTimeMillis());
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+        Notif.post(this);
+        chronoRefresh();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == 77) Notif.post(this);
+    }
 
     private void chronoRefresh() {
         if (chronoTime == null) return;
-        chronoTime.setText(Chrono.format(Chrono.elapsedS(android.os.SystemClock.elapsedRealtime())));
-        chronoGo.setText(Chrono.running() ? "Relancer" : "Lancer");
-        chronoStop.setVisibility(Chrono.running() ? View.VISIBLE : View.GONE);
+        String[] x = seqCtx();
+        boolean show = x != null && !seqFinished(x);
+        chronoBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        App a = App.get();
+        boolean on = Chrono.running() && a.seqOn() && a.seqKey().equals(x[3]);
+        chronoTime.setText(Chrono.format(on ? Chrono.elapsedS(System.currentTimeMillis()) : 0));
+        chronoGo.setText(on ? "Relancer" : "Lancer");
+        chronoStop.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
-    @Override protected void onPause() { super.onPause(); chronoH.removeCallbacks(chronoTick); }
+    @Override protected void onPause() { super.onPause(); chronoH.removeCallbacks(chronoTick); App.onSeqChanged = null; }
 
     @Override protected void onResume() {
         super.onResume();
+        App.onSeqChanged = () -> { render(); chronoRefresh(); };
         chronoH.post(chronoTick);
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
