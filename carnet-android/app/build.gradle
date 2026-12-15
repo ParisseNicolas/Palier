@@ -10,23 +10,28 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName '0.6-notification-force'
+        versionCode 9
+        versionName '0.7-mise-a-jour'
     }
 
-    // Clé de test fixe (non secrète) : chaque version signée pareil peut s'installer par-dessus la précédente.
+    // Signature : clé privée fournie par l'environnement (secrets GitHub). Aucune clé n'est dans le dépôt.
+    // Le workflow GitHub vérifie la présence des secrets avant de compiler.
     signingConfigs {
-        debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
 

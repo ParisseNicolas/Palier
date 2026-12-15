@@ -14,7 +14,7 @@ Même clé de signature : s'installe par-dessus l'étape 3 (versionCode 4), sans
 - Aucune permission réseau, pas de sauvegarde cloud Google (`allowBackup=false`).
 - Données dans l'espace privé de l'application, écriture atomique avec copie `.prev`.
 - Si le fichier est illisible, rien n'est écrit tant que tu n'as pas importé une sauvegarde.
-- La clé `app/debug.keystore` est une clé de TEST publique (mot de passe « android »). Elle sert à rendre les mises à jour possibles, pas à protéger l'application.
+- Depuis la version 0.7, la clé de test publique n'est plus utilisée : l'APK est signé par une clé privée gardée dans les secrets GitHub (voir « Version 0.7 »). Les versions 0.1 à 0.6 étaient signées par la clé de test publique.
 
 ## Installer
 1. Dans ton dépôt, remplace le dossier `carnet-android/` par celui de ce paquet et garde `.github/workflows/build-carnet.yml`. N'ajoute JAMAIS ta sauvegarde.
@@ -53,3 +53,32 @@ Même clé de signature : s'installe par-dessus l'étape 3 (versionCode 4), sans
 - Le chrono et la série courante sont conservés si l'application est fermée ou le téléphone redémarré (l'heure de départ est enregistrée).
 - Limites connues : sur écran verrouillé, Android demande normalement de déverrouiller avant d'exécuter le toucher. Depuis Android 14, une notification peut être balayée par l'utilisateur : « Lancer » la réaffiche. Autorisation de notifications demandée au premier « Lancer » (Android 13 et plus).
 - Testé : suite des 8 étapes, charges d'échauffement, écriture des séries de travail, absence d'écriture pour l'échauffement (tests/SeqCheck.java, données d'exemple fictives), compilation avec une classe R de remplacement. Non testé ici : mise en page XML de la notification (res/layout/notif_seq.xml, non compilée sans les outils de ressources Android), couleurs, toucher, écran verrouillé, autorisation. Le premier build GitHub Actions les compilera.
+
+## Version 0.7 : mise à jour par GitHub et clé privée
+
+Ce que change cette version pour la confidentialité : l'application reçoit la permission INTERNET (et celle d'installer des paquets). Le réseau n'est utilisé que par le bouton « Vérifier les mises à jour » du Profil : il contacte api.github.com puis github.com (adresse IP visible de GitHub, aucune donnée de santé envoyée). Rien ne se lance tout seul. Le code est public et relisible dans `Updater.java`.
+
+### Fonctionnement
+- À chaque push qui touche `carnet-android/`, le workflow compile un APK signé et publie une Release GitHub `build-N` (N = versionCode). Si la Release existe déjà, il ne fait rien : augmente `versionCode` à chaque version à publier.
+- Profil, panneau « Mise à jour » : « Vérifier les mises à jour » compare le build installé à la dernière Release. S'il y en a une plus récente, « Télécharger et installer » apparaît. Android demande sa propre confirmation. Android n'accepte l'APK que s'il est signé par la même clé que l'application installée.
+- Au premier « Télécharger et installer », Android envoie vers le réglage « Installer des applications inconnues » : autorise Carnet, reviens, touche à nouveau.
+- Refusé pendant une séance guidée, un test de rampe ou un suivi de force en cours (l'installation ferme l'application).
+
+### Mise en place de la clé privée (une seule fois)
+La clé ne doit jamais entrer dans le dépôt. Sur un ordinateur avec Java 17 (commande `keytool`) :
+1. `keytool -genkeypair -v -keystore carnet-release.jks -alias carnet -keyalg RSA -keysize 2048 -validity 10000` : choisis un mot de passe (le même pour le fichier et pour la clé, quand on te le demande).
+2. Sauvegarde `carnet-release.jks` et le mot de passe dans un endroit privé (gestionnaire de mots de passe). Perdre ce fichier oblige à désinstaller l'application et à réimporter une sauvegarde.
+3. `base64 -w0 carnet-release.jks > carnet-release.b64` (macOS : `base64 -i carnet-release.jks -o carnet-release.b64`).
+4. Dans GitHub, Settings, Secrets and variables, Actions, crée quatre secrets : `KEYSTORE_B64` (contenu du fichier .b64), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (carnet), `KEY_PASSWORD` (le même mot de passe). Avec le CLI : `gh secret set KEYSTORE_B64 --repo ParisseNicolas/Palier < carnet-release.b64`, puis les autres.
+5. Supprime `carnet-release.b64` de l'ordinateur.
+
+### Passage à la nouvelle clé (une seule fois, les données seront effacées)
+Android refuse d'installer une version signée par une autre clé par-dessus l'ancienne. Donc :
+1. Dans l'ancienne application : Profil, « Exporter une copie » (ou copie dans le presse-papiers). Garde ce fichier chez toi, jamais dans un dépôt.
+2. Une fois les secrets créés et la Release `build-9` publiée, désinstalle l'ancienne application (ses données sont effacées), installe `carnet-9.apk` téléchargé depuis la Release.
+3. Profil, « Importer depuis le presse-papiers » ou « Importer un fichier .json », puis vérifie le contrôle des chiffres.
+Ensuite, les mises à jour se font par le bouton.
+
+### Testé / non testé
+- Testé : lecture de la réponse de l'API (tag, adresse de l'APK, refus d'une adresse hors du dépôt ou en http), comparaison de versions (tests/UpdaterCheck.java, 15 vérifications), extraction de versionCode et versionName par le script du workflow, aller-retour base64 d'une clé de test, syntaxe YAML du workflow, compilation.
+- Non testé ici : le workflow lui-même (il ne s'exécute que sur GitHub), la signature avec ta clé, le téléchargement, la fenêtre d'installation d'Android, l'autorisation « applications inconnues », l'éventuelle analyse de Google Play Protect.

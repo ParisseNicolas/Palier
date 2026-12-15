@@ -1,4 +1,4 @@
-name: Compiler l'APK Carnet 9 jours
+name: Compiler et publier l'APK Carnet 9 jours
 
 on:
   workflow_dispatch:
@@ -7,18 +7,57 @@ on:
       - 'carnet-android/**'
       - '.github/workflows/build-carnet.yml'
 
+concurrency:
+  group: build-carnet
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Lire la version
+        id: ver
+        run: |
+          VC=$(grep -oP "versionCode \K[0-9]+" carnet-android/app/build.gradle)
+          VN=$(grep -oP "versionName '\K[^']+" carnet-android/app/build.gradle)
+          echo "vc=$VC" >> "$GITHUB_OUTPUT"
+          echo "vn=$VN" >> "$GITHUB_OUTPUT"
+          if gh release view "build-$VC" > /dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::La Release build-$VC existe déjà : rien à publier. Augmente versionCode pour publier une nouvelle version."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Vérifier les secrets de signature
+        if: steps.ver.outputs.skip == 'false'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v absent. Crée les 4 secrets du dépôt (voir LISEZ-MOI.md, section Mise à jour)."; exit 1; fi
+          done
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/carnet.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/carnet.jks" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
+        if: steps.ver.outputs.skip == 'false'
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Installer la plateforme Android 34
+        if: steps.ver.outputs.skip == 'false'
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
@@ -27,15 +66,31 @@ jobs:
           "$SM" "platforms;android-34" "build-tools;34.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.ver.outputs.skip == 'false'
         with:
           gradle-version: '8.7'
 
-      - name: Compiler l'APK de debug
+      - name: Compiler l'APK signé
+        if: steps.ver.outputs.skip == 'false'
         working-directory: carnet-android
-        run: gradle --no-daemon assembleDebug
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: carnet-apk
-          path: carnet-android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Vérifier la signature
+        if: steps.ver.outputs.skip == 'false'
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APK=carnet-android/app/build/outputs/apk/release/app-release.apk
+          "$SDK/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          cp "$APK" "carnet-${{ steps.ver.outputs.vc }}.apk"
+
+      - name: Publier la Release
+        if: steps.ver.outputs.skip == 'false'
+        run: |
+          gh release create "build-${{ steps.ver.outputs.vc }}" "carnet-${{ steps.ver.outputs.vc }}.apk" \
+            --title "Carnet ${{ steps.ver.outputs.vn }} (build ${{ steps.ver.outputs.vc }})" \
+            --notes "Version ${{ steps.ver.outputs.vn }}. APK signé avec la clé privée du projet. Installation par le bouton « Mise à jour » du Profil, ou à la main." \
+            --target "$GITHUB_SHA" --latest

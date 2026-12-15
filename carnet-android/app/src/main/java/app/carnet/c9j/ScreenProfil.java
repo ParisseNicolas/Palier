@@ -1,5 +1,6 @@
 package app.carnet.c9j;
 
+import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -167,7 +168,7 @@ final class ScreenProfil {
         root.addView(pp);
 
         /* Sauvegarde */
-        LinearLayout pb = ui.panel("Sauvegarde et données", "Aucun envoi hors du téléphone : l'application n'a pas accès au réseau.");
+        LinearLayout pb = ui.panel("Sauvegarde et données", "Tes données restent dans l'application. Le réseau ne sert qu'au bouton de mise à jour ci-dessous.");
         ui.add(pb, ui.button("Importer depuis le presse-papiers", "plain", v -> h.importClipboard()));
         ui.add(pb, ui.button("Importer un fichier .json", "plain", v -> h.importFile()));
         ui.add(pb, ui.button("Exporter une copie", "plain", v -> h.exportFile()));
@@ -179,6 +180,24 @@ final class ScreenProfil {
         }));
         pb.addView(ctl);
         root.addView(pb);
+
+        /* Mise à jour */
+        final Context cx = ui.cx;
+        final LinearLayout pu = ui.panel("Mise à jour", "Version installée : " + Updater.installedName(cx) + " (build " + Updater.installedCode(cx) + ")");
+        final TextView ust = ui.muted(Updater.status);
+        ui.add(pu, ust);
+        final Runnable refreshU = h::render;
+        ui.add(pu, ui.button("Vérifier les mises à jour", "plain", v -> { if (!Updater.busy) { Updater.check(cx, refreshU); ust.setText(Updater.status); } }));
+        if (Updater.found != null) {
+            ui.add(pu, ui.button("Télécharger et installer", "primary", v -> {
+                String why = Updater.blocked(cx);
+                if ("perm".equals(why)) { Updater.status = "Autorise d'abord Carnet à installer des applications, puis reviens et touche à nouveau."; Updater.openInstallSettings(cx); h.render(); }
+                else if (!why.isEmpty()) { Updater.status = why; h.render(); }
+                else { Updater.install(cx, refreshU); ust.setText(Updater.status); }
+            }));
+        }
+        ui.add(pu, ui.muted("Ce bouton contacte github.com : ton adresse IP est visible de GitHub, aucune donnée de santé n'est envoyée. Android demande une confirmation avant d'installer."));
+        root.addView(pu);
 
         derived.run();
         return root;

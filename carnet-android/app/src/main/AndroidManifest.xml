@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aucune permission réseau (pas d'INTERNET) : l'application ne peut pas envoyer de données hors du téléphone.
+<!-- Réseau (INTERNET) : uniquement pour le bouton « Vérifier les mises à jour » (api.github.com et l'APK de la Release).
+     Aucune donnée de santé n'est envoyée ; le code est public et relisible. REQUEST_INSTALL_PACKAGES : installer l'APK téléchargé, avec confirmation d'Android.
      allowBackup=false : pas de copie automatique vers le cloud Google. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -16,6 +17,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".App"
@@ -45,6 +48,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
         <receiver android:name=".SeqReceiver" android:exported="false" />
+        <receiver android:name=".UpdateReceiver" android:exported="false" />
 
         <service
             android:name=".SessionService"
