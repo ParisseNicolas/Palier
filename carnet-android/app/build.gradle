@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 6
-        versionName '0.4c-etape4'
+        versionCode 7
+        versionName '0.5-echauffement-chrono'
     }
 
     // Clé de test fixe (non secrète) : chaque version signée pareil peut s'installer par-dessus la précédente.

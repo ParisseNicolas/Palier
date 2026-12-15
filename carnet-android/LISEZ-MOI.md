@@ -37,3 +37,9 @@ Même clé de signature : s'installe par-dessus l'étape 3 (versionCode 4), sans
 - Ceinture mémorisée dans un réglage de l'application, hors du fichier de données (donc absente de la sauvegarde), ainsi que la position (allongé ou assis) de la mesure du matin.
 - Ouverture automatique de la mesure du matin : une fois par jour et par démarrage de l'application (le site la rouvre à chaque retour sur la page tant que la mesure manque).
 - L'aperçu de reprise reste affiché quand tu changes d'onglet et reviens.
+
+
+## Version 0.5 : échauffement et chronomètre
+- Échauffement : dans le panneau Force de l'onglet Séance, ligne « Échauffement » repliée au début de chaque séance (touche pour déplier). Séries : 15 × 40 %, 8 × 60 %, 5 × 75 %, 2 × 85 %, 1 × 100 % de la charge la plus lourde de la séance (la plus forte des trois séries de travail prévues), arrondie au même pas que les séries de travail. Sans max renseigné pour le mouvement : pourcentages seuls. L'état déplié n'est gardé qu'en mémoire : replié à chaque nouveau jour de séance, après « Terminer la séance » et au redémarrage de l'application.
+- Chronomètre : barre fixe au-dessus du menu, sur tous les onglets. « Lancer » démarre, « Relancer » (ou toucher les chiffres) repart de 00:00 en un clic, « Arrêter » remet à zéro. Il compte en avant, en mémoire seulement (arrêté au redémarrage de l'application), sans son ni vibration.
+- Testé : calculs des charges et formats du chrono (tests/WarmupChronoCheck.java, 24 vérifications) et compilation. Non testé : l'affichage sur téléphone.

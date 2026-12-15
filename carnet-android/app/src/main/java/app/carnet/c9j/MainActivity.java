@@ -68,6 +68,8 @@ public class MainActivity extends Activity implements Host {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        root.addView(chronoBar(), new LinearLayout.LayoutParams(-1, -2));
+
         nav = ui.hbox();
         nav.setBackgroundColor(ui.surface);
         root.addView(nav, new LinearLayout.LayoutParams(-1, -2));
@@ -84,8 +86,45 @@ public class MainActivity extends Activity implements Host {
         selPlan = null;
     }
 
+    /* ---------- chronomètre de repos, visible sur tous les onglets ---------- */
+    private TextView chronoTime;
+    private Button chronoGo, chronoStop;
+    private final android.os.Handler chronoH = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable chronoTick = new Runnable() {
+        @Override public void run() { chronoRefresh(); chronoH.postDelayed(this, 250); }
+    };
+
+    private View chronoBar() {
+        LinearLayout bar = ui.hbox();
+        bar.setBackgroundColor(ui.surface2);
+        bar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
+        chronoTime = ui.text("00:00", 34, ui.fg, true);
+        chronoTime.setOnClickListener(v -> chronoRestart());
+        bar.addView(chronoTime, new LinearLayout.LayoutParams(0, -2, 1f));
+        chronoGo = ui.button("Lancer", "primary", v -> chronoRestart());
+        chronoStop = ui.button("Arrêter", "plain", v -> { Chrono.stop(); chronoRefresh(); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMargins(ui.dp(8), 0, 0, 0);
+        bar.addView(chronoGo, lp);
+        bar.addView(chronoStop, lp);
+        chronoRefresh();
+        return bar;
+    }
+
+    private void chronoRestart() { Chrono.restart(android.os.SystemClock.elapsedRealtime()); chronoRefresh(); }
+
+    private void chronoRefresh() {
+        if (chronoTime == null) return;
+        chronoTime.setText(Chrono.format(Chrono.elapsedS(android.os.SystemClock.elapsedRealtime())));
+        chronoGo.setText(Chrono.running() ? "Relancer" : "Lancer");
+        chronoStop.setVisibility(Chrono.running() ? View.VISIBLE : View.GONE);
+    }
+
+    @Override protected void onPause() { super.onPause(); chronoH.removeCallbacks(chronoTick); }
+
     @Override protected void onResume() {
         super.onResume();
+        chronoH.post(chronoTick);
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
     }

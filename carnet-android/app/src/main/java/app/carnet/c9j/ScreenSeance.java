@@ -13,6 +13,9 @@ import java.util.Map;
 final class ScreenSeance {
     private ScreenSeance() {}
 
+    private static String warmKey = "";
+    private static boolean warmOpen = false;
+
     static View build(Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
@@ -90,9 +93,24 @@ final class ScreenSeance {
                     ui.field("Reps faites", Actions.show(Rules.get(sv, "reps")), Rules.fmt(x.reps), true, false, v -> { A.setForceSet(c, d, si, "reps", v); h.changed(); return null; }),
                     ui.field("Charge (kg)", Actions.show(Rules.get(sv, "kg")), Double.isNaN(x.kg) ? "kg" : Rules.fmt(x.kg), true, false, v -> { A.setForceSet(c, d, si, "kg", v); h.changed(); return null; })));
             }
+            /* Échauffement : replié au début de chaque séance (jour différent), état gardé en mémoire seulement */
+            final String wkey = date + "/" + lid;
+            if (!wkey.equals(warmKey)) { warmKey = wkey; warmOpen = false; }
+            final double top = Warmup.top(pr);
+            LinearLayout wh = ui.hbox();
+            wh.addView(ui.text((warmOpen ? "▾ " : "▸ ") + "Échauffement", 16, ui.fg, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            wh.setPadding(0, ui.dp(8), 0, ui.dp(8));
+            wh.setOnClickListener(v -> { warmOpen = !warmOpen; h.render(); });
+            ui.add(p, wh);
+            if (warmOpen) {
+                if (Double.isNaN(top)) ui.add(p, ui.muted("Charge de référence non renseignée : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
+                else ui.add(p, ui.muted("Pourcentages de la charge la plus lourde de la séance (" + R.liftLabel(lid, top) + ")."));
+                for (Warmup.Set ws : Warmup.sets(top, R.inc()))
+                    ui.add(p, ui.p(ws.reps + " × " + ws.pct + " %" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
+            }
             ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
             ui.add(p, ui.button("Valider comme prévu", "plain", v -> { A.asPlannedForce(c, d); h.changed(); h.render(); }));
-            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { A.toggleDone(c, d, "f"); h.changed(); h.render(); }));
+            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { A.toggleDone(c, d, "f"); warmOpen = false; h.changed(); h.render(); }));
             root.addView(p);
         }
 
