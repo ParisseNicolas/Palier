@@ -31,6 +31,11 @@ public class SeqCheck {
     eq(Seq.current(steps.get(6), false, Double.NaN).contains("5+ ×"), true, "ligne courante avec +");
     eq(Seq.next(steps.get(6), false, Double.NaN).contains("5+ ×"), true, "ligne suivante avec +");
     eq(Seq.next(steps.get(5), false, Double.NaN).contains("5+"), false, "série 2 : pas de + dans la ligne suivante");
+    // titres et détails de l'écran de suivi
+    eq(Seq.title(steps.get(0)), "Cardio 2 min", "titre cardio"); eq(Seq.detail(steps.get(0), "x"), "Chrono seul, sans mesure de FC", "détail cardio");
+    eq(Seq.title(steps.get(2)), "Échauffement 2/3", "titre échauffement"); eq(Seq.detail(steps.get(2), "45 kg"), "5 × 45 kg", "détail échauffement");
+    eq(Seq.title(steps.get(5)), "Série 2/3", "titre série 2"); eq(Seq.title(steps.get(6)), "Série 3/3 · maximum de reps", "titre dernière série");
+    eq(Seq.detail(steps.get(6), "85 kg"), "5+ × 85 kg", "détail dernière série");
     for (Seq.Step s : steps) Seq.validate(A, 0, "J1", s);
     Map<String,Object> lg = R.getLog(0, "J1", "f");
     List<Object> sets = (List<Object>) lg.get("sets");

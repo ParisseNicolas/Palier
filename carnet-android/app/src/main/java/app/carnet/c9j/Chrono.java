@@ -20,6 +20,9 @@ final class Chrono {
     /** Seuils d'alerte en secondes : au-delà du premier la couleur change, au-delà du second elle devient plus vive. */
     static final int ALERT1 = 120, ALERT2 = 300;
 
+    /** Couleurs d'alerte (ARGB) : orange après 2 min, rouge vif après 5 min. */
+    static final int COLOR_L1 = 0xFFF57C00, COLOR_L2 = 0xFFFF1744;
+
     /** 0 = normal, 1 = première alerte (plus de 2 min), 2 = seconde alerte (plus de 5 min). */
     static int level(long s) { return s >= ALERT2 ? 2 : s >= ALERT1 ? 1 : 0; }
 

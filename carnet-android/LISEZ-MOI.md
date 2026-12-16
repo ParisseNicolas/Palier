@@ -107,3 +107,11 @@ Ensuite, les mises à jour se font par le bouton.
 - Chrono, notification : même logique. La notification est remise à jour à 2 min puis à 5 min par une alarme. Pour que ce soit à l'heure, Android doit autoriser « Alarmes et rappels » pour Carnet : la page de réglage s'ouvre une seule fois au premier « Lancer ». Sans cette autorisation, Android peut retarder la mise à jour de plusieurs minutes (la barre dans l'application reste exacte).
 - La ligne courante de la notification passe du orange au vert, pour que l'orange et le rouge ne signifient que les alertes.
 - Testé : niveaux et délais d'alerte, « + » sur la seule dernière série (courante et suivante), longueur des lignes (26 et 29 caractères au plus), compilation. Non testé : alarmes, couleurs réelles, page « Alarmes et rappels », affichage sur téléphone. La mise en page de la notification (trois chronomètres superposés dont un seul est visible) sera compilée au prochain build.
+
+## Version 0.9 : écran de suivi de la force
+- « Lancer » (barre du chrono) ouvre maintenant un écran de suivi, avec les mêmes informations que la notification : chrono en grand (orange après 2 min, rouge vif après 5 min), étape courante en vert, étape suivante en bleu, numéro d'étape sur 7.
+- Gros bouton « Série faite » : même effet qu'un toucher sur la notification (valide l'étape, relance le chrono, passe à la suivante). Autres boutons : « Relancer le chrono », « Arrêter le suivi » (retire la notification, garde l'étape courante), « Retour à l'application » (le suivi continue en notification).
+- L'écran reste allumé tant qu'il est affiché. Il se ferme tout seul après la dernière étape ou si le suivi est arrêté (par exemple par la réinitialisation de la séance).
+- Pour rouvrir l'écran : toucher les chiffres du chrono dans la barre pendant un suivi (avant : cela relançait le chrono, ce que fait toujours le bouton « Relancer »).
+- Au tout premier « Lancer », si Android doit ouvrir la page « Alarmes et rappels », l'écran de suivi ne s'ouvre pas tout de suite : reviens dans l'application et touche les chiffres du chrono.
+- Testé : titres et détails des étapes (tests/SeqCheck.java), compilation. Non testé : l'affichage et les boutons sur téléphone.

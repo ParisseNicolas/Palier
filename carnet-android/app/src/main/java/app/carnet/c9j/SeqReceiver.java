@@ -15,6 +15,11 @@ public class SeqReceiver extends BroadcastReceiver {
             if (a.seqOn() && Chrono.running()) Notif.post(cx);
             return;
         }
+        advance(cx, a);
+    }
+
+    /** Valide l'étape courante (séries de travail inscrites au carnet), relance le chrono, passe à la suivante. Commun à la notification et à l'écran de suivi. */
+    static void advance(Context cx, App a) {
         if (!a.seqOn() || a.rules.plan() == null) { Notif.cancel(cx); return; }
         List<Seq.Step> st = Notif.steps(a);
         int i = a.seqIdx();

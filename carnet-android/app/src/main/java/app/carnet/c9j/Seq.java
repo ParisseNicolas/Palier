@@ -63,4 +63,16 @@ final class Seq {
         if (s.kind == CARDIO) return "Puis cardio " + Warmup.CARDIO_MIN + " min";
         return "Puis " + (s.work ? "série " + s.n + " : " : "") + repsText(s) + " × " + loadShort(s, pull, bw);
     }
+
+    /** Titre de l'écran de suivi : « Cardio 2 min », « Échauffement 2/3 », « Série 3/3 · maximum de reps ». */
+    static String title(Step s) {
+        if (s.kind == CARDIO) return "Cardio " + Warmup.CARDIO_MIN + " min";
+        if (s.kind == WARM) return "Échauffement " + s.n + "/" + s.total;
+        return "Série " + s.n + "/" + s.total + (s.n == s.total ? " · maximum de reps" : "");
+    }
+
+    /** Détail : « 5+ × 85 kg » (load = charge en texte), ou « Chrono seul, sans mesure de FC » pour le cardio. */
+    static String detail(Step s, String load) {
+        return s.kind == CARDIO ? "Chrono seul, sans mesure de FC" : repsText(s) + " × " + load;
+    }
 }

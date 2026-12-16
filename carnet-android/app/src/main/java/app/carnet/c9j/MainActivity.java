@@ -87,7 +87,6 @@ public class MainActivity extends Activity implements Host {
     }
 
     /* ---------- chronomètre de repos et suivi de force en notification ---------- */
-    private static final int ALERT_ORANGE = android.graphics.Color.rgb(0xF5, 0x7C, 0x00), ALERT_RED = android.graphics.Color.rgb(0xFF, 0x17, 0x44);
     private LinearLayout chronoBar;
     private TextView chronoTime;
     private Button chronoGo, chronoStop;
@@ -101,7 +100,7 @@ public class MainActivity extends Activity implements Host {
         chronoBar.setBackgroundColor(ui.surface2);
         chronoBar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
         chronoTime = ui.text("00:00", 34, ui.fg, true);
-        chronoTime.setOnClickListener(v -> chronoGoClicked());
+        chronoTime.setOnClickListener(v -> { if (Chrono.running() && App.get().seqOn()) openSeq(); else chronoGoClicked(); });
         chronoBar.addView(chronoTime, new LinearLayout.LayoutParams(0, -2, 1f));
         chronoGo = ui.button("Lancer", "primary", v -> chronoGoClicked());
         chronoStop = ui.button("Arrêter", "plain", v -> {
@@ -142,27 +141,31 @@ public class MainActivity extends Activity implements Host {
         int idx = a.seqKey().equals(x[3]) ? a.seqIdx() : 0;
         a.seqSet(x[3], Integer.parseInt(x[0]), x[1], idx, true);
         Chrono.restart(System.currentTimeMillis());
-        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
-        else askExactAlarm();
         Notif.post(this);
         chronoRefresh();
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);   // l'écran de suivi s'ouvre après la réponse
+        else if (!askExactAlarm()) openSeq();
     }
+
+    /** Écran de suivi de la force (mêmes informations que la notification). */
+    private void openSeq() { startActivity(new Intent(this, SeqActivity.class)); }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (code == 77) { Notif.post(this); askExactAlarm(); }
+        if (code == 77) { Notif.post(this); if (!askExactAlarm()) openSeq(); }
     }
 
     /** Une seule fois : ouvre le réglage « Alarmes et rappels » pour que les alertes de couleur du chrono arrivent à l'heure. */
-    private void askExactAlarm() {
-        if (android.os.Build.VERSION.SDK_INT < 31) return;
+    private boolean askExactAlarm() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
         android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
         App a = App.get();
-        if (am.canScheduleExactAlarms() || a.alarmAsked()) return;
+        if (am.canScheduleExactAlarms() || a.alarmAsked()) return false;
         a.alarmAsked(true);
         Toast.makeText(this, "Autorise « Alarmes et rappels » pour Carnet : le chrono de la notification changera de couleur à 2 min et 5 min.", Toast.LENGTH_LONG).show();
         startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
+        return true;   // la page de réglage est ouverte : l'écran de suivi s'ouvrira en touchant le chrono au retour
     }
 
     private void chronoRefresh() {
@@ -176,7 +179,7 @@ public class MainActivity extends Activity implements Host {
         long el = on ? Chrono.elapsedS(System.currentTimeMillis()) : 0;
         chronoTime.setText(Chrono.format(el));
         int lv = on ? Chrono.level(el) : 0;
-        chronoTime.setTextColor(lv == 2 ? ALERT_RED : lv == 1 ? ALERT_ORANGE : ui.fg);
+        chronoTime.setTextColor(lv == 2 ? Chrono.COLOR_L2 : lv == 1 ? Chrono.COLOR_L1 : ui.fg);
         chronoGo.setText(on ? "Relancer" : "Lancer");
         chronoStop.setVisibility(on ? View.VISIBLE : View.GONE);
     }
