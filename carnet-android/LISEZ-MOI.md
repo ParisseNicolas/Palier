@@ -87,3 +87,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Ligne courante « Éch. 2/5 · 8 × 52,5 kg » ou « Série 1/3 · 5 × 65 kg » ; ligne suivante « Puis 5 × 62,5 kg » ou « Puis série 1 : 5 × 65 kg ». Tractions : charge lestée en « +5 kg » (« PdC » au poids de corps). Sans max renseigné : pourcentage seul.
 - Chrono 22 sp et textes 15 sp et 13 sp (au lieu de 26, 16 et 14).
 - Testé : longueur maximale des lignes sur 4 cycles, 4 charges (jusqu'à 192,5 kg) et tractions ou non : 25 caractères pour la courante, 28 pour la suivante (avant : jusqu'à 31 et 44 environ). Non testé : l'affichage réel sur ton téléphone (largeur variable selon l'écran et la taille de police du système).
+
+## Version 0.7.2 : bouton « Série faite » dans la notification
+- Sur écran verrouillé, Android demande le code de déverrouillage quand on touche le corps de la notification. Cela ne peut pas être supprimé pour ce toucher.
+- Un bouton « Série faite » est ajouté à la notification. Il fait la même chose que le toucher. Il est déclaré comme n'exigeant pas d'authentification (Android 12 et plus). La documentation Android précise que, dans ce cas, c'est le système qui décide si l'authentification est exigée : le résultat peut varier selon le téléphone. Le bouton s'affiche quand la notification est dépliée (glisser vers le bas sur la notification).
+- Testé : compilation. Non testé : le comportement sur écran verrouillé.

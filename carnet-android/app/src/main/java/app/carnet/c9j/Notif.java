@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
 
@@ -44,7 +46,12 @@ final class Notif {
         rv.setTextViewText(R.id.nq_next, i + 1 < st.size() ? Seq.next(st.get(i + 1), pull(a), bw(a)) : "Dernière série");
         rv.setTextColor(R.id.nq_next, NEXT);
         PendingIntent pi = PendingIntent.getBroadcast(cx, 0, new Intent(cx, SeqReceiver.class).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        // Bouton « Série faite » : même effet que le toucher, mais Android peut l'exécuter sans déverrouiller l'écran (à partir d'Android 12, à sa discrétion)
+        PendingIntent pa = PendingIntent.getBroadcast(cx, 1, new Intent(cx, SeqReceiver.class).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Action.Builder ab = new Notification.Action.Builder(Icon.createWithResource(cx, android.R.drawable.checkbox_on_background), "Série faite", pa);
+        if (Build.VERSION.SDK_INT >= 31) ab.setAuthenticationRequired(false);
         Notification n = new Notification.Builder(cx, CHANNEL)
+            .addAction(ab.build())
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setStyle(new Notification.DecoratedCustomViewStyle())
             .setCustomContentView(rv)
