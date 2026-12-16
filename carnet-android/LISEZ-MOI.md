@@ -82,3 +82,8 @@ Ensuite, les mises à jour se font par le bouton.
 ### Testé / non testé
 - Testé : lecture de la réponse de l'API (tag, adresse de l'APK, refus d'une adresse hors du dépôt ou en http), comparaison de versions (tests/UpdaterCheck.java, 15 vérifications), extraction de versionCode et versionName par le script du workflow, aller-retour base64 d'une clé de test, syntaxe YAML du workflow, compilation.
 - Non testé ici : le workflow lui-même (il ne s'exécute que sur GitHub), la signature avec ta clé, le téléchargement, la fenêtre d'installation d'Android, l'autorisation « applications inconnues », l'éventuelle analyse de Google Play Protect.
+
+## Version 0.7.1 : texte de la notification raccourci
+- Ligne courante « Éch. 2/5 · 8 × 52,5 kg » ou « Série 1/3 · 5 × 65 kg » ; ligne suivante « Puis 5 × 62,5 kg » ou « Puis série 1 : 5 × 65 kg ». Tractions : charge lestée en « +5 kg » (« PdC » au poids de corps). Sans max renseigné : pourcentage seul.
+- Chrono 22 sp et textes 15 sp et 13 sp (au lieu de 26, 16 et 14).
+- Testé : longueur maximale des lignes sur 4 cycles, 4 charges (jusqu'à 192,5 kg) et tractions ou non : 25 caractères pour la courante, 28 pour la suivante (avant : jusqu'à 31 et 44 environ). Non testé : l'affichage réel sur ton téléphone (largeur variable selon l'écran et la taille de police du système).

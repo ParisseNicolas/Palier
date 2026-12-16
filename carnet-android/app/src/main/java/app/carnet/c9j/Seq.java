@@ -29,4 +29,24 @@ final class Seq {
         a.setForceSet(c, d, s.n - 1, "reps", Rules.fmt(s.reps));
         if (!Double.isNaN(s.kg)) a.setForceSet(c, d, s.n - 1, "kg", Rules.fmt(s.kg));
     }
+
+    /** Charge en forme courte pour la notification : « 52,5 kg », « 40 % » sans max, « +5 kg » ou « PdC » pour les tractions (bw = poids de corps, NaN si inconnu). */
+    static String loadShort(Step s, boolean pull, double bw) {
+        if (Double.isNaN(s.kg)) return s.pct + " %";
+        if (pull && !Double.isNaN(bw)) {
+            double d = Math.round((s.kg - bw) * 100) / 100.0;
+            return d == 0 ? "PdC" : (d > 0 ? "+" : "") + Rules.fmt(d) + " kg";
+        }
+        return Rules.fmt(s.kg) + " kg";
+    }
+
+    /** Ligne courante : « Éch. 2/5 · 8 × 52,5 kg » ou « Série 1/3 · 5 × 65 kg ». */
+    static String current(Step s, boolean pull, double bw) {
+        return (s.work ? "Série " : "Éch. ") + s.n + "/" + s.total + " · " + Rules.fmt(s.reps) + " × " + loadShort(s, pull, bw);
+    }
+
+    /** Ligne suivante : « Puis 5 × 62,5 kg » ou « Puis série 1 : 5 × 65 kg ». */
+    static String next(Step s, boolean pull, double bw) {
+        return "Puis " + (s.work ? "série " + s.n + " : " : "") + Rules.fmt(s.reps) + " × " + loadShort(s, pull, bw);
+    }
 }

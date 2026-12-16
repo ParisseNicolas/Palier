@@ -25,11 +25,8 @@ final class Notif {
         return Seq.steps(a.rules.prescription(a.seqC(), lid), a.rules.inc());
     }
 
-    static String text(App a, Seq.Step s) {
-        String lid = Rules.liftByDay(a.seqD());
-        String load = Double.isNaN(s.kg) ? s.pct + " %" : a.rules.liftLabel(lid, s.kg);
-        return (s.work ? "Série " : "Échauffement ") + s.n + "/" + s.total + " : " + Rules.fmt(s.reps) + " × " + load;
-    }
+    private static boolean pull(App a) { return "pull".equals(Rules.liftByDay(a.seqD())); }
+    private static double bw(App a) { return Rules.num(Rules.get(a.rules.st.get("settings"), "bodyweight")); }
 
     static void post(Context cx) {
         App a = App.get();
@@ -42,9 +39,9 @@ final class Notif {
         RemoteViews rv = new RemoteViews(cx.getPackageName(), R.layout.notif_seq);
         long elapsedMs = Chrono.running() ? Math.max(0, System.currentTimeMillis() - Chrono.start) : 0;
         rv.setChronometer(R.id.nq_chrono, SystemClock.elapsedRealtime() - elapsedMs, null, Chrono.running());
-        rv.setTextViewText(R.id.nq_cur, text(a, st.get(i)));
+        rv.setTextViewText(R.id.nq_cur, Seq.current(st.get(i), pull(a), bw(a)));
         rv.setTextColor(R.id.nq_cur, CUR);
-        rv.setTextViewText(R.id.nq_next, i + 1 < st.size() ? "Ensuite : " + text(a, st.get(i + 1)) : "Dernière série");
+        rv.setTextViewText(R.id.nq_next, i + 1 < st.size() ? Seq.next(st.get(i + 1), pull(a), bw(a)) : "Dernière série");
         rv.setTextColor(R.id.nq_next, NEXT);
         PendingIntent pi = PendingIntent.getBroadcast(cx, 0, new Intent(cx, SeqReceiver.class).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(cx, CHANNEL)
