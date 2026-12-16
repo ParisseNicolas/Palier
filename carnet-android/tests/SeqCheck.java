@@ -1,46 +1,49 @@
 package app.carnet.c9j;
 import java.time.LocalDate; import java.util.*;
-public class T2 {
+public class SeqCheck {
   static int bad = 0;
   static void eq(Object a, Object b, String m) { if (!Objects.equals(a, b)) { bad++; System.out.println("ECHEC " + m + " : " + a + " /= " + b); } else System.out.println("ok " + m); }
   @SuppressWarnings("unchecked")
   public static void main(String[] x) {
-    // DONNÉES D'EXEMPLE (fictives) : squat max 100 kg, plan commençant le 2026-12-14, cycle 1 = Cycle 5
+    // DONNÉES D'EXEMPLE (fictives) : squat max 100 kg, TM 90 %, plan commençant le 2026-12-14
     Map<String,Object> st = Data.defaults();
     Rules R0 = new Rules(st, () -> LocalDate.parse("2026-12-14"));
-    Actions A0 = new Actions(st, R0, () -> 1L);
-    A0.initPlan("2026-12-14");
+    new Actions(st, R0, () -> 1L).initPlan("2026-12-14");
     Rules R = new Rules(st, () -> LocalDate.parse("2026-12-14"));
     Actions A = new Actions(st, R, () -> 1L);
-    Map<String,Object> settings = (Map<String,Object>) st.get("settings");
-    settings.put("refMode", "1rm");
-    Map<String,Object> maxes = (Map<String,Object>) st.get("maxes");
-    maxes.put(Rules.liftByDay("J1"), 100.0);
     String lid = Rules.liftByDay("J1");
+    ((Map<String,Object>) st.get("maxes")).put(lid, 100.0);
+    eq(R.tmOf(lid), 90.0, "TM = 100 x 90 %");
+    ((Map<String,Object>) st.get("settings")).put("tmFactor", 80);
+    eq(R.tmOf(lid), 80.0, "coefficient TM réglé à 80");
+    ((Map<String,Object>) st.get("settings")).put("tmFactor", 90);
+    eq(Double.isNaN(R.tmOf(Rules.liftByDay("J2"))), true, "TM inconnu = NaN");
     List<Rules.PSet> pr = R.prescription(0, lid);
-    System.out.println("prescription kg: " + pr.get(0).kg + " " + pr.get(1).kg + " " + pr.get(2).kg);
-    if (Double.isNaN(pr.get(2).kg)) { System.out.println("max non lu : structure de l'exemple à revoir"); System.exit(1); }
-    List<Seq.Step> steps = Seq.steps(pr, R.inc());
-    eq(steps.size(), 8, "8 étapes");
-    eq(steps.get(0).work, false, "1re = échauffement"); eq(steps.get(5).work, true, "6e = travail");
-    // charge la plus lourde = série 3 (85 % de 100 = 85 kg) ; échauffements 34 (40 %->35 arrondi 2,5), 51 -> 50, 63,75 -> 62,5, 72,25 -> 72,5, 85
-    double[] w = {35, 50, 65, 72.5, 85};
-    for (int i = 0; i < 5; i++) eq(steps.get(i).kg, w[i], "échauffement " + (i+1) + " charge");
-    eq(steps.get(0).reps, 15.0, "15 reps"); eq(steps.get(4).reps, 1.0, "1 rep");
-    // validation de chaque étape comme le fait le receveur
+    List<Seq.Step> steps = Seq.steps(pr, R.tmOf(lid), R.inc());
+    eq(steps.size(), 7, "7 étapes : cardio + 3 échauffements + 3 séries");
+    eq(steps.get(0).kind, Seq.CARDIO, "1re = cardio"); eq(steps.get(1).kind, Seq.WARM, "2e = échauffement"); eq(steps.get(4).kind, Seq.WORK, "5e = travail");
+    double[] w = {35, 45, 55};
+    for (int i = 0; i < 3; i++) eq(steps.get(1 + i).kg, w[i], "échauffement " + (i+1) + " charge");
+    eq(steps.get(1).reps, 5.0, "5 reps"); eq(steps.get(3).reps, 3.0, "3 reps");
+    // « + » (maximum de reps) uniquement sur la dernière série de travail
+    eq(Seq.repsText(steps.get(1)), "5", "échauffement sans +"); eq(Seq.repsText(steps.get(4)), "5", "série 1 sans +");
+    eq(Seq.repsText(steps.get(5)), "5", "série 2 sans +"); eq(Seq.repsText(steps.get(6)), "5+", "dernière série avec +");
+    eq(Seq.current(steps.get(6), false, Double.NaN).contains("5+ ×"), true, "ligne courante avec +");
+    eq(Seq.next(steps.get(6), false, Double.NaN).contains("5+ ×"), true, "ligne suivante avec +");
+    eq(Seq.next(steps.get(5), false, Double.NaN).contains("5+"), false, "série 2 : pas de + dans la ligne suivante");
     for (Seq.Step s : steps) Seq.validate(A, 0, "J1", s);
     Map<String,Object> lg = R.getLog(0, "J1", "f");
     List<Object> sets = (List<Object>) lg.get("sets");
-    eq(sets.size(), 3, "3 séries écrites");
-    for (int i = 0; i < 3; i++) {
-      eq(Rules.num(Rules.get(sets.get(i), "reps")), pr.get(i).reps, "reps série " + (i+1));
-      eq(Rules.num(Rules.get(sets.get(i), "kg")), pr.get(i).kg, "kg série " + (i+1));
-    }
-    eq(lg.get("done"), null, "séance non marquée terminée");
-    // l'échauffement n'écrit rien
-    Map<String,Object> st2 = Data.defaults(); Actions B = new Actions(st2, new Rules(st2, () -> LocalDate.parse("2026-12-14")), () -> 1L);
-    B.initPlan("2026-12-14"); Seq.validate(B, 0, "J1", new Seq.Step(false, 1, 5, 15, 40, 35));
-    eq(new Rules(st2, () -> LocalDate.parse("2026-12-14")).getLog(0, "J1", "f"), null, "échauffement sans écriture");
+    eq(sets.size(), 3, "3 séries écrites (cardio et échauffement n'écrivent rien)");
+    for (int i = 0; i < 3; i++) { eq(Rules.num(Rules.get(sets.get(i), "reps")), pr.get(i).reps, "reps série " + (i+1)); eq(Rules.num(Rules.get(sets.get(i), "kg")), pr.get(i).kg, "kg série " + (i+1)); }
+    // réinitialisation : séries et « faite » effacés, note conservée
+    A.setForceNote(0, "J1", "bonne séance"); lg.put("done", true); lg.put("date", "2026-12-14");
+    A.resetForce(0, "J1");
+    Map<String,Object> lg2 = R.getLog(0, "J1", "f");
+    eq(lg2.get("sets"), null, "séries effacées"); eq(lg2.get("done"), null, "état faite effacé"); eq(lg2.get("date"), null, "date effacée"); eq(lg2.get("note"), "bonne séance", "note conservée");
+    A.resetForce(0, "J5"); // jour sans journal : sans effet ni erreur
+    eq(R.getLog(0, "J5", "f"), null, "reset sans journal : rien créé");
+    eq(Seq.key("2026-12-14", lid).endsWith("/" + Seq.VERSION), true, "clé versionnée");
     System.out.println(bad == 0 ? "TOUT OK" : bad + " échec(s)");
   }
 }

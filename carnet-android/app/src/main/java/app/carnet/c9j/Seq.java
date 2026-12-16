@@ -3,27 +3,36 @@ package app.carnet.c9j;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Suite des séries d'un mouvement de force : 5 d'échauffement puis les séries de travail prévues. */
+/** Suite d'un mouvement de force : 2 min de cardio, 3 séries d'échauffement (% du TM), puis les séries de travail prévues. */
 final class Seq {
     private Seq() {}
 
+    /** Version de la suite : change quand la suite change, pour ignorer une progression enregistrée avec l'ancienne. */
+    static final int VERSION = 2;
+    static String key(String date, String lid) { return date + "/" + lid + "/" + VERSION; }
+
+    static final int CARDIO = 0, WARM = 1, WORK = 2;
+
     static final class Step {
+        final int kind;
         final boolean work;
         final int n, total;      // numéro (à partir de 1) dans son groupe et taille du groupe
         final double reps, kg;
         final int pct;
-        Step(boolean w, int n, int t, double reps, int pct, double kg) { work = w; this.n = n; total = t; this.reps = reps; this.pct = pct; this.kg = kg; }
+        Step(int kind, int n, int t, double reps, int pct, double kg) { this.kind = kind; work = kind == WORK; this.n = n; total = t; this.reps = reps; this.pct = pct; this.kg = kg; }
     }
 
-    static List<Step> steps(List<Rules.PSet> pr, double inc) {
+    /** tm : training max du mouvement (NaN si inconnu). */
+    static List<Step> steps(List<Rules.PSet> pr, double tm, double inc) {
         List<Step> out = new ArrayList<>();
-        List<Warmup.Set> w = Warmup.sets(Warmup.top(pr), inc);
-        for (int i = 0; i < w.size(); i++) out.add(new Step(false, i + 1, w.size(), w.get(i).reps, w.get(i).pct, w.get(i).kg));
-        for (int i = 0; i < pr.size(); i++) out.add(new Step(true, i + 1, pr.size(), pr.get(i).reps, (int) Math.round(pr.get(i).pct), pr.get(i).kg));
+        out.add(new Step(CARDIO, 1, 1, Double.NaN, 0, Double.NaN));
+        List<Warmup.Set> w = Warmup.sets(tm, inc);
+        for (int i = 0; i < w.size(); i++) out.add(new Step(WARM, i + 1, w.size(), w.get(i).reps, w.get(i).pct, w.get(i).kg));
+        for (int i = 0; i < pr.size(); i++) out.add(new Step(WORK, i + 1, pr.size(), pr.get(i).reps, (int) Math.round(pr.get(i).pct), pr.get(i).kg));
         return out;
     }
 
-    /** Valide une série de travail comme prévu (reps et charge prévues). Les séries d'échauffement ne s'écrivent pas dans le carnet. */
+    /** Valide une série de travail comme prévu (reps et charge prévues). Cardio et échauffement n'écrivent rien dans le carnet. */
     static void validate(Actions a, int c, String d, Step s) {
         if (!s.work) return;
         a.setForceSet(c, d, s.n - 1, "reps", Rules.fmt(s.reps));
@@ -40,13 +49,18 @@ final class Seq {
         return Rules.fmt(s.kg) + " kg";
     }
 
-    /** Ligne courante : « Éch. 2/5 · 8 × 52,5 kg » ou « Série 1/3 · 5 × 65 kg ». */
+    /** Reps affichées : « 5 », et « 5+ » sur la dernière série de travail (faire le maximum de répétitions). */
+    static String repsText(Step s) { return Rules.fmt(s.reps) + (s.work && s.n == s.total ? "+" : ""); }
+
+    /** Ligne courante : « Cardio 2 min · chrono », « Éch. 2/3 · 5 × 50 kg » ou « Série 1/3 · 5 × 65 kg ». */
     static String current(Step s, boolean pull, double bw) {
-        return (s.work ? "Série " : "Éch. ") + s.n + "/" + s.total + " · " + Rules.fmt(s.reps) + " × " + loadShort(s, pull, bw);
+        if (s.kind == CARDIO) return "Cardio " + Warmup.CARDIO_MIN + " min · chrono";
+        return (s.work ? "Série " : "Éch. ") + s.n + "/" + s.total + " · " + repsText(s) + " × " + loadShort(s, pull, bw);
     }
 
-    /** Ligne suivante : « Puis 5 × 62,5 kg » ou « Puis série 1 : 5 × 65 kg ». */
+    /** Ligne suivante : « Puis cardio 2 min », « Puis 5 × 62,5 kg » ou « Puis série 1 : 5 × 65 kg ». */
     static String next(Step s, boolean pull, double bw) {
-        return "Puis " + (s.work ? "série " + s.n + " : " : "") + Rules.fmt(s.reps) + " × " + loadShort(s, pull, bw);
+        if (s.kind == CARDIO) return "Puis cardio " + Warmup.CARDIO_MIN + " min";
+        return "Puis " + (s.work ? "série " + s.n + " : " : "") + repsText(s) + " × " + loadShort(s, pull, bw);
     }
 }

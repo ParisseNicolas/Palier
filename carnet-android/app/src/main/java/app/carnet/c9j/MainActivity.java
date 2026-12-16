@@ -87,6 +87,7 @@ public class MainActivity extends Activity implements Host {
     }
 
     /* ---------- chronomètre de repos et suivi de force en notification ---------- */
+    private static final int ALERT_ORANGE = android.graphics.Color.rgb(0xF5, 0x7C, 0x00), ALERT_RED = android.graphics.Color.rgb(0xFF, 0x17, 0x44);
     private LinearLayout chronoBar;
     private TextView chronoTime;
     private Button chronoGo, chronoStop;
@@ -124,13 +125,13 @@ public class MainActivity extends Activity implements Host {
         int c = selC(), di = selD();
         String d = Rules.DAYS[di], lid = Rules.liftByDay(d);
         if (lid == null) return null;
-        return new String[]{String.valueOf(c), d, lid, rules.dayDate(c, d) + "/" + lid};
+        return new String[]{String.valueOf(c), d, lid, Seq.key(rules.dayDate(c, d), lid)};
     }
 
     private boolean seqFinished(String[] x) {
         App a = App.get();
         if (!a.seqKey().equals(x[3])) return false;
-        return a.seqIdx() >= Seq.steps(rules.prescription(Integer.parseInt(x[0]), x[2]), rules.inc()).size();
+        return a.seqIdx() >= Seq.steps(rules.prescription(Integer.parseInt(x[0]), x[2]), Double.NaN, rules.inc()).size();
     }
 
     /** « Lancer » : démarre le chrono et le suivi en notification ; « Relancer » : repart de zéro sans valider de série. */
@@ -143,13 +144,25 @@ public class MainActivity extends Activity implements Host {
         Chrono.restart(System.currentTimeMillis());
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+        else askExactAlarm();
         Notif.post(this);
         chronoRefresh();
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (code == 77) Notif.post(this);
+        if (code == 77) { Notif.post(this); askExactAlarm(); }
+    }
+
+    /** Une seule fois : ouvre le réglage « Alarmes et rappels » pour que les alertes de couleur du chrono arrivent à l'heure. */
+    private void askExactAlarm() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+        App a = App.get();
+        if (am.canScheduleExactAlarms() || a.alarmAsked()) return;
+        a.alarmAsked(true);
+        Toast.makeText(this, "Autorise « Alarmes et rappels » pour Carnet : le chrono de la notification changera de couleur à 2 min et 5 min.", Toast.LENGTH_LONG).show();
+        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
     }
 
     private void chronoRefresh() {
@@ -160,7 +173,10 @@ public class MainActivity extends Activity implements Host {
         if (!show) return;
         App a = App.get();
         boolean on = Chrono.running() && a.seqOn() && a.seqKey().equals(x[3]);
-        chronoTime.setText(Chrono.format(on ? Chrono.elapsedS(System.currentTimeMillis()) : 0));
+        long el = on ? Chrono.elapsedS(System.currentTimeMillis()) : 0;
+        chronoTime.setText(Chrono.format(el));
+        int lv = on ? Chrono.level(el) : 0;
+        chronoTime.setTextColor(lv == 2 ? ALERT_RED : lv == 1 ? ALERT_ORANGE : ui.fg);
         chronoGo.setText(on ? "Relancer" : "Lancer");
         chronoStop.setVisibility(on ? View.VISIBLE : View.GONE);
     }

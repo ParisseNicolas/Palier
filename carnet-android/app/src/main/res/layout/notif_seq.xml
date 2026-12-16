@@ -5,14 +5,38 @@
     android:orientation="horizontal"
     android:gravity="center_vertical">
 
-    <Chronometer
-        android:id="@+id/nq_chrono"
+    <!-- Trois chronomètres superposés : un seul est visible selon le niveau d'alerte (couleur normale, plus de 2 min, plus de 5 min). -->
+    <FrameLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="10dp"
-        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:layout_marginEnd="10dp">
+
+        <Chronometer
+            android:id="@+id/nq_chrono"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <Chronometer
+            android:id="@+id/nq_chrono1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:textColor="#F57C00"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <Chronometer
+            android:id="@+id/nq_chrono2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:textColor="#FF1744"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"

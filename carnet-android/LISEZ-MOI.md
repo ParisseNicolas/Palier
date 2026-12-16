@@ -92,3 +92,18 @@ Ensuite, les mises à jour se font par le bouton.
 - Sur écran verrouillé, Android demande le code de déverrouillage quand on touche le corps de la notification. Cela ne peut pas être supprimé pour ce toucher.
 - Un bouton « Série faite » est ajouté à la notification. Il fait la même chose que le toucher. Il est déclaré comme n'exigeant pas d'authentification (Android 12 et plus). La documentation Android précise que, dans ce cas, c'est le système qui décide si l'authentification est exigée : le résultat peut varier selon le téléphone. Le bouton s'affiche quand la notification est dépliée (glisser vers le bas sur la notification).
 - Testé : compilation. Non testé : le comportement sur écran verrouillé.
+
+## Version 0.8 : échauffement au TM et réinitialisation de la séance de force
+- L'échauffement est maintenant tout en haut de la section Force (replié au début de chaque séance). Suite : 2 min de cardio (chrono seul, sans mesure de FC), puis 5 × 40 % TM, 5 × 50 % TM, 3 × 60 % TM. Cela remplace l'échauffement de la version 0.5.
+- TM (training max) = max du mouvement × coefficient TM des réglages (90 % par défaut), quel que soit le mode de référence choisi. Charges arrondies au pas des charges. Sans max renseigné : pourcentages seuls.
+- La notification suit la même suite : cardio 2 min, 3 échauffements, puis les séries de travail (7 étapes). Un toucher ou « Série faite » valide l'étape courante et relance le chrono. Le cardio et l'échauffement n'écrivent rien dans le carnet.
+- Nouveau bouton « Réinitialiser la séance de force » en bas de la section Force. Une fenêtre demande confirmation. Elle efface les séries saisies et l'état « séance faite » du jour, arrête le chrono et la notification, et remet le suivi au début. Les notes sont conservées.
+- Une progression de suivi enregistrée avec l'ancienne suite (8 étapes) est ignorée : le suivi repart du début.
+- Testé : charges au TM, suite de 7 étapes, écriture des seules séries de travail, effacement par la réinitialisation avec note conservée, longueur des lignes de la notification (25 et 28 caractères au plus), compilation (tests/WarmupChronoCheck.java, SeqCheck.java, NotifTextCheck.java). Non testé : la fenêtre de confirmation et l'affichage sur téléphone.
+
+### Version 0.8 (suite) : « + » sur la dernière série et alertes de couleur du chrono
+- Dernière série de travail de chaque mouvement : « 5+ reps … (maximum de reps) » dans la section Force et « 5+ » dans la notification. Cela remplace l'ancien réglage `amrap` (désormais sans effet) et s'applique aussi au cycle de récupération. Valider une série par la notification ou « Valider comme prévu » inscrit les reps prévues (5) : corrige le champ « Reps faites » si tu en as fait plus.
+- Chrono, barre de l'application : orange à partir de 2 min, rouge vif à partir de 5 min (couleur du texte).
+- Chrono, notification : même logique. La notification est remise à jour à 2 min puis à 5 min par une alarme. Pour que ce soit à l'heure, Android doit autoriser « Alarmes et rappels » pour Carnet : la page de réglage s'ouvre une seule fois au premier « Lancer ». Sans cette autorisation, Android peut retarder la mise à jour de plusieurs minutes (la barre dans l'application reste exacte).
+- La ligne courante de la notification passe du orange au vert, pour que l'orange et le rouge ne signifient que les alertes.
+- Testé : niveaux et délais d'alerte, « + » sur la seule dernière série (courante et suivante), longueur des lignes (26 et 29 caractères au plus), compilation. Non testé : alarmes, couleurs réelles, page « Alarmes et rappels », affichage sur téléphone. La mise en page de la notification (trois chronomètres superposés dont un seul est visible) sera compilée au prochain build.

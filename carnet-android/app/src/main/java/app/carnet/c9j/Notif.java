@@ -1,5 +1,6 @@
 package app.carnet.c9j;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -20,11 +21,13 @@ final class Notif {
 
     static final String CHANNEL = "carnet-seq", ACTION = "app.carnet.c9j.SEQ_TAP";
     static final int ID = 42;
-    static final int CUR = Color.rgb(0xF4, 0x51, 0x1E), NEXT = Color.rgb(0x1E, 0x88, 0xE5);
+    // courante en vert, suivante en bleu : l'orange et le rouge sont réservés aux alertes du chrono
+    static final int CUR = Color.rgb(0x43, 0xA0, 0x47), NEXT = Color.rgb(0x1E, 0x88, 0xE5);
+    static final String ALERT = "app.carnet.c9j.SEQ_ALERT";
 
     static List<Seq.Step> steps(App a) {
         String lid = Rules.liftByDay(a.seqD());
-        return Seq.steps(a.rules.prescription(a.seqC(), lid), a.rules.inc());
+        return Seq.steps(a.rules.prescription(a.seqC(), lid), a.rules.tmOf(lid), a.rules.inc());
     }
 
     private static boolean pull(App a) { return "pull".equals(Rules.liftByDay(a.seqD())); }
@@ -40,7 +43,13 @@ final class Notif {
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Suivi de la force", NotificationManager.IMPORTANCE_LOW));
         RemoteViews rv = new RemoteViews(cx.getPackageName(), R.layout.notif_seq);
         long elapsedMs = Chrono.running() ? Math.max(0, System.currentTimeMillis() - Chrono.start) : 0;
-        rv.setChronometer(R.id.nq_chrono, SystemClock.elapsedRealtime() - elapsedMs, null, Chrono.running());
+        long base = SystemClock.elapsedRealtime() - elapsedMs;
+        int lvl = Chrono.level(elapsedMs / 1000);
+        int[] ids = {R.id.nq_chrono, R.id.nq_chrono1, R.id.nq_chrono2};
+        for (int k = 0; k < 3; k++) {
+            rv.setChronometer(ids[k], base, null, Chrono.running());
+            rv.setViewVisibility(ids[k], k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
         rv.setTextViewText(R.id.nq_cur, Seq.current(st.get(i), pull(a), bw(a)));
         rv.setTextColor(R.id.nq_cur, CUR);
         rv.setTextViewText(R.id.nq_next, i + 1 < st.size() ? Seq.next(st.get(i + 1), pull(a), bw(a)) : "Dernière série");
@@ -59,9 +68,42 @@ final class Notif {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(pi).build();
         nm.notify(ID, n);
+        schedule(cx);
     }
 
     static void cancel(Context cx) {
         ((NotificationManager) cx.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(ID);
+        cancelAlerts(cx);
+    }
+
+    /* ---------- alertes du chrono : la notification est remise à jour à 2 min et à 5 min (couleur du chrono) ---------- */
+
+    private static PendingIntent alertPi(Context cx, int k) {
+        return PendingIntent.getBroadcast(cx, 10 + k, new Intent(cx, SeqReceiver.class).setAction(ALERT), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    static void cancelAlerts(Context cx) {
+        AlarmManager am = (AlarmManager) cx.getSystemService(Context.ALARM_SERVICE);
+        for (int k = 0; k < 2; k++) am.cancel(alertPi(cx, k));
+    }
+
+    /** Programme les deux alertes restantes. Sans l'autorisation « Alarmes et rappels », Android peut les retarder de plusieurs minutes. */
+    static void schedule(Context cx) {
+        AlarmManager am = (AlarmManager) cx.getSystemService(Context.ALARM_SERVICE);
+        int[] th = {Chrono.ALERT1, Chrono.ALERT2};
+        long now = System.currentTimeMillis();
+        long el = Chrono.running() ? Math.max(0, now - Chrono.start) : 0;
+        for (int k = 0; k < 2; k++) {
+            PendingIntent pi = alertPi(cx, k);
+            long wait = Chrono.msUntil(th[k], el);
+            if (!Chrono.running() || wait <= 0) { am.cancel(pi); continue; }
+            boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            try {
+                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + wait, pi);
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + wait, pi);
+            } catch (SecurityException e) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + wait, pi);
+            }
+        }
     }
 }

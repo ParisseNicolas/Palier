@@ -79,38 +79,53 @@ final class ScreenSeance {
             Map<String, Object> lg = R.getLog(c, d, "f");
             final boolean done = lg != null && Rules.truthy(lg.get("done"));
             LinearLayout p = ui.panel("Force · " + nm, done ? "Séance faite" : null);
-            boolean amrap = Rules.truthy(Rules.get(st.get("settings"), "amrap")) && !"rec".equals(R.cid(c));
             List<Rules.PSet> pr = R.prescription(c, lid);
-            for (int i = 0; i < pr.size(); i++) {
-                final int si = i;
-                Rules.PSet x = pr.get(i);
-                Object sv = lg == null ? null : Rules.at(lg.get("sets"), i);
-                boolean last = i == 2;
-                String what = "Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (amrap && last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
-                    + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg)) + (amrap && last ? " (à l'échec)" : "");
-                ui.add(p, ui.bold(what));
-                ui.add(p, ui.row(
-                    ui.field("Reps faites", Actions.show(Rules.get(sv, "reps")), Rules.fmt(x.reps), true, false, v -> { A.setForceSet(c, d, si, "reps", v); h.changed(); return null; }),
-                    ui.field("Charge (kg)", Actions.show(Rules.get(sv, "kg")), Double.isNaN(x.kg) ? "kg" : Rules.fmt(x.kg), true, false, v -> { A.setForceSet(c, d, si, "kg", v); h.changed(); return null; })));
-            }
-            /* Échauffement : replié au début de chaque séance (jour différent), état gardé en mémoire seulement */
+            /* Échauffement en tête de la section : replié au début de chaque séance (jour différent), état gardé en mémoire seulement */
             final String wkey = date + "/" + lid;
             if (!wkey.equals(warmKey)) { warmKey = wkey; warmOpen = false; }
-            final double top = Warmup.top(pr);
+            final double tm = R.tmOf(lid);
             LinearLayout wh = ui.hbox();
             wh.addView(ui.text((warmOpen ? "▾ " : "▸ ") + "Échauffement", 16, ui.fg, true), new LinearLayout.LayoutParams(0, -2, 1f));
             wh.setPadding(0, ui.dp(8), 0, ui.dp(8));
             wh.setOnClickListener(v -> { warmOpen = !warmOpen; h.render(); });
             ui.add(p, wh);
             if (warmOpen) {
-                if (Double.isNaN(top)) ui.add(p, ui.muted("Charge de référence non renseignée : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
-                else ui.add(p, ui.muted("Pourcentages de la charge la plus lourde de la séance (" + R.liftLabel(lid, top) + ")."));
-                for (Warmup.Set ws : Warmup.sets(top, R.inc()))
-                    ui.add(p, ui.p(ws.reps + " × " + ws.pct + " %" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
+                if (Double.isNaN(tm)) ui.add(p, ui.muted("Max non renseigné : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
+                else ui.add(p, ui.muted("TM = " + R.liftLabel(lid, tm) + " (max × coefficient TM des réglages)."));
+                ui.add(p, ui.p(Warmup.CARDIO_MIN + " min de cardio (chrono, sans mesure de FC)"));
+                for (Warmup.Set ws : Warmup.sets(tm, R.inc()))
+                    ui.add(p, ui.p(ws.reps + " × " + ws.pct + " % TM" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
+            }
+            for (int i = 0; i < pr.size(); i++) {
+                final int si = i;
+                Rules.PSet x = pr.get(i);
+                Object sv = lg == null ? null : Rules.at(lg.get("sets"), i);
+                boolean last = i == pr.size() - 1;
+                String what = "Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
+                    + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg)) + (last ? " (maximum de reps)" : "");
+                ui.add(p, ui.bold(what));
+                ui.add(p, ui.row(
+                    ui.field("Reps faites", Actions.show(Rules.get(sv, "reps")), Rules.fmt(x.reps), true, false, v -> { A.setForceSet(c, d, si, "reps", v); h.changed(); return null; }),
+                    ui.field("Charge (kg)", Actions.show(Rules.get(sv, "kg")), Double.isNaN(x.kg) ? "kg" : Rules.fmt(x.kg), true, false, v -> { A.setForceSet(c, d, si, "kg", v); h.changed(); return null; })));
             }
             ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
             ui.add(p, ui.button("Valider comme prévu", "plain", v -> { A.asPlannedForce(c, d); h.changed(); h.render(); }));
             ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { A.toggleDone(c, d, "f"); warmOpen = false; h.changed(); h.render(); }));
+            ui.add(p, ui.button("Réinitialiser la séance de force", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)
+                .setTitle("Réinitialiser la séance de force ?")
+                .setMessage("Les séries saisies et l'état « séance faite » de ce jour seront effacés, le chrono et la notification arrêtés, et le suivi repartira du début. Les notes sont conservées.")
+                .setPositiveButton("Réinitialiser", (dd, which) -> {
+                    A.resetForce(c, d);
+                    App app = App.get();
+                    if (app.seqKey().equals(Seq.key(date, lid))) {
+                        Chrono.stop();
+                        app.seqSet(app.seqKey(), c, d, 0, false);
+                        Notif.cancel(ui.cx);
+                    }
+                    warmOpen = false;
+                    h.changed(); h.render();
+                })
+                .setNegativeButton("Annuler", null).show()));
             root.addView(p);
         }
 

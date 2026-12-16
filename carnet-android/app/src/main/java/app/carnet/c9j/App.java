@@ -65,6 +65,8 @@ public class App extends Application {
     void seqSet(String key, int c, String d, int idx, boolean on) {
         prefs().edit().putString("seqKey", key).putInt("seqC", c).putString("seqD", d).putInt("seqIdx", idx).putBoolean("seqOn", on).apply();
     }
+    boolean alarmAsked() { return prefs().getBoolean("alarmAsked", false); }
+    void alarmAsked(boolean v) { prefs().edit().putBoolean("alarmAsked", v).apply(); }
     /** Appelé (fil principal) quand un toucher sur la notification a fait avancer la suite. */
     static Runnable onSeqChanged;
 

@@ -11,6 +11,10 @@ public class SeqReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context cx, Intent in) {
         App a = App.get();
         if (a == null || a.state == null || a.rules == null) return;
+        if (Notif.ALERT.equals(in.getAction())) {   // alerte du chrono : seule la couleur change, aucune série n'est validée
+            if (a.seqOn() && Chrono.running()) Notif.post(cx);
+            return;
+        }
         if (!a.seqOn() || a.rules.plan() == null) { Notif.cancel(cx); return; }
         List<Seq.Step> st = Notif.steps(a);
         int i = a.seqIdx();

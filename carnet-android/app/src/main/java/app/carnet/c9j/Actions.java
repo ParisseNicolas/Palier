@@ -125,6 +125,13 @@ final class Actions {
         Rules.m(Rules.at(lg.get("sets"), i)).put(k, numOrEmpty(v));
     }
 
+    /** Remet à zéro la séance de force du jour : séries saisies et état « faite » effacés, notes conservées. */
+    void resetForce(int c, String d) {
+        Map<String, Object> lg = R.getLog(c, d, "f");
+        if (lg == null) return;
+        lg.remove("sets"); lg.remove("done"); lg.remove("date");
+    }
+
     void setForceNote(int c, String d, String v) { ensureLog(c, d, "f").put("note", v); }
 
     void setCardioLog(int c, String d, String key, String v) {

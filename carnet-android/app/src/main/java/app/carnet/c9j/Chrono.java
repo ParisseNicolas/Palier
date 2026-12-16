@@ -17,6 +17,15 @@ final class Chrono {
     static boolean running() { return start >= 0; }
     static long elapsedS(long now) { return start < 0 ? 0 : Math.max(0, (now - start) / 1000); }
 
+    /** Seuils d'alerte en secondes : au-delà du premier la couleur change, au-delà du second elle devient plus vive. */
+    static final int ALERT1 = 120, ALERT2 = 300;
+
+    /** 0 = normal, 1 = première alerte (plus de 2 min), 2 = seconde alerte (plus de 5 min). */
+    static int level(long s) { return s >= ALERT2 ? 2 : s >= ALERT1 ? 1 : 0; }
+
+    /** Millisecondes avant que le seuil soit atteint (négatif si déjà passé). */
+    static long msUntil(int thresholdS, long elapsedMs) { return thresholdS * 1000L - elapsedMs; }
+
     static String format(long s) {
         long h = s / 3600, m = (s / 60) % 60, x = s % 60;
         return h > 0 ? String.format("%d:%02d:%02d", h, m, x) : String.format("%02d:%02d", m, x);

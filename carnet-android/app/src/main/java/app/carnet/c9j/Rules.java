@@ -226,6 +226,14 @@ final class Rules {
         return mx * ("tm".equals(mode) ? num(get(st.get("settings"), "tmFactor")) / 100 : 1);
     }
 
+    /** Training max (TM) : max × coefficient TM des réglages (90 % par défaut), quel que soit le mode de référence ; NaN si le max n'est pas renseigné. */
+    double tmOf(String id) {
+        double mx = num(get(st.get("maxes"), id));
+        if (!fin(mx) || mx <= 0) return Double.NaN;
+        double f = num(get(st.get("settings"), "tmFactor"));
+        return mx * ((fin(f) && f > 0 ? f : 90) / 100);
+    }
+
     double inc() { double r = num(get(st.get("settings"), "rounding")); return r > 0 ? r : 2.5; }
 
     /** Charge pour un pourcentage, arrondie au pas ; NaN si le max n'est pas renseigné. */
