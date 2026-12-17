@@ -167,6 +167,7 @@ public class MainActivity extends Activity implements Host {
     @Override protected void onResume() {
         super.onResume();
         App.onSeqChanged = () -> { render(); chronoRefresh(); };
+        chronoRefresh();
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
     }
@@ -223,6 +224,7 @@ public class MainActivity extends Activity implements Host {
 
     /* ---------- rendu ---------- */
     @Override public void render() {
+        chronoRefresh();   // le bouton « Séance guidée » dépend du jour affiché
         View f = getCurrentFocus();
         if (f != null) f.clearFocus();       // valide le champ en cours avant de reconstruire
         int y = scroll.getScrollY();

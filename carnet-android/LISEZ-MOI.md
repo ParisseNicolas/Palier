@@ -123,3 +123,7 @@ Ensuite, les mises à jour se font par le bouton.
 - Écran de suivi épuré : nom de l'exercice, pastilles de progression (faites pleines, courante cerclée), chrono en grand pendant le repos, puis une liste en fondu : série faite (discrète, avec coche), série à faire (centrée, grande, verte), série d'après (discrète, bleue). Chaque ligne indique l'exercice. Un bouton principal, deux liens discrets (« Retour », « Arrêter le suivi »). La liste glisse en se fondant à chaque changement d'étape.
 - Mise à jour refusée tant qu'un suivi de force est actif (et plus seulement quand le chrono tourne).
 - Testé : déroulé complet à deux états et nombre d'écritures (tests/SeqCheck.java, 3 séries écrites une fois), libellés, longueur des lignes de la notification, compilation. Non testé : tout l'affichage et les animations sur téléphone, la mise en page XML de la notification (compilée au build), la mesure du matin sans Bluetooth (logique Android, non exécutable ici).
+
+### Version 1.0.1 : bouton « Séance guidée » invisible
+- Cause : la visibilité du bouton n'était calculée qu'à la création de l'écran (données pas encore chargées, donc masqué) et le rafraîchissement périodique avait été retiré en 1.0. Elle est maintenant recalculée à chaque affichage de l'écran (changement de jour, retour dans l'application).
+- Le bouton est dans le pied de l'écran Séance, au-dessus de la barre de navigation, visible si le jour affiché a une section force et que le suivi n'est pas terminé. Testé : compilation seulement, pas l'affichage.
