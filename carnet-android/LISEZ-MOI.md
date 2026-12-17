@@ -164,3 +164,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Boutons de la section Force et de la section Cardio : « 🚀 Go ! » (ancien « Séance guidée »), « 🏁 Terminé ! » (ancien « Terminer la séance »), « ↩ Rouvrir » (ancien « Rouvrir la séance »), « ↺ Recommencer » (ancien « Réinitialiser la séance de force »). La fenêtre de confirmation de « Recommencer » garde son texte complet.
 - Rectification : « Rouvrir » ne rend pas la séance modifiable (les champs le sont toujours). Il retire seulement le marquage « séance faite », qui alimente la coche du Plan, les décomptes du Suivi et les règles d'adaptation du programme.
 - Testé : compilation. Non testé : l'affichage des symboles sur téléphone (dépend de la police du système).
+
+## Version 1.5 : séance faite verrouillée, bouton d'édition en bulle
+- Une séance faite (force ou cardio) n'est plus modifiable : les champs de saisie sont grisés et désactivés. Le bouton « ↩ Rouvrir » disparaît ; à la place, une bulle ronde « ✎ » en haut à droite de la carte (visible seulement quand la séance est faite).
+- Un toucher sur la bulle rouvre la séance (retire le marquage « faite », comme l'ancien « Rouvrir ») et passe la carte en mode édition : fond teinté et contour de la couleur de la section (orange pour la force, bleu pour le cardio), mention « Mode édition » sous le titre. Les champs sont modifiables ; « 🏁 Terminé ! » referme la séance (saisies conservées, vides remplis par le prévu) et verrouille de nouveau.
+- Le bouton « 🚀 Go ! » de la force est masqué quand la séance est faite. Le mode édition est gardé en mémoire seulement : après un redémarrage de l'application, une séance rouverte et non terminée s'affiche comme une séance normale non terminée.
+- « ↺ Recommencer » reste disponible.
+- Testé : compilation seulement, pas l'affichage ni le verrouillage des champs sur téléphone.

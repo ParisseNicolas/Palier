@@ -15,6 +15,36 @@ final class ScreenSeance {
 
     private static String warmKey = "";
     private static boolean warmOpen = false;
+    /** Séances rouvertes par le bouton d'édition (date/mouvement pour la force, date pour le cardio) : la carte est alors en mode édition. Mémoire seulement. */
+    private static String editF = "", editC = "";
+
+    /** Carte de séance : faite = champs verrouillés et bouton d'édition (bulle ronde) en haut à droite ; rouverte = carte teintée « mode édition ». */
+    private static View card(Ui ui, LinearLayout p, boolean done, boolean editing, int soft, int accent, Runnable reopen) {
+        if (editing) p.setBackground(ui.box(soft, accent, 8));
+        if (done) lock(p);
+        android.widget.FrameLayout fl = new android.widget.FrameLayout(ui.cx);
+        fl.setLayoutParams(p.getLayoutParams());
+        p.setLayoutParams(new android.widget.FrameLayout.LayoutParams(-1, -2));
+        fl.addView(p);
+        if (done) {
+            if (p.getChildCount() > 0 && p.getChildAt(0) instanceof TextView) p.getChildAt(0).setPadding(0, 0, ui.dp(48), 0);
+            TextView b = ui.text("✎", 18, accent, true);
+            b.setGravity(android.view.Gravity.CENTER);
+            b.setBackground(ui.box(soft, accent, 20));
+            b.setContentDescription("Modifier la séance");
+            b.setOnClickListener(v -> reopen.run());
+            android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(ui.dp(40), ui.dp(40), android.view.Gravity.TOP | android.view.Gravity.END);
+            lp.setMargins(0, ui.dp(8), ui.dp(8), 0);
+            fl.addView(b, lp);
+        }
+        return fl;
+    }
+
+    /** Séance faite : les champs de saisie ne sont plus modifiables. */
+    private static void lock(View v) {
+        if (v instanceof android.widget.EditText) { v.setEnabled(false); v.setAlpha(0.6f); return; }
+        if (v instanceof android.view.ViewGroup) { android.view.ViewGroup g = (android.view.ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) lock(g.getChildAt(i)); }
+    }
 
     static View build(Host h) {
         final Ui ui = h.ui();
@@ -78,7 +108,8 @@ final class ScreenSeance {
             for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
             Map<String, Object> lg = R.getLog(c, d, "f");
             final boolean done = lg != null && Rules.truthy(lg.get("done"));
-            LinearLayout p = ui.panel("Force · " + nm, done ? "Séance faite" : null);
+            final boolean editing = !done && (date + "/" + lid).equals(editF);
+            LinearLayout p = ui.panel("Force · " + nm, done ? "Séance faite" : editing ? "Mode édition" : null);
             List<Rules.PSet> pr = R.prescription(c, lid);
             /* Échauffement en tête de la section : replié au début de chaque séance (jour différent), état gardé en mémoire seulement */
             final String wkey = date + "/" + lid;
@@ -111,8 +142,8 @@ final class ScreenSeance {
             ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
             App ap = App.get();
             boolean guidedOver = ap.seqKey().equals(Seq.key(date, lid)) && ap.seqIdx() >= Seq.steps(pr, Double.NaN, R.inc()).size();
-            if (!guidedOver) ui.add(p, ui.button("🚀 Go !", "primary", v -> h.forceGuided()));
-            ui.add(p, ui.button(done ? "↩ Rouvrir" : "🏁 Terminé !", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "f"); else A.finishForce(c, d); warmOpen = false; h.changed(); h.render(); }));
+            if (!guidedOver && !done) ui.add(p, ui.button("🚀 Go !", "primary", v -> h.forceGuided()));
+            if (!done) ui.add(p, ui.button("🏁 Terminé !", "primary", v -> { A.finishForce(c, d); editF = ""; warmOpen = false; h.changed(); h.render(); }));
             ui.add(p, ui.button("↺ Recommencer", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)
                 .setTitle("Réinitialiser la séance de force ?")
                 .setMessage("Les séries saisies et l'état « séance faite » de ce jour seront effacés, le chrono et la notification arrêtés, et le suivi repartira du début. Les notes sont conservées.")
@@ -128,7 +159,8 @@ final class ScreenSeance {
                     h.changed(); h.render();
                 })
                 .setNegativeButton("Annuler", null).show()));
-            root.addView(p);
+            final String fkey = date + "/" + lid;
+            root.addView(card(ui, p, done, editing, ui.forceSoft, ui.force, () -> { A.toggleDone(c, d, "f"); editF = fkey; h.changed(); h.render(); }));
         }
 
         /* Cardio */
@@ -136,7 +168,8 @@ final class ScreenSeance {
             Map<String, Object> cl = R.getLog(c, d, "c");
             final boolean done = cl != null && Rules.truthy(cl.get("done"));
             String asOf = date.compareTo(R.today()) < 0 ? date : R.today();
-            LinearLayout p = ui.panel("Cardio · " + ScreenPlan.ctype(cp.type) + " · " + Rules.fmt(cp.min) + " min", done ? "Séance faite" : null);
+            final boolean editing = !done && date.equals(editC);
+            LinearLayout p = ui.panel("Cardio · " + ScreenPlan.ctype(cp.type) + " · " + Rules.fmt(cp.min) + " min", done ? "Séance faite" : editing ? "Mode édition" : null);
             ui.add(p, ui.p(R.cardioText(cp.type, asOf)));
             Rules.Zones z = R.zones(asOf);
             int[] rg = "frac".equals(cp.type) ? z.hard : z.easy;
@@ -155,8 +188,8 @@ final class ScreenSeance {
             ui.add(p, logTiles(ui, cl));
             ui.add(p, ui.field("Effort ressenti (1 à 10)", cl == null ? "" : Actions.show(cl.get("rpe")), null, true, false, v -> { A.setCardioLog(c, d, "rpe", v); h.changed(); return null; }));
             ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
-            ui.add(p, ui.button(done ? "↩ Rouvrir" : "🏁 Terminé !", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "c"); else A.finishCardio(c, d); h.changed(); h.render(); }));
-            root.addView(p);
+            if (!done) ui.add(p, ui.button("🏁 Terminé !", "primary", v -> { A.finishCardio(c, d); editC = ""; h.changed(); h.render(); }));
+            root.addView(card(ui, p, done, editing, ui.cardioSoft, ui.cardio, () -> { A.toggleDone(c, d, "c"); editC = date; h.changed(); h.render(); }));
         }
         return root;
     }
