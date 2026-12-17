@@ -154,3 +154,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Le bouton « Valider comme prévu » disparaît (force et cardio). « Terminer la séance » marque la séance faite et remplit seulement les champs vides avec le prévu : reps et charge prévues pour la force, durée prévue pour le cardio. Les valeurs saisies sont conservées (avant, « Valider comme prévu » écrasait les saisies par le prévu). « Rouvrir la séance » est inchangé.
 - Perte : on ne peut plus remplacer d'un coup des valeurs saisies par le prévu ; il faut les effacer champ par champ, ou utiliser « Réinitialiser la séance de force ».
 - Testé : saisies conservées, vides remplis, marquage « faite », cardio (tests/SeqCheck.java), compilation. Non testé : affichage sur téléphone.
+
+### Version 1.3.1 : bande blanche en haut de l'écran
+- Cause : le thème de l'application est clair, donc la barre d'état restait blanche avec des icônes blanches (illisibles) au-dessus de l'interface sombre. La barre d'état et la barre de navigation prennent maintenant la couleur de fond de l'application, avec des icônes claires en mode sombre et foncées en mode clair (tous les écrans).
+- Testé : compilation seulement, pas l'affichage.
+- « Rouvrir la séance » et « Réinitialiser la séance de force » ne sont pas fusionnés : le premier retire seulement le marquage « séance faite » (séries conservées), le second efface aussi les séries et arrête le suivi.

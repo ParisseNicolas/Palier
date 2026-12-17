@@ -48,6 +48,14 @@ final class Ui {
         ok = col(dark ? "#5fcf8d" : "#1d7a44"); okSoft = col(dark ? "#163425" : "#dcf1e4");
         bad = col(dark ? "#ff8b7f" : "#b42318"); badSoft = col(dark ? "#3d1b18" : "#fbe3e0");
         warn = col(dark ? "#f0b95a" : "#9a5b07"); warnSoft = col(dark ? "#3a2b0f" : "#fbefd5");
+        if (c instanceof android.app.Activity) {   // barre d'état aux couleurs de l'application (le thème clair la laissait blanche), icônes lisibles
+            android.view.Window w = ((android.app.Activity) c).getWindow();
+            w.setStatusBarColor(bg);
+            w.setNavigationBarColor(bg);
+            int f = w.getDecorView().getSystemUiVisibility() & ~(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            if (!dark) f |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            w.getDecorView().setSystemUiVisibility(f);
+        }
     }
 
     static int col(String s) { return Color.parseColor(s); }
