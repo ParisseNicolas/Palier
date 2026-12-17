@@ -89,6 +89,16 @@ final class Seq {
     /** Cardio fini : première série, sans chrono. Série faite : repos chronométré jusqu'à la suivante, sauf après la toute dernière. */
     static Move move(Step s, boolean isLast) { return new Move(s.work, 1, s.kind != CARDIO && !isLast); }
 
+    /** Plus petit indice de série de travail parmi les étapes [j, i[ (séries à effacer si l'on revient à l'étape j), ou -1 s'il n'y en a pas. */
+    static int workFrom(List<Step> st, int j, int i) {
+        int m = -1;
+        for (int k = Math.max(0, j); k < i && k < st.size(); k++) if (st.get(k).work && (m < 0 || st.get(k).n - 1 < m)) m = st.get(k).n - 1;
+        return m;
+    }
+
+    /** Le chrono affiché : « GO » avant la première série (ni cardio ni chrono lancé), sinon le chrono. */
+    static boolean showGo(Step s, boolean chronoOn) { return s.kind != CARDIO && !chronoOn; }
+
     /** Libellé du bouton principal. */
     static String button(Step s) { return s.kind == CARDIO ? "Cardio terminé" : "Série faite"; }
 

@@ -19,7 +19,7 @@ import android.widget.Toast;
 import java.util.List;
 
 /**
- * Écran de suivi de la force : chrono en grand (cardio, puis repos entre deux séries, grisé avant la première série)
+ * Écran de suivi de la force : chrono en grand (cardio, puis repos entre deux séries ; « GO » avant la première série)
  * et, dessous, une liste en fondu : série faite, série à faire (centrée), série d'après.
  * Un seul bouton principal, même effet qu'un toucher sur la notification (Seq.move). Écran gardé allumé.
  */
@@ -55,9 +55,14 @@ public class SeqActivity extends Activity {
         ui.add(body, tLift);
 
         dots = new Dots(this);
-        body.addView(dots, new LinearLayout.LayoutParams(-1, ui.dp(28)));
+        dots.setOnPick(k -> {   // retour à une étape précédente ; l'alerte est un simple message, sans validation
+            int n = SeqReceiver.goBack(this, app, k);
+            if (n > 0) Toast.makeText(this, n + (n > 1 ? " séries effacées du carnet." : " série effacée du carnet."), Toast.LENGTH_LONG).show();
+            refresh();
+        });
+        body.addView(dots, new LinearLayout.LayoutParams(-1, ui.dp(48)));
 
-        // zone haute : chrono (cardio, puis repos entre deux séries) ; à 00:00 grisé avant la première série
+        // zone haute : chrono (cardio, puis repos entre deux séries) ; « GO » avant la première série
         LinearLayout top = ui.vbox();
         top.setGravity(Gravity.CENTER);
         tTime = ui.text("00:00", 84, ui.fg, true);
@@ -157,9 +162,12 @@ public class SeqActivity extends Activity {
 
         boolean on = Chrono.running();
         long el = on ? Chrono.elapsedS(System.currentTimeMillis()) : 0;
-        tTime.setText(Chrono.format(el));
         int lv = on ? Chrono.level(el) : 0;
-        tTime.setTextColor(!on ? ui.line2 : lv == 2 ? Chrono.COLOR_L2 : lv == 1 ? Chrono.COLOR_L1 : ui.fg);
+        if (Seq.showGo(s, on)) { tTime.setText("GO"); tTime.setTextColor(Notif.CUR); }   // avant la première série : pas de chrono
+        else {
+            tTime.setText(Chrono.format(el));
+            tTime.setTextColor(!on ? ui.line2 : lv == 2 ? Chrono.COLOR_L2 : lv == 1 ? Chrono.COLOR_L1 : ui.fg);
+        }
 
         fill(0, st, i - 1, lid, nm);
         fill(1, st, i, lid, nm);
@@ -179,6 +187,17 @@ public class SeqActivity extends Activity {
         private int n, cur;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         Dots(Context c) { super(c); }
+        private java.util.function.IntConsumer pick;
+        void setOnPick(java.util.function.IntConsumer f) { pick = f; }
+        private float x0() { float r = ui.dp(6), gap = ui.dp(10), w = n * 2 * r + (n - 1) * gap; return (getWidth() - w) / 2 + r; }
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) return n > 0;
+            if (e.getAction() != android.view.MotionEvent.ACTION_UP || n <= 0 || pick == null) return false;
+            float step = 2 * ui.dp(6) + ui.dp(10);
+            int k = Math.round((e.getX() - x0()) / step);
+            if (k >= 0 && k < cur) pick.accept(k);   // seules les étapes déjà passées sont cliquables
+            return true;
+        }
         void set(int n, int cur) { if (n != this.n || cur != this.cur) { this.n = n; this.cur = cur; invalidate(); } }
         @Override protected void onDraw(Canvas c) {
             if (n <= 0) return;

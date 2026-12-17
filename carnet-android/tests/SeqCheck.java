@@ -66,6 +66,22 @@ public class SeqCheck {
       eq(Seq.rowSub(steps.get(6), "Squat"), "Squat · Série 3/3 · max de reps", "sous-titre avec exercice");
       eq(Seq.rowMain(steps.get(0), ""), "2 min", "ligne cardio");
     }
+    // retour à une étape : séries de travail effacées depuis cette étape
+    {
+      eq(Seq.workFrom(steps, 0, 7), 0, "retour au cardio depuis la fin : tout effacer dès la série 1");
+      eq(Seq.workFrom(steps, 4, 6), 0, "retour à la série 1 depuis la série 3 : séries 1 et 2");
+      eq(Seq.workFrom(steps, 5, 6), 1, "retour à la série 2 depuis la série 3 : série 2");
+      eq(Seq.workFrom(steps, 1, 4), -1, "retour à l'échauffement 1 depuis la série 1 : aucune série à effacer");
+      eq(Seq.showGo(steps.get(1), false), true, "GO avant la 1re série"); eq(Seq.showGo(steps.get(1), true), false, "pas de GO pendant le repos");
+      eq(Seq.showGo(steps.get(0), false), false, "pas de GO au cardio");
+      // effacement réel dans le carnet
+      for (int k = 4; k < 7; k++) Seq.validate(A, 0, "J1", steps.get(k));
+      eq(A.clearForceSetsFrom(0, "J1", 1), 2, "séries 2 et 3 effacées (2 comptées)");
+      List<Object> ss = (List<Object>) R.getLog(0, "J1", "f").get("sets");
+      eq(Rules.num(Rules.get(ss.get(0), "reps")), pr.get(0).reps, "série 1 conservée");
+      eq(Rules.get(ss.get(1), "reps"), null, "série 2 vide"); eq(Rules.get(ss.get(2), "kg"), null, "série 3 vide");
+      eq(A.clearForceSetsFrom(0, "J1", 1), 0, "second effacement : rien à compter");
+    }
     System.out.println(bad == 0 ? "TOUT OK" : bad + " échec(s)");
   }
 }

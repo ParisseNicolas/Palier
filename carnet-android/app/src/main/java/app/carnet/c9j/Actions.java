@@ -125,6 +125,23 @@ final class Actions {
         Rules.m(Rules.at(lg.get("sets"), i)).put(k, numOrEmpty(v));
     }
 
+    /** Efface les séries de travail d'indice i >= from (retour à une étape précédente du suivi). Renvoie le nombre de séries qui contenaient des valeurs. */
+    int clearForceSetsFrom(int c, String d, int from) {
+        Map<String, Object> lg = R.getLog(c, d, "f");
+        if (lg == null || !(lg.get("sets") instanceof List)) return 0;
+        List<?> sets = (List<?>) lg.get("sets");
+        int n = 0;
+        for (int i = Math.max(0, from); i < sets.size(); i++) {
+            Map<String, Object> m = Rules.m(sets.get(i));
+            for (String k : new String[]{"reps", "kg"}) {
+                Object v = m.get(k);
+                if (v != null && !String.valueOf(v).isEmpty()) { n++; break; }
+            }
+            m.clear();
+        }
+        return n;
+    }
+
     /** Remet à zéro la séance de force du jour : séries saisies et état « faite » effacés, notes conservées. */
     void resetForce(int c, String d) {
         Map<String, Object> lg = R.getLog(c, d, "f");

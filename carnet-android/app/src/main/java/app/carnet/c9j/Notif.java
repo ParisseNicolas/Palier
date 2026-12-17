@@ -46,9 +46,11 @@ final class Notif {
         long base = SystemClock.elapsedRealtime() - elapsedMs;
         int lvl = Chrono.level(elapsedMs / 1000);
         int[] ids = {R.id.nq_chrono, R.id.nq_chrono1, R.id.nq_chrono2};
+        boolean go = Seq.showGo(st.get(i), Chrono.running());
+        rv.setViewVisibility(R.id.nq_tag, go ? android.view.View.VISIBLE : android.view.View.GONE);
         for (int k = 0; k < 3; k++) {
             rv.setChronometer(ids[k], base, null, Chrono.running());
-            rv.setViewVisibility(ids[k], k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
+            rv.setViewVisibility(ids[k], !go && k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
         }
         rv.setTextViewText(R.id.nq_cur, Seq.current(st.get(i), pull(a), bw(a)));
         rv.setTextColor(R.id.nq_cur, CUR);

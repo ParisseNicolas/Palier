@@ -136,3 +136,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Un seul bouton principal : « Cardio terminé » puis « Série faite ». Le chrono tourne pendant le cardio, ne tourne pas avant la première série, puis repart de zéro à chaque « Série faite » (repos jusqu'à la série suivante) et s'arrête après la toute dernière. Plus de « GO » dans la notification ni de « À toi de jouer » dans l'écran.
 - Avant la première série, le chrono de l'écran s'affiche à 00:00 en gris. La liste en fondu est inchangée.
 - Testé : déroulé complet (chrono présent au cardio, absent à la 1re série, présent ensuite, 3 séries écrites une fois), compilation. Non testé : l'affichage sur téléphone.
+
+## Version 1.1 : « GO » à la place du chrono avant la première série, retour à une étape
+- Avant la première série (après le cardio, chrono non lancé), l'écran de suivi affiche « GO » en vert à la place du chrono, et la notification affiche « GO » à la place du chrono. Le chrono revient après la première « Série faite ».
+- Les pastilles du haut de l'écran de suivi sont cliquables : un toucher sur une étape déjà passée y ramène le suivi (les étapes à venir ne réagissent pas). Retour au cardio : le chrono repart ; retour à une série : « GO ».
+- Si le retour efface des séries de travail déjà inscrites au carnet, elles sont effacées (séries de l'étape visée et des suivantes) et un message l'indique (« 2 séries effacées du carnet »), sans demande de confirmation. Revenir sur un échauffement ou un cardio n'efface rien. Le jour reste marqué « séance faite » s'il l'était.
+- Testé : calcul des séries à effacer, effacement réel dans le carnet (séries 2 et 3 effacées, 1 conservée), règle du « GO », compilation. Non testé : le toucher sur les pastilles, le message et l'affichage sur téléphone.

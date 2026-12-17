@@ -42,4 +42,23 @@ public class SeqReceiver extends BroadcastReceiver {
         Runnable r = App.onSeqChanged;
         if (r != null) r.run();
     }
+
+    /** Retour à l'étape j (< étape courante) : efface les séries de travail inscrites depuis cette étape. Renvoie le nombre de séries effacées. */
+    static int goBack(Context cx, App a, int j) {
+        List<Seq.Step> st = Notif.steps(a);
+        int i = a.seqIdx(), n = 0;
+        if (!a.seqOn() || j < 0 || j >= i || j >= st.size()) return 0;
+        int from = Seq.workFrom(st, j, i);
+        if (from >= 0) {
+            n = a.act.clearForceSetsFrom(a.seqC(), a.seqD(), from);
+            String e = a.save();
+            if (e != null) android.widget.Toast.makeText(cx, e, android.widget.Toast.LENGTH_LONG).show();
+        }
+        a.seqSet(a.seqKey(), a.seqC(), a.seqD(), j, true);
+        if (st.get(j).kind == Seq.CARDIO) Chrono.restart(System.currentTimeMillis()); else Chrono.stop();
+        Notif.post(cx);
+        Runnable r = App.onSeqChanged;
+        if (r != null) r.run();
+        return n;
+    }
 }

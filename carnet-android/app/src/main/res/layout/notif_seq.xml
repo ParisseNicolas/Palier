@@ -37,6 +37,16 @@
             android:textSize="22sp"
             android:textStyle="bold" />
 
+
+        <TextView
+            android:id="@+id/nq_tag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="GO"
+            android:textColor="#43A047"
+            android:textSize="22sp"
+            android:textStyle="bold" />
     </FrameLayout>
 
     <LinearLayout
