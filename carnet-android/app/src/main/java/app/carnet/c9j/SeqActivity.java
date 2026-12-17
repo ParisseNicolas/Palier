@@ -180,7 +180,7 @@ public class SeqActivity extends Activity {
 
         fill(0, st, i - 1, lid, nm);
         fill(1, st, i, lid, nm);
-        fill(2, st, s.kind == Seq.CARDIO ? -1 : i + 1, lid, nm);   // pendant le cardio : le cardio seul
+        fill(2, st, i + 1, lid, nm);
         if (i != lastIdx) {   // changement d'étape : la liste glisse vers le haut en se fondant
             if (lastIdx >= 0) {
                 list.setTranslationY(ui.dp(40));

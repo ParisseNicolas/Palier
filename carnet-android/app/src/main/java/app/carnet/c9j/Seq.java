@@ -105,6 +105,6 @@ final class Seq {
     /** Ligne de la liste : « 5 × 65 kg » (load = charge en texte) ou « 2 min » pour le cardio. */
     static String rowMain(Step s, String load) { return s.kind == CARDIO ? Warmup.CARDIO_MIN + " min" : repsText(s) + " × " + load; }
 
-    /** Sous-titre de la ligne : « Développé couché · Échauffement 2/3 ». */
-    static String rowSub(Step s, String lift) { return lift + " · " + (s.kind == CARDIO ? "Cardio" : s.kind == WARM ? "Échauffement " + s.n + "/" + s.total : "Série " + s.n + "/" + s.total + (s.n == s.total ? " · max de reps" : "")); }
+    /** Sous-titre de la ligne : « Développé couché · Échauffement 2/3 », ou « Cardio » seul pour le cardio (sans nom d'exercice). */
+    static String rowSub(Step s, String lift) { if (s.kind == CARDIO) return "Cardio"; return lift + " · " + (s.kind == WARM ? "Échauffement " + s.n + "/" + s.total : "Série " + s.n + "/" + s.total + (s.n == s.total ? " · max de reps" : "")); }
 }

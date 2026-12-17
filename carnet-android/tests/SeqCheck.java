@@ -65,6 +65,8 @@ public class SeqCheck {
       eq(Seq.button(steps.get(0)), "Cardio terminé", "bouton cardio"); eq(Seq.button(steps.get(1)), "Série faite", "bouton série");
       eq(Seq.rowSub(steps.get(6), "Squat"), "Squat · Série 3/3 · max de reps", "sous-titre avec exercice");
       eq(Seq.rowMain(steps.get(0), ""), "2 min", "ligne cardio");
+      eq(Seq.rowSub(steps.get(0), "Squat"), "Cardio", "sous-titre cardio sans nom d'exercice");
+      eq(Seq.rowSub(steps.get(1), "Squat"), "Squat · Échauffement 1/3", "sous-titre échauffement avec exercice");
     }
     // retour à une étape : séries de travail effacées depuis cette étape
     {

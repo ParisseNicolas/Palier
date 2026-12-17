@@ -145,7 +145,7 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 1.2 : Palier, nom de l'exercice dans la notification, cardio seul
 - L'application s'appelle maintenant Palier (nom sous l'icône, titre de l'écran Séance, notification de séance guidée, messages). L'identifiant technique (app.carnet.c9j), le fichier de données, le nom de la sauvegarde et le nom des fichiers APK ne changent pas : cela garde la mise à jour par-dessus l'installation existante et les données.
-- Écran de suivi : pendant l'étape de cardio, seul le cardio est affiché (plus de ligne « échauffement 1/3 » dessous).
+- Écran de suivi : sur la ligne de cardio, le sous-titre est « Cardio » seul, sans nom d'exercice (1.2.1 ; en 1.2 j'avais retiré à tort la ligne « échauffement 1/3 »). La ligne d'après reste affichée.
 - Notification : une ligne avec le nom de l'exercice au-dessus de la série courante.
 - Couleur du chrono de la notification : sur ton téléphone, à 2 min 48 le chrono de la notification était encore blanc. La couleur ne change que par une alarme programmée à 2 min et 5 min. Sans l'autorisation « Alarmes et rappels », Android peut la retarder de plusieurs minutes. Cause NON CONFIRMÉE (hypothèse principale, JUGEMENT 60 à 80 %). L'écran de suivi affiche désormais un lien orange « Alarmes exactes non autorisées… » quand l'autorisation manque : le toucher ouvre la page de réglage. La couleur dans l'écran de suivi, elle, est exacte.
 - Testé : compilation, tests existants. Non testé : notification (nouvelle ligne, couleurs), lien d'autorisation, affichage.
