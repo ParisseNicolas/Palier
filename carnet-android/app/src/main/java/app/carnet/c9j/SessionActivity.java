@@ -71,6 +71,7 @@ public class SessionActivity extends Activity {
     private Dial dial;
     private LinearLayout chartBox;
     private Button bPause, bPrev, bNext, bQuit;
+    private Dots dots;
     private long chartAt;
 
     private final Runnable ticker = new Runnable() {
@@ -136,7 +137,7 @@ public class SessionActivity extends Activity {
 
     private void build() {
         body.removeAllViews();
-        vName = vClock = vHr = vZone = vRest = vSaid = vReadyInfo = null; dial = null; chartBox = null; bPause = bPrev = bNext = bQuit = null;
+        vName = vClock = vHr = vZone = vRest = vSaid = vReadyInfo = null; dial = null; chartBox = null; bPause = bPrev = bNext = bQuit = null; dots = null;
         switch (mode) {
             case "intro": buildIntro(); break;
             case "scan": buildScan(); break;
@@ -178,7 +179,7 @@ public class SessionActivity extends Activity {
         body.addView(title("frac".equals(kind) ? "Vélo fractionné" : "Vélo facile"));
         if (!note.isEmpty()) add(ui.banner("bad", note));
         Guided g0 = new Guided(kind, min, easy, hard, true);
-        add(ui.p(("frac".equals(kind) ? "Échauffement 15 min, 4 intervalles de 4 min, 3 récupérations de 3 min, retour au calme 10 min." : min + " min à allure calme.") + " Durée : " + Math.round((g0.end - Guided.PREP) / 60) + " min."));
+        add(ui.p(("frac".equals(kind) ? "Échauffement 15 min, 4 intervalles de 4 min, 3 récupérations de 3 min, retour au calme 10 min." : min >= 20 ? "Échauffement 5 min, allure calme " + (min - 10) + " min, retour au calme 5 min." : min + " min à allure calme.") + " Durée : " + Math.round((g0.end - Guided.PREP) / 60) + " min."));
         add(ui.muted(zr != null ? "Zone cible : " + zr[0] + " à " + zr[1] + " bpm" + ("frac".equals(kind) ? ", annoncée pendant les intervalles." : ".") : "Aucune FC max enregistrée : pas d'annonce de zone. Enregistre-la dans le Profil."));
         if ("frac".equals(kind)) add(ui.muted("Effort intense : arrête-toi dès qu'un symptôme apparaît (douleur dans la poitrine, vertige, malaise). Estimation de forme, pas un avis médical."));
         if (Voice.get(this).unavailable()) add(ui.banner("warn", "Voix française indisponible sur ce téléphone : le minuteur et l'affichage fonctionnent, sans annonces vocales."));
@@ -313,6 +314,7 @@ public class SessionActivity extends Activity {
     /* ---------- séance en cours ---------- */
     private void buildRun() {
         boolean belt = SessionService.S.belt;
+        if (!ramp) { dots = new Dots(this, ui); body.addView(dots, new LinearLayout.LayoutParams(-1, ui.dp(36))); }   // une pastille par phase
         vName = ui.text("", 18, ui.fg, true);
         vName.setGravity(Gravity.CENTER);
         add(vName);
@@ -363,6 +365,7 @@ public class SessionActivity extends Activity {
         if (g == null) return;
         Guided.Snap s = g.snap(now);
         vName.setText(s.name);
+        if (dots != null) dots.set(s.n, s.cur);
         dial.set(s.fc, s.unit, s.prog);
         vClock.setText(s.clock);
         vHr.setText(s.hrLine);

@@ -11,7 +11,7 @@ import java.util.Map;
  * Les annonces vocales sortent dans la file out (SAY ou CANCEL) ; l'appelant les envoie à la synthèse vocale.
  */
 final class Guided {
-    static final int PREP = 5, WARM = 900, IVL = 240, REC = 180, COOL = 600, NIVL = 4, LATE = 5;
+    static final int PREP = 5, WARM = 900, EASY_WARM = 300, EASY_COOL = 300, IVL = 240, REC = 180, COOL = 600, NIVL = 4, LATE = 5;
     static final long SILENCE = 5000;
     static final int BIN = Series.BIN;
 
@@ -57,10 +57,16 @@ final class Guided {
         for (int k = 0; k < PREP; k++) ev.add(new Ev(k, String.valueOf(PREP - k), true));
         if (kind.equals("facile")) {
             double d = min * 60.0; e = PREP + d;
-            ph("easy", "Allure calme", PREP, e, "easy");
-            ev.add(new Ev(PREP, "Allure calme, tu dois pouvoir parler.", false));
-            if (min >= 20) ev.add(new Ev(PREP + d / 2, "Mi-séance.", false));
-            if (min >= 15) ev.add(new Ev(e - 300, "Plus que 5 minutes.", false));
+            if (min >= 20) {   // chauffe et retour au calme de 5 min, compris dans la durée du programme ; zone cible seulement dans la partie centrale
+                ph(null, "Échauffement", PREP, PREP + EASY_WARM, ""); ev.add(new Ev(PREP, "Échauffement. Pédale tranquillement, monte doucement.", false));
+                ph("easy", "Allure calme", PREP + EASY_WARM, e - EASY_COOL, "easy"); ev.add(new Ev(PREP + EASY_WARM, "Allure calme, tu dois pouvoir parler.", false));
+                ev.add(new Ev(PREP + d / 2, "Mi-séance.", false));
+                ph(null, "Retour au calme", e - EASY_COOL, e, ""); ev.add(new Ev(e - EASY_COOL, "Retour au calme. Pédale doucement, laisse ta fréquence redescendre.", false));
+            } else {
+                ph("easy", "Allure calme", PREP, e, "easy");
+                ev.add(new Ev(PREP, "Allure calme, tu dois pouvoir parler.", false));
+                if (min >= 15) ev.add(new Ev(e - 300, "Plus que 5 minutes.", false));
+            }
         } else {
             ph(null, "Échauffement", t, t + WARM, ""); ev.add(new Ev(t, "Échauffement. Allure calme.", false)); t += WARM;
             for (int k = 1; k <= NIVL; k++) {
@@ -239,6 +245,7 @@ final class Guided {
     /* ---------- affichage ---------- */
     static final class Snap {
         String name, fc, unit, clock, hrLine, zoneLine, rest, said;
+        int n, cur;   // pastilles : nombre de phases (hors décompte) et phase en cours (-1 pendant le décompte)
         double prog; boolean prevOn, nextOn, paused, live, prep;
         int[] range; Integer hr;
     }
@@ -250,6 +257,7 @@ final class Guided {
         int[] range = zoneOf(p.z);
         Snap s = new Snap();
         s.name = paused ? "Pause" : p.name;
+        s.n = ph.size() - 1; s.cur = T < PREP ? -1 : ph.indexOf(p) - 1;
         s.prog = Math.max(0, Math.min(1, (T - p.from) / (p.to - p.from)));
         s.unit = ""; s.clock = "";
         if (T < PREP) { s.fc = String.valueOf((int) Math.max(1, Math.ceil(PREP - T))); s.clock = "Prépare-toi"; s.prep = true; }
@@ -258,7 +266,7 @@ final class Guided {
         s.hrLine = belt ? "" : "Sans ceinture";
         s.range = range; s.live = live; s.hr = hr; s.paused = paused;
         if (range != null) s.zoneLine = "Zone " + range[0] + " à " + range[1] + " bpm" + (live ? " · " + (hr < range[0] ? "sous la zone" : hr > range[1] ? "au-dessus de la zone" : "dans la zone") : "");
-        else s.zoneLine = isFrac() && easy != null && T >= PREP ? "Allure calme : " + easy[0] + " à " + easy[1] + " bpm" : "";
+        else s.zoneLine = easy != null && T >= PREP ? "Allure calme : " + easy[0] + " à " + easy[1] + " bpm" : "";
         s.prevOn = !(paused || T < PREP);
         s.nextOn = !(paused || T < PREP || p == ph.get(ph.size() - 1));
         s.rest = "Reste " + Series.mmss(end - T) + " au total";

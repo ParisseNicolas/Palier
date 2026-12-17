@@ -171,3 +171,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Le bouton « 🚀 Go ! » de la force est masqué quand la séance est faite. Le mode édition est gardé en mémoire seulement : après un redémarrage de l'application, une séance rouverte et non terminée s'affiche comme une séance normale non terminée.
 - « ↺ Recommencer » reste disponible.
 - Testé : compilation seulement, pas l'affichage ni le verrouillage des champs sur téléphone.
+
+## Version 1.6 : séances guidées cardio, pastilles et facile avec chauffe et retour au calme
+- Vélo facile (20 min et plus) : échauffement de 5 min, allure calme, retour au calme de 5 min, le tout compris dans la durée prévue (45 min = 5 + 35 + 5). Les messages d'allure (« Accélère / Ralentis ») ne se déclenchent que pendant l'allure calme, jamais pendant la chauffe ni le retour au calme. Sous 20 min : une seule phase, comme avant. La zone facile reste affichée pendant la chauffe et le retour au calme.
+- Pastilles de progression en haut de l'écran de séance guidée (facile : 3, fractionné : 9, une par phase, la phase en cours cerclée). Même composant que l'écran de suivi de la force (Dots.java). Non cliquables : le saut de phase du fractionné reste sur les flèches.
+- Fractionné : aucun changement de moteur. Le code contenait déjà un retour au calme de 10 min sans message d'allure ni pendant l'échauffement ni pendant le retour au calme. Si le message d'allure se déclenche quand même dans ta séance, dis-moi à quel moment (phase affichée, durée écoulée).
+- Programme_9_jours.md, section 4.2, mis à jour.
+- Testé : structure des phases (facile 45 et 15 min, fractionné), absence de message d'allure hors partie centrale (simulation FC à 150 bpm au-dessus de la zone facile), pastilles pendant le décompte et chaque phase, compilation (tests/GuidedPhasesCheck.java). Non testé : l'affichage, la voix, une vraie séance. La parité avec le site (qui garde un facile en une phase) ne vaut plus pour le facile de 20 min et plus.
