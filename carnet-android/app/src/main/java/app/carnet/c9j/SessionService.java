@@ -122,7 +122,7 @@ public class SessionService extends Service {
     private Notification buildNotif(String text) {
         Intent open = new Intent(this, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(this, CHANNEL).setContentTitle("Carnet 9 jours : séance en cours").setContentText(text)
+        return new Notification.Builder(this, CHANNEL).setContentTitle("Palier : séance en cours").setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth).setOngoing(true).setContentIntent(pi).build();
     }
 

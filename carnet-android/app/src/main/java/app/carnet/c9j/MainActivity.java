@@ -22,7 +22,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Carnet 9 jours, application native. Étape 2 : écrans Séance, Plan, Suivi, Profil et Séances mesurées.
+ * Palier (ex Carnet 9 jours), application native. Étape 2 : écrans Séance, Plan, Suivi, Profil et Séances mesurées.
  * Aucune permission réseau : les données ne peuvent pas quitter le téléphone.
  */
 public class MainActivity extends Activity implements Host {
@@ -57,7 +57,7 @@ public class MainActivity extends Activity implements Host {
 
         LinearLayout head = ui.vbox();
         head.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(6));
-        head.addView(ui.text("CARNET 9 JOURS", 26, ui.fg, true));
+        head.addView(ui.text("PALIER", 26, ui.fg, true));
         status = ui.muted("");
         head.addView(status);
         root.addView(head);
@@ -135,7 +135,7 @@ public class MainActivity extends Activity implements Host {
         App a = App.get();
         if (am.canScheduleExactAlarms() || a.alarmAsked()) return false;
         a.alarmAsked(true);
-        Toast.makeText(this, "Autorise « Alarmes et rappels » pour Carnet : le chrono de la notification changera de couleur à 2 min et 5 min.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Autorise « Alarmes et rappels » pour Palier : le chrono de la notification changera de couleur à 2 min et 5 min.", Toast.LENGTH_LONG).show();
         startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
         return true;   // la page de réglage est ouverte : l'écran de suivi s'ouvrira en touchant le chrono au retour
     }

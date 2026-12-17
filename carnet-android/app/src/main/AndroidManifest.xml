@@ -24,7 +24,7 @@
     <application
         android:name=".App"
         android:allowBackup="false"
-        android:label="Carnet 9 jours"
+        android:label="Palier"
         android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 
         <activity

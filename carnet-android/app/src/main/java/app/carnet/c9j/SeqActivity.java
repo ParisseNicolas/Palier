@@ -27,7 +27,7 @@ public class SeqActivity extends Activity {
     private Ui ui;
     private App app;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private TextView tLift, tTime;
+    private TextView tLift, tTime, tExact;
     private Dots dots;
     private LinearLayout list;
     private final TextView[] rowMain = new TextView[3], rowSub = new TextView[3];
@@ -93,6 +93,13 @@ public class SeqActivity extends Activity {
         bMain.setMinHeight(ui.dp(76));
         ui.add(body, bMain);
 
+        tExact = link("Alarmes exactes non autorisées : la couleur de la notification peut arriver en retard. Toucher pour l'autoriser.", v -> startActivity(
+            new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + getPackageName()))));
+        tExact.setTextSize(12);
+        tExact.setTextColor(Chrono.COLOR_L1);
+        tExact.setVisibility(View.GONE);
+        ui.add(body, tExact);
+
         LinearLayout foot = ui.hbox();
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, ui.dp(10), 0, 0);
@@ -157,6 +164,8 @@ public class SeqActivity extends Activity {
         for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
         Seq.Step s = st.get(i);
         tLift.setText(nm);
+        boolean noExact = android.os.Build.VERSION.SDK_INT >= 31 && !((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).canScheduleExactAlarms();
+        tExact.setVisibility(noExact ? View.VISIBLE : View.GONE);
         dots.set(st.size(), i);
         bMain.setText(Seq.button(s));
 
@@ -171,7 +180,7 @@ public class SeqActivity extends Activity {
 
         fill(0, st, i - 1, lid, nm);
         fill(1, st, i, lid, nm);
-        fill(2, st, i + 1, lid, nm);
+        fill(2, st, s.kind == Seq.CARDIO ? -1 : i + 1, lid, nm);   // pendant le cardio : le cardio seul
         if (i != lastIdx) {   // changement d'étape : la liste glisse vers le haut en se fondant
             if (lastIdx >= 0) {
                 list.setTranslationY(ui.dp(40));

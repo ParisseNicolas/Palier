@@ -191,7 +191,7 @@ final class ScreenProfil {
         if (Updater.found != null) {
             ui.add(pu, ui.button("Télécharger et installer", "primary", v -> {
                 String why = Updater.blocked(cx);
-                if ("perm".equals(why)) { Updater.status = "Autorise d'abord Carnet à installer des applications, puis reviens et touche à nouveau."; Updater.openInstallSettings(cx); h.render(); }
+                if ("perm".equals(why)) { Updater.status = "Autorise d'abord Palier à installer des applications, puis reviens et touche à nouveau."; Updater.openInstallSettings(cx); h.render(); }
                 else if (!why.isEmpty()) { Updater.status = why; h.render(); }
                 else { Updater.install(cx, refreshU); ust.setText(Updater.status); }
             }));

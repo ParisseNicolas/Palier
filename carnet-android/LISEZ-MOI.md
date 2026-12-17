@@ -142,3 +142,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Les pastilles du haut de l'écran de suivi sont cliquables : un toucher sur une étape déjà passée y ramène le suivi (les étapes à venir ne réagissent pas). Retour au cardio : le chrono repart ; retour à une série : « GO ».
 - Si le retour efface des séries de travail déjà inscrites au carnet, elles sont effacées (séries de l'étape visée et des suivantes) et un message l'indique (« 2 séries effacées du carnet »), sans demande de confirmation. Revenir sur un échauffement ou un cardio n'efface rien. Le jour reste marqué « séance faite » s'il l'était.
 - Testé : calcul des séries à effacer, effacement réel dans le carnet (séries 2 et 3 effacées, 1 conservée), règle du « GO », compilation. Non testé : le toucher sur les pastilles, le message et l'affichage sur téléphone.
+
+## Version 1.2 : Palier, nom de l'exercice dans la notification, cardio seul
+- L'application s'appelle maintenant Palier (nom sous l'icône, titre de l'écran Séance, notification de séance guidée, messages). L'identifiant technique (app.carnet.c9j), le fichier de données, le nom de la sauvegarde et le nom des fichiers APK ne changent pas : cela garde la mise à jour par-dessus l'installation existante et les données.
+- Écran de suivi : pendant l'étape de cardio, seul le cardio est affiché (plus de ligne « échauffement 1/3 » dessous).
+- Notification : une ligne avec le nom de l'exercice au-dessus de la série courante.
+- Couleur du chrono de la notification : sur ton téléphone, à 2 min 48 le chrono de la notification était encore blanc. La couleur ne change que par une alarme programmée à 2 min et 5 min. Sans l'autorisation « Alarmes et rappels », Android peut la retarder de plusieurs minutes. Cause NON CONFIRMÉE (hypothèse principale, JUGEMENT 60 à 80 %). L'écran de suivi affiche désormais un lien orange « Alarmes exactes non autorisées… » quand l'autorisation manque : le toucher ouvre la page de réglage. La couleur dans l'écran de suivi, elle, est exacte.
+- Testé : compilation, tests existants. Non testé : notification (nouvelle ligne, couleurs), lien d'autorisation, affichage.

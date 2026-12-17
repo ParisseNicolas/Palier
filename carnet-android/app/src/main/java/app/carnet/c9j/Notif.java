@@ -52,6 +52,9 @@ final class Notif {
             rv.setChronometer(ids[k], base, null, Chrono.running());
             rv.setViewVisibility(ids[k], !go && k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
         }
+        String lid = Rules.liftByDay(a.seqD()), lname = lid;
+        for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) lname = l[1];
+        rv.setTextViewText(R.id.nq_lift, lname);
         rv.setTextViewText(R.id.nq_cur, Seq.current(st.get(i), pull(a), bw(a)));
         rv.setTextColor(R.id.nq_cur, CUR);
         rv.setTextViewText(R.id.nq_next, i + 1 < st.size() ? Seq.next(st.get(i + 1), pull(a), bw(a)) : "Dernière série");
