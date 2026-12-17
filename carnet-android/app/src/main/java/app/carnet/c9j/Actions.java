@@ -184,6 +184,34 @@ final class Actions {
         lg.put("date", today());
     }
 
+    private static boolean filled(Object v) { return v != null && !String.valueOf(v).isEmpty(); }
+
+    /** « Terminer la séance » de force : les valeurs saisies sont conservées, les champs vides prennent la valeur prévue, la séance est marquée faite. */
+    void finishForce(int c, String d) {
+        Map<String, Object> lg = ensureLog(c, d, "f");
+        List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
+        List<Object> sets = new ArrayList<>();
+        Object old = lg.get("sets");
+        for (int i = 0; i < pr.size(); i++) {
+            Rules.PSet x = pr.get(i);
+            Map<String, Object> oo = Rules.truthy(Rules.at(old, i)) ? Rules.m(Rules.at(old, i)) : new LinkedHashMap<String, Object>();
+            Object reps = filled(oo.get("reps")) ? oo.get("reps") : (Object) x.reps;
+            Object kg = filled(oo.get("kg")) ? oo.get("kg") : !Double.isNaN(x.kg) ? (Object) x.kg : "";
+            sets.add(o("reps", reps, "kg", kg));
+        }
+        lg.put("sets", sets);
+        lg.put("done", true);
+        lg.put("date", today());
+    }
+
+    /** « Terminer la séance » de cardio : minutes saisies conservées, sinon la durée prévue ; séance marquée faite. */
+    void finishCardio(int c, String d) {
+        Map<String, Object> lg = ensureLog(c, d, "c");
+        if (!filled(lg.get("minutes"))) lg.put("minutes", R.cardioFor(c, d).min);
+        lg.put("done", true);
+        lg.put("date", today());
+    }
+
     void asPlannedCardio(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "c");
         lg.put("minutes", R.cardioFor(c, d).min);

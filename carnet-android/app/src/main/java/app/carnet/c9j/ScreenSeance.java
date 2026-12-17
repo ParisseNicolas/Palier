@@ -112,8 +112,7 @@ final class ScreenSeance {
             App ap = App.get();
             boolean guidedOver = ap.seqKey().equals(Seq.key(date, lid)) && ap.seqIdx() >= Seq.steps(pr, Double.NaN, R.inc()).size();
             if (!guidedOver) ui.add(p, ui.button("Séance guidée", "primary", v -> h.forceGuided()));
-            ui.add(p, ui.button("Valider comme prévu", "plain", v -> { A.asPlannedForce(c, d); h.changed(); h.render(); }));
-            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { A.toggleDone(c, d, "f"); warmOpen = false; h.changed(); h.render(); }));
+            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "f"); else A.finishForce(c, d); warmOpen = false; h.changed(); h.render(); }));
             ui.add(p, ui.button("Réinitialiser la séance de force", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)
                 .setTitle("Réinitialiser la séance de force ?")
                 .setMessage("Les séries saisies et l'état « séance faite » de ce jour seront effacés, le chrono et la notification arrêtés, et le suivi repartira du début. Les notes sont conservées.")
@@ -156,8 +155,7 @@ final class ScreenSeance {
             ui.add(p, logTiles(ui, cl));
             ui.add(p, ui.field("Effort ressenti (1 à 10)", cl == null ? "" : Actions.show(cl.get("rpe")), null, true, false, v -> { A.setCardioLog(c, d, "rpe", v); h.changed(); return null; }));
             ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
-            ui.add(p, ui.button("Valider comme prévu", "plain", v -> { A.asPlannedCardio(c, d); h.changed(); h.render(); }));
-            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { A.toggleDone(c, d, "c"); h.changed(); h.render(); }));
+            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "c"); else A.finishCardio(c, d); h.changed(); h.render(); }));
             root.addView(p);
         }
         return root;

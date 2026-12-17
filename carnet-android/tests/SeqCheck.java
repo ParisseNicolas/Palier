@@ -84,6 +84,23 @@ public class SeqCheck {
       eq(Rules.get(ss.get(1), "reps"), null, "série 2 vide"); eq(Rules.get(ss.get(2), "kg"), null, "série 3 vide");
       eq(A.clearForceSetsFrom(0, "J1", 1), 0, "second effacement : rien à compter");
     }
+    // « Terminer la séance » fusionné avec « Valider comme prévu » : saisies conservées, vides remplis par le prévu
+    {
+      A.resetForce(0, "J1");
+      A.setForceSet(0, "J1", 0, "reps", "8");           // une saisie : 8 reps sur la série 1, charge laissée vide
+      A.finishForce(0, "J1");
+      Map<String,Object> g = R.getLog(0, "J1", "f");
+      List<Object> q = (List<Object>) g.get("sets");
+      eq(Rules.num(Rules.get(q.get(0), "reps")), 8.0, "reps saisies (8) conservées");
+      eq(Rules.num(Rules.get(q.get(0), "kg")), pr.get(0).kg, "charge vide = prévue");
+      eq(Rules.num(Rules.get(q.get(2), "reps")), pr.get(2).reps, "série non saisie = reps prévues");
+      eq(g.get("done"), true, "séance marquée faite");
+      A.setForceSet(0, "J1", 1, "kg", "70");
+      A.finishForce(0, "J1");
+      eq(Rules.num(Rules.get(((List<Object>) R.getLog(0, "J1", "f").get("sets")).get(1), "kg")), 70.0, "charge saisie (70) conservée au second appel");
+      A.setCardioLog(0, "J1", "minutes", "25"); A.finishCardio(0, "J1");
+      eq(Rules.num(R.getLog(0, "J1", "c").get("minutes")), 25.0, "minutes de cardio saisies conservées");
+    }
     System.out.println(bad == 0 ? "TOUT OK" : bad + " échec(s)");
   }
 }

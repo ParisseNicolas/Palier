@@ -149,3 +149,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Notification : une ligne avec le nom de l'exercice au-dessus de la série courante.
 - Couleur du chrono de la notification : sur ton téléphone, à 2 min 48 le chrono de la notification était encore blanc. La couleur ne change que par une alarme programmée à 2 min et 5 min. Sans l'autorisation « Alarmes et rappels », Android peut la retarder de plusieurs minutes. Cause NON CONFIRMÉE (hypothèse principale, JUGEMENT 60 à 80 %). L'écran de suivi affiche désormais un lien orange « Alarmes exactes non autorisées… » quand l'autorisation manque : le toucher ouvre la page de réglage. La couleur dans l'écran de suivi, elle, est exacte.
 - Testé : compilation, tests existants. Non testé : notification (nouvelle ligne, couleurs), lien d'autorisation, affichage.
+
+## Version 1.3 : « Valider comme prévu » fusionné dans « Terminer la séance »
+- Le bouton « Valider comme prévu » disparaît (force et cardio). « Terminer la séance » marque la séance faite et remplit seulement les champs vides avec le prévu : reps et charge prévues pour la force, durée prévue pour le cardio. Les valeurs saisies sont conservées (avant, « Valider comme prévu » écrasait les saisies par le prévu). « Rouvrir la séance » est inchangé.
+- Perte : on ne peut plus remplacer d'un coup des valeurs saisies par le prévu ; il faut les effacer champ par champ, ou utiliser « Réinitialiser la séance de force ».
+- Testé : saisies conservées, vides remplis, marquage « faite », cardio (tests/SeqCheck.java), compilation. Non testé : affichage sur téléphone.
