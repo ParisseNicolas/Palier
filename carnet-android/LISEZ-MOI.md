@@ -127,3 +127,7 @@ Ensuite, les mises à jour se font par le bouton.
 ### Version 1.0.1 : bouton « Séance guidée » invisible
 - Cause : la visibilité du bouton n'était calculée qu'à la création de l'écran (données pas encore chargées, donc masqué) et le rafraîchissement périodique avait été retiré en 1.0. Elle est maintenant recalculée à chaque affichage de l'écran (changement de jour, retour dans l'application).
 - Le bouton est dans le pied de l'écran Séance, au-dessus de la barre de navigation, visible si le jour affiché a une section force et que le suivi n'est pas terminé. Testé : compilation seulement, pas l'affichage.
+
+### Version 1.0.2 : bouton « Séance guidée » dans la section Force
+- Le bouton flottant au-dessus de la barre de navigation est supprimé. « Séance guidée » est maintenant dans la liste des boutons de la section Force, au-dessus de « Valider comme prévu » et « Terminer la séance », comme pour une séance de cardio. Il disparaît une fois toutes les étapes validées.
+- Testé : compilation seulement, pas l'affichage.

@@ -109,6 +109,9 @@ final class ScreenSeance {
                     ui.field("Charge (kg)", Actions.show(Rules.get(sv, "kg")), Double.isNaN(x.kg) ? "kg" : Rules.fmt(x.kg), true, false, v -> { A.setForceSet(c, d, si, "kg", v); h.changed(); return null; })));
             }
             ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
+            App ap = App.get();
+            boolean guidedOver = ap.seqKey().equals(Seq.key(date, lid)) && ap.seqIdx() >= Seq.steps(pr, Double.NaN, R.inc()).size();
+            if (!guidedOver) ui.add(p, ui.button("Séance guidée", "primary", v -> h.forceGuided()));
             ui.add(p, ui.button("Valider comme prévu", "plain", v -> { A.asPlannedForce(c, d); h.changed(); h.render(); }));
             ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { A.toggleDone(c, d, "f"); warmOpen = false; h.changed(); h.render(); }));
             ui.add(p, ui.button("Réinitialiser la séance de force", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)

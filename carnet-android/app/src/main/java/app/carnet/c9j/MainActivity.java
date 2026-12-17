@@ -68,8 +68,6 @@ public class MainActivity extends Activity implements Host {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        root.addView(chronoBar(), new LinearLayout.LayoutParams(-1, -2));
-
         nav = ui.hbox();
         nav.setBackgroundColor(ui.surface);
         root.addView(nav, new LinearLayout.LayoutParams(-1, -2));
@@ -87,19 +85,6 @@ public class MainActivity extends Activity implements Host {
     }
 
     /* ---------- séance guidée de force (écran de suivi + notification) ---------- */
-    private LinearLayout chronoBar;
-    private Button chronoGo;
-
-    private View chronoBar() {
-        chronoBar = ui.hbox();
-        chronoBar.setBackgroundColor(ui.surface2);
-        chronoBar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
-        chronoGo = ui.button("Séance guidée", "primary", v -> chronoGoClicked());
-        chronoBar.addView(chronoGo, new LinearLayout.LayoutParams(-1, -2));
-        chronoRefresh();
-        return chronoBar;
-    }
-
     /** Jour affiché s'il a une section force : {c, jour, mouvement, clé jour/mouvement}, sinon null. */
     private String[] seqCtx() {
         if (rules == null || state == null || rules.plan() == null) return null;
@@ -130,7 +115,6 @@ public class MainActivity extends Activity implements Host {
             if (idx < st.size() && st.get(idx).kind == Seq.CARDIO && !Chrono.running()) Chrono.restart(System.currentTimeMillis());
         }
         Notif.post(this);
-        chronoRefresh();
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);   // l'écran de suivi s'ouvre après la réponse
         else if (!askExactAlarm()) openSeq();
@@ -156,18 +140,13 @@ public class MainActivity extends Activity implements Host {
         return true;   // la page de réglage est ouverte : l'écran de suivi s'ouvrira en touchant le chrono au retour
     }
 
-    private void chronoRefresh() {
-        if (chronoBar == null) return;
-        String[] x = seqCtx();
-        chronoBar.setVisibility(x != null && !seqFinished(x) ? View.VISIBLE : View.GONE);
-    }
+    @Override public void forceGuided() { chronoGoClicked(); }
 
     @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; }
 
     @Override protected void onResume() {
         super.onResume();
-        App.onSeqChanged = () -> { render(); chronoRefresh(); };
-        chronoRefresh();
+        App.onSeqChanged = () -> render();
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
     }
@@ -224,7 +203,6 @@ public class MainActivity extends Activity implements Host {
 
     /* ---------- rendu ---------- */
     @Override public void render() {
-        chronoRefresh();   // le bouton « Séance guidée » dépend du jour affiché
         View f = getCurrentFocus();
         if (f != null) f.clearFocus();       // valide le champ en cours avant de reconstruire
         int y = scroll.getScrollY();
