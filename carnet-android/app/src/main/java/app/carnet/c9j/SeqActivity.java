@@ -19,21 +19,20 @@ import android.widget.Toast;
 import java.util.List;
 
 /**
- * Écran de suivi de la force, deux états :
- * - série à faire : la série en grand, pas de chrono ;
- * - repos (et cardio) : le chrono en grand et, dessous, une liste en fondu : série faite, série à faire (centrée), série d'après.
+ * Écran de suivi de la force : chrono en grand (cardio, puis repos entre deux séries, grisé avant la première série)
+ * et, dessous, une liste en fondu : série faite, série à faire (centrée), série d'après.
  * Un seul bouton principal, même effet qu'un toucher sur la notification (Seq.move). Écran gardé allumé.
  */
 public class SeqActivity extends Activity {
     private Ui ui;
     private App app;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private TextView tLift, tTime, tGo, tReps;
+    private TextView tLift, tTime;
     private Dots dots;
     private LinearLayout list;
     private final TextView[] rowMain = new TextView[3], rowSub = new TextView[3];
     private Button bMain;
-    private int lastIdx = -1, lastPhase = -1;
+    private int lastIdx = -1;
     private final Runnable ticker = new Runnable() {
         @Override public void run() { refresh(); main.postDelayed(this, 250); }
     };
@@ -58,15 +57,12 @@ public class SeqActivity extends Activity {
         dots = new Dots(this);
         body.addView(dots, new LinearLayout.LayoutParams(-1, ui.dp(28)));
 
-        // zone haute : chrono (repos, cardio) ou « C'est à toi » (série à faire)
+        // zone haute : chrono (cardio, puis repos entre deux séries) ; à 00:00 grisé avant la première série
         LinearLayout top = ui.vbox();
         top.setGravity(Gravity.CENTER);
         tTime = ui.text("00:00", 84, ui.fg, true);
         tTime.setGravity(Gravity.CENTER_HORIZONTAL);
-        tGo = ui.text("À toi de jouer", 30, Notif.CUR, true);
-        tGo.setGravity(Gravity.CENTER_HORIZONTAL);
         top.addView(tTime);
-        top.addView(tGo);
         body.addView(top, new LinearLayout.LayoutParams(-1, ui.dp(150)));
 
         // liste en fondu : faite (discrète), à faire (centrée, grande), d'après (discrète)
@@ -155,32 +151,26 @@ public class SeqActivity extends Activity {
         String nm = lid;
         for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
         Seq.Step s = st.get(i);
-        int ph = Seq.phase(s, Chrono.running());
-
         tLift.setText(nm);
         dots.set(st.size(), i);
-        bMain.setText(Seq.button(ph));
+        bMain.setText(Seq.button(s));
 
-        boolean timer = ph != Seq.P_SET;
-        tTime.setVisibility(timer ? View.VISIBLE : View.GONE);
-        tGo.setVisibility(timer ? View.GONE : View.VISIBLE);
-        if (timer) {
-            long el = Chrono.elapsedS(System.currentTimeMillis());
-            tTime.setText(Chrono.format(el));
-            int lv = Chrono.level(el);
-            tTime.setTextColor(lv == 2 ? Chrono.COLOR_L2 : lv == 1 ? Chrono.COLOR_L1 : ui.fg);
-        }
+        boolean on = Chrono.running();
+        long el = on ? Chrono.elapsedS(System.currentTimeMillis()) : 0;
+        tTime.setText(Chrono.format(el));
+        int lv = on ? Chrono.level(el) : 0;
+        tTime.setTextColor(!on ? ui.line2 : lv == 2 ? Chrono.COLOR_L2 : lv == 1 ? Chrono.COLOR_L1 : ui.fg);
 
         fill(0, st, i - 1, lid, nm);
         fill(1, st, i, lid, nm);
         fill(2, st, i + 1, lid, nm);
-        if (i != lastIdx || ph != lastPhase) {   // changement d'étape : la liste glisse vers le haut en se fondant
+        if (i != lastIdx) {   // changement d'étape : la liste glisse vers le haut en se fondant
             if (lastIdx >= 0) {
                 list.setTranslationY(ui.dp(40));
                 list.setAlpha(0.15f);
                 list.animate().translationY(0).alpha(1f).setDuration(380).start();
             }
-            lastIdx = i; lastPhase = ph;
+            lastIdx = i;
         }
     }
 

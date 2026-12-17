@@ -76,30 +76,21 @@ final class Seq {
         return s.kind == CARDIO ? "Chrono seul, sans mesure de FC" : repsText(s) + " × " + load;
     }
 
-    /* ---------- deux états : « série à faire » (sans chrono) et « repos » (chrono qui tourne entre deux séries) ---------- */
-    static final int P_SET = 0, P_REST = 1, P_CARDIO = 2;
-
-    /** Phase d'une étape : le cardio est chronométré, une série n'a de chrono que pendant le repos qui la précède. */
-    static int phase(Step s, boolean chronoOn) { return s.kind == CARDIO ? P_CARDIO : chronoOn ? P_REST : P_SET; }
+    /* ---------- chrono : il ne tourne que pendant le cardio, puis entre deux séries (jamais avant la première) ---------- */
 
     /** Effet d'un appui sur le bouton principal (ou sur la notification). */
     static final class Move {
         final boolean validate;   // inscrire la série de travail au carnet
         final int di;             // avance de l'index
-        final boolean chrono;     // le chrono tourne après l'appui
+        final boolean chrono;     // le chrono repart de zéro après l'appui
         Move(boolean v, int di, boolean c) { validate = v; this.di = di; chrono = c; }
     }
 
-    static Move move(Step s, boolean chronoOn, boolean isLast) {
-        switch (phase(s, chronoOn)) {
-            case P_CARDIO: return new Move(false, 1, false);       // cardio fini : première série à faire, sans chrono
-            case P_REST: return new Move(false, 0, false);         // repos fini : la série démarre, le chrono s'arrête
-            default: return new Move(s.work, 1, !isLast);          // série faite : repos, sauf après la toute dernière
-        }
-    }
+    /** Cardio fini : première série, sans chrono. Série faite : repos chronométré jusqu'à la suivante, sauf après la toute dernière. */
+    static Move move(Step s, boolean isLast) { return new Move(s.work, 1, s.kind != CARDIO && !isLast); }
 
     /** Libellé du bouton principal. */
-    static String button(int phase) { return phase == P_CARDIO ? "Cardio terminé" : phase == P_REST ? "C'est parti" : "Série faite"; }
+    static String button(Step s) { return s.kind == CARDIO ? "Cardio terminé" : "Série faite"; }
 
     /** Ligne de la liste : « 5 × 65 kg » (load = charge en texte) ou « 2 min » pour le cardio. */
     static String rowMain(Step s, String load) { return s.kind == CARDIO ? Warmup.CARDIO_MIN + " min" : repsText(s) + " × " + load; }

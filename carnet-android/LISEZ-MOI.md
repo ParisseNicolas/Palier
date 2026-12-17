@@ -131,3 +131,8 @@ Ensuite, les mises à jour se font par le bouton.
 ### Version 1.0.2 : bouton « Séance guidée » dans la section Force
 - Le bouton flottant au-dessus de la barre de navigation est supprimé. « Séance guidée » est maintenant dans la liste des boutons de la section Force, au-dessus de « Valider comme prévu » et « Terminer la séance », comme pour une séance de cardio. Il disparaît une fois toutes les étapes validées.
 - Testé : compilation seulement, pas l'affichage.
+
+## Version 1.0.3 : suppression de l'état « série à faire » et du bouton « C'est parti »
+- Un seul bouton principal : « Cardio terminé » puis « Série faite ». Le chrono tourne pendant le cardio, ne tourne pas avant la première série, puis repart de zéro à chaque « Série faite » (repos jusqu'à la série suivante) et s'arrête après la toute dernière. Plus de « GO » dans la notification ni de « À toi de jouer » dans l'écran.
+- Avant la première série, le chrono de l'écran s'affiche à 00:00 en gris. La liste en fondu est inchangée.
+- Testé : déroulé complet (chrono présent au cardio, absent à la 1re série, présent ensuite, 3 séries écrites une fois), compilation. Non testé : l'affichage sur téléphone.

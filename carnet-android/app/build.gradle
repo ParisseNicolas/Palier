@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 16
-        versionName '1.0.2-bouton-dans-force'
+        versionCode 17
+        versionName '1.0.3-chrono-simple'
     }
 
     // Signature : clé privée fournie par l'environnement (secrets GitHub). Aucune clé n'est dans le dépôt.

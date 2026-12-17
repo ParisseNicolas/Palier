@@ -46,21 +46,18 @@ final class Notif {
         long base = SystemClock.elapsedRealtime() - elapsedMs;
         int lvl = Chrono.level(elapsedMs / 1000);
         int[] ids = {R.id.nq_chrono, R.id.nq_chrono1, R.id.nq_chrono2};
-        int ph = Seq.phase(st.get(i), Chrono.running());
         for (int k = 0; k < 3; k++) {
             rv.setChronometer(ids[k], base, null, Chrono.running());
-            rv.setViewVisibility(ids[k], ph != Seq.P_SET && k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
+            rv.setViewVisibility(ids[k], k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
         }
-        // série à faire : pas de chrono, un repère « GO » à la place
-        rv.setViewVisibility(R.id.nq_tag, ph == Seq.P_SET ? android.view.View.VISIBLE : android.view.View.GONE);
         rv.setTextViewText(R.id.nq_cur, Seq.current(st.get(i), pull(a), bw(a)));
         rv.setTextColor(R.id.nq_cur, CUR);
         rv.setTextViewText(R.id.nq_next, i + 1 < st.size() ? Seq.next(st.get(i + 1), pull(a), bw(a)) : "Dernière série");
         rv.setTextColor(R.id.nq_next, NEXT);
         PendingIntent pi = PendingIntent.getBroadcast(cx, 0, new Intent(cx, SeqReceiver.class).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        // Bouton principal (« Série faite », « C'est parti » ou « Cardio terminé » selon l'état) : même effet que le toucher, mais Android peut l'exécuter sans déverrouiller l'écran (à partir d'Android 12, à sa discrétion)
+        // Bouton principal (« Série faite » ou « Cardio terminé ») : même effet que le toucher, mais Android peut l'exécuter sans déverrouiller l'écran (à partir d'Android 12, à sa discrétion)
         PendingIntent pa = PendingIntent.getBroadcast(cx, 1, new Intent(cx, SeqReceiver.class).setAction(ACTION), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Action.Builder ab = new Notification.Action.Builder(Icon.createWithResource(cx, android.R.drawable.checkbox_on_background), Seq.button(ph), pa);
+        Notification.Action.Builder ab = new Notification.Action.Builder(Icon.createWithResource(cx, android.R.drawable.checkbox_on_background), Seq.button(st.get(i)), pa);
         if (Build.VERSION.SDK_INT >= 31) ab.setAuthenticationRequired(false);
         Notification n = new Notification.Builder(cx, CHANNEL)
             .addAction(ab.build())
