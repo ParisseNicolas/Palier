@@ -63,6 +63,8 @@ public class MorningActivity extends Activity {
     private TextView scanInfo, vPhase;
     private Dial dial;
     private Runnable afterPerm;
+    private long connectAt;
+    private static final long CONNECT_TIMEOUT_MS = 20000;
 
     private final Runnable ticker = new Runnable() {
         @Override public void run() { step(); main.postDelayed(this, 250); }
@@ -160,7 +162,16 @@ public class MorningActivity extends Activity {
     }
 
     /* ---------- ceinture ---------- */
+    private boolean btOn() {
+        BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
+        boolean ok;
+        try { ok = ad != null && ad.isEnabled(); } catch (SecurityException e) { ok = false; }
+        return ok;
+    }
+
     private void begin() {
+        if (!btOn()) { note = "Active le Bluetooth du téléphone, puis recommence."; show("intro"); return; }
         String a = app.beltAddr();
         if (a != null) { connect(a); return; }
         startScan();
@@ -216,6 +227,7 @@ public class MorningActivity extends Activity {
 
     private void connect(String addr) {
         long now = SystemClock.elapsedRealtime();
+        connectAt = now;
         M = new Morning(now, System.currentTimeMillis(), hour(), app.amPos(), app.rules.today());
         show("connect");
         belt = new Belt(this, addr, new Belt.Listener() {
@@ -255,6 +267,13 @@ public class MorningActivity extends Activity {
 
     private void step() {
         if (M == null) return;
+        // ceinture introuvable : ni abonnement ni mesure au bout de 20 s (ceinture éteinte, hors de portée, Bluetooth coupé en route)
+        if (mode.equals("connect") && !M.started() && belt != null && !belt.subscribed
+            && SystemClock.elapsedRealtime() - connectAt > CONNECT_TIMEOUT_MS) {
+            fail("Ceinture introuvable. Vérifie le Bluetooth, mets la ceinture (sangle humide) et recommence.");
+            return;
+        }
+        if (mode.equals("connect") && !btOn()) { fail("Bluetooth coupé. Active-le puis recommence."); return; }
         Morning.Step s = M.tick(SystemClock.elapsedRealtime());
         if (s.fail != null) { fail(s.fail); return; }
         if (s.result != null) {

@@ -135,7 +135,7 @@ final class Updater {
     /** Raison pour laquelle l'installation est refusée maintenant, ou "" si elle est possible. */
     static String blocked(Context cx) {
         if (SessionService.S.prepared || SessionService.S.running) return "Une séance guidée ou un test est en cours : termine-le d'abord.";
-        if (Chrono.running()) return "Le suivi de force est en cours : arrête-le d'abord (l'installation ferme l'application).";
+        if (Chrono.running() || App.get().seqOn()) return "Le suivi de force est en cours : arrête-le d'abord (l'installation ferme l'application).";
         if (Build.VERSION.SDK_INT >= 26 && !cx.getPackageManager().canRequestPackageInstalls()) return "perm";
         return "";
     }

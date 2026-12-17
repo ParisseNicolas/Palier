@@ -18,24 +18,27 @@ public class SeqReceiver extends BroadcastReceiver {
         advance(cx, a);
     }
 
-    /** Valide l'étape courante (séries de travail inscrites au carnet), relance le chrono, passe à la suivante. Commun à la notification et à l'écran de suivi. */
+    /** Appui sur le bouton principal : série faite (repos), repos fini (série) ou cardio fini, selon l'état (Seq.move). Commun à la notification et à l'écran de suivi. */
     static void advance(Context cx, App a) {
         if (!a.seqOn() || a.rules.plan() == null) { Notif.cancel(cx); return; }
         List<Seq.Step> st = Notif.steps(a);
         int i = a.seqIdx();
         if (i < st.size()) {
             Seq.Step s = st.get(i);
-            if (s.work) {
+            Seq.Move mv = Seq.move(s, Chrono.running(), i == st.size() - 1);
+            if (mv.validate) {
                 Seq.validate(a.act, a.seqC(), a.seqD(), s);
                 String e = a.save();
                 if (e != null) android.widget.Toast.makeText(cx, e, android.widget.Toast.LENGTH_LONG).show();
             }
-            i++;
+            i += mv.di;
+            boolean more = i < st.size();
+            a.seqSet(a.seqKey(), a.seqC(), a.seqD(), i, more);
+            if (more) {
+                if (mv.chrono) Chrono.restart(System.currentTimeMillis()); else Chrono.stop();
+                Notif.post(cx);
+            } else { Chrono.stop(); Notif.cancel(cx); }
         }
-        boolean more = i < st.size();
-        a.seqSet(a.seqKey(), a.seqC(), a.seqD(), i, more);
-        if (more) { Chrono.restart(System.currentTimeMillis()); Notif.post(cx); }
-        else { Chrono.stop(); Notif.cancel(cx); }
         Runnable r = App.onSeqChanged;
         if (r != null) r.run();
     }

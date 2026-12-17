@@ -49,6 +49,26 @@ public class SeqCheck {
     A.resetForce(0, "J5"); // jour sans journal : sans effet ni erreur
     eq(R.getLog(0, "J5", "f"), null, "reset sans journal : rien créé");
     eq(Seq.key("2026-12-14", lid).endsWith("/" + Seq.VERSION), true, "clé versionnée");
+    // déroulé complet à deux états (même boucle que SeqReceiver.advance) : cardio chronométré, puis [série, repos] x 6, sans repos après la dernière
+    {
+      int i = 0; boolean chrono = true; List<String> trace = new ArrayList<>(); int writes = 0;
+      while (i < steps.size()) {
+        Seq.Step cur = steps.get(i);
+        trace.add(i + ":" + (Seq.phase(cur, chrono) == Seq.P_CARDIO ? "C" : Seq.phase(cur, chrono) == Seq.P_REST ? "R" : "S"));
+        Seq.Move mv = Seq.move(cur, chrono, i == steps.size() - 1);
+        if (mv.validate) writes++;
+        i += mv.di; chrono = mv.chrono;
+      }
+      eq(String.join(",", trace), "0:C,1:S,2:R,2:S,3:R,3:S,4:R,4:S,5:R,5:S,6:R,6:S", "déroulé : cardio, puis série à faire / repos en alternance");
+      eq(writes, 3, "3 séries de travail inscrites exactement une fois (pas de doublon au repos)");
+      eq(chrono, false, "pas de chrono après la dernière série");
+      eq(Seq.button(Seq.P_SET), "Série faite", "bouton série"); eq(Seq.button(Seq.P_REST), "C'est parti", "bouton repos"); eq(Seq.button(Seq.P_CARDIO), "Cardio terminé", "bouton cardio");
+      eq(Seq.phase(steps.get(1), false), Seq.P_SET, "échauffement sans chrono = à faire"); eq(Seq.phase(steps.get(1), true), Seq.P_REST, "échauffement avec chrono = repos");
+      eq(Seq.rowSub(steps.get(6), "Squat"), "Squat · Série 3/3 · max de reps", "sous-titre avec exercice");
+      eq(Seq.rowMain(steps.get(0), ""), "2 min", "ligne cardio");
+      int mx = 0; for (Seq.Step q : steps) mx = Math.max(mx, Seq.rowSub(q, "Développé couché").length());
+      System.out.println("longueur max d'un sous-titre : " + mx);
+    }
     System.out.println(bad == 0 ? "TOUT OK" : bad + " échec(s)");
   }
 }

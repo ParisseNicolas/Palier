@@ -86,34 +86,16 @@ public class MainActivity extends Activity implements Host {
         selPlan = null;
     }
 
-    /* ---------- chronomètre de repos et suivi de force en notification ---------- */
+    /* ---------- séance guidée de force (écran de suivi + notification) ---------- */
     private LinearLayout chronoBar;
-    private TextView chronoTime;
-    private Button chronoGo, chronoStop;
-    private final android.os.Handler chronoH = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable chronoTick = new Runnable() {
-        @Override public void run() { chronoRefresh(); chronoH.postDelayed(this, 250); }
-    };
+    private Button chronoGo;
 
     private View chronoBar() {
         chronoBar = ui.hbox();
         chronoBar.setBackgroundColor(ui.surface2);
         chronoBar.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
-        chronoTime = ui.text("00:00", 34, ui.fg, true);
-        chronoTime.setOnClickListener(v -> { if (Chrono.running() && App.get().seqOn()) openSeq(); else chronoGoClicked(); });
-        chronoBar.addView(chronoTime, new LinearLayout.LayoutParams(0, -2, 1f));
-        chronoGo = ui.button("Lancer", "primary", v -> chronoGoClicked());
-        chronoStop = ui.button("Arrêter", "plain", v -> {
-            Chrono.stop();
-            App a = App.get();
-            a.seqSet(a.seqKey(), a.seqC(), a.seqD(), a.seqIdx(), false);
-            Notif.cancel(this);
-            chronoRefresh();
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.setMargins(ui.dp(8), 0, 0, 0);
-        chronoBar.addView(chronoGo, lp);
-        chronoBar.addView(chronoStop, lp);
+        chronoGo = ui.button("Séance guidée", "primary", v -> chronoGoClicked());
+        chronoBar.addView(chronoGo, new LinearLayout.LayoutParams(-1, -2));
         chronoRefresh();
         return chronoBar;
     }
@@ -133,14 +115,20 @@ public class MainActivity extends Activity implements Host {
         return a.seqIdx() >= Seq.steps(rules.prescription(Integer.parseInt(x[0]), x[2]), Double.NaN, rules.inc()).size();
     }
 
-    /** « Lancer » : démarre le chrono et le suivi en notification ; « Relancer » : repart de zéro sans valider de série. */
+    /** « Séance guidée » : démarre le suivi de la force du jour affiché (ou reprend celui en cours), puis ouvre l'écran de suivi. */
     private void chronoGoClicked() {
         String[] x = seqCtx();
         if (x == null || seqFinished(x)) return;
         App a = App.get();
-        int idx = a.seqKey().equals(x[3]) ? a.seqIdx() : 0;
-        a.seqSet(x[3], Integer.parseInt(x[0]), x[1], idx, true);
-        Chrono.restart(System.currentTimeMillis());
+        boolean same = a.seqOn() && a.seqKey().equals(x[3]);
+        if (!same) {
+            int idx = a.seqKey().equals(x[3]) ? a.seqIdx() : 0;
+            if (!a.seqKey().equals(x[3])) Chrono.stop();   // suivi d'un autre jour : son chrono ne sert plus
+            a.seqSet(x[3], Integer.parseInt(x[0]), x[1], idx, true);
+            // le cardio du début est chronométré ; une série à faire n'a pas de chrono
+            java.util.List<Seq.Step> st = Notif.steps(a);
+            if (idx < st.size() && st.get(idx).kind == Seq.CARDIO && !Chrono.running()) Chrono.restart(System.currentTimeMillis());
+        }
         Notif.post(this);
         chronoRefresh();
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -169,27 +157,16 @@ public class MainActivity extends Activity implements Host {
     }
 
     private void chronoRefresh() {
-        if (chronoTime == null) return;
+        if (chronoBar == null) return;
         String[] x = seqCtx();
-        boolean show = x != null && !seqFinished(x);
-        chronoBar.setVisibility(show ? View.VISIBLE : View.GONE);
-        if (!show) return;
-        App a = App.get();
-        boolean on = Chrono.running() && a.seqOn() && a.seqKey().equals(x[3]);
-        long el = on ? Chrono.elapsedS(System.currentTimeMillis()) : 0;
-        chronoTime.setText(Chrono.format(el));
-        int lv = on ? Chrono.level(el) : 0;
-        chronoTime.setTextColor(lv == 2 ? Chrono.COLOR_L2 : lv == 1 ? Chrono.COLOR_L1 : ui.fg);
-        chronoGo.setText(on ? "Relancer" : "Lancer");
-        chronoStop.setVisibility(on ? View.VISIBLE : View.GONE);
+        chronoBar.setVisibility(x != null && !seqFinished(x) ? View.VISIBLE : View.GONE);
     }
 
-    @Override protected void onPause() { super.onPause(); chronoH.removeCallbacks(chronoTick); App.onSeqChanged = null; }
+    @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; }
 
     @Override protected void onResume() {
         super.onResume();
         App.onSeqChanged = () -> { render(); chronoRefresh(); };
-        chronoH.post(chronoTick);
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
     }
