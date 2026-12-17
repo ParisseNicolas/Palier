@@ -111,9 +111,9 @@ final class ScreenSeance {
             ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
             App ap = App.get();
             boolean guidedOver = ap.seqKey().equals(Seq.key(date, lid)) && ap.seqIdx() >= Seq.steps(pr, Double.NaN, R.inc()).size();
-            if (!guidedOver) ui.add(p, ui.button("Séance guidée", "primary", v -> h.forceGuided()));
-            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "f"); else A.finishForce(c, d); warmOpen = false; h.changed(); h.render(); }));
-            ui.add(p, ui.button("Réinitialiser la séance de force", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)
+            if (!guidedOver) ui.add(p, ui.button("🚀 Go !", "primary", v -> h.forceGuided()));
+            ui.add(p, ui.button(done ? "↩ Rouvrir" : "🏁 Terminé !", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "f"); else A.finishForce(c, d); warmOpen = false; h.changed(); h.render(); }));
+            ui.add(p, ui.button("↺ Recommencer", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)
                 .setTitle("Réinitialiser la séance de force ?")
                 .setMessage("Les séries saisies et l'état « séance faite » de ce jour seront effacés, le chrono et la notification arrêtés, et le suivi repartira du début. Les notes sont conservées.")
                 .setPositiveButton("Réinitialiser", (dd, which) -> {
@@ -146,7 +146,7 @@ final class ScreenSeance {
                 ui.tile("FC max de référence", z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—", Rules.fcmaxLabel(z.fmax)),
                 ui.tile("FC de repos de référence", z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—", Rules.restLabel(z.frest))));
             ui.add(p, ui.muted("Ces valeurs sont mesurées, pas saisies."));
-            ui.add(p, ui.button("Séance guidée", "primary", v -> {
+            ui.add(p, ui.button("🚀 Go !", "primary", v -> {
                 if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
                 ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di));
             }));
@@ -155,7 +155,7 @@ final class ScreenSeance {
             ui.add(p, logTiles(ui, cl));
             ui.add(p, ui.field("Effort ressenti (1 à 10)", cl == null ? "" : Actions.show(cl.get("rpe")), null, true, false, v -> { A.setCardioLog(c, d, "rpe", v); h.changed(); return null; }));
             ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
-            ui.add(p, ui.button(done ? "Rouvrir la séance" : "Terminer la séance", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "c"); else A.finishCardio(c, d); h.changed(); h.render(); }));
+            ui.add(p, ui.button(done ? "↩ Rouvrir" : "🏁 Terminé !", done ? "plain" : "primary", v -> { if (done) A.toggleDone(c, d, "c"); else A.finishCardio(c, d); h.changed(); h.render(); }));
             root.addView(p);
         }
         return root;

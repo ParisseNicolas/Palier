@@ -159,3 +159,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Cause : le thème de l'application est clair, donc la barre d'état restait blanche avec des icônes blanches (illisibles) au-dessus de l'interface sombre. La barre d'état et la barre de navigation prennent maintenant la couleur de fond de l'application, avec des icônes claires en mode sombre et foncées en mode clair (tous les écrans).
 - Testé : compilation seulement, pas l'affichage.
 - « Rouvrir la séance » et « Réinitialiser la séance de force » ne sont pas fusionnés : le premier retire seulement le marquage « séance faite » (séries conservées), le second efface aussi les séries et arrête le suivi.
+
+## Version 1.4 : boutons courts
+- Boutons de la section Force et de la section Cardio : « 🚀 Go ! » (ancien « Séance guidée »), « 🏁 Terminé ! » (ancien « Terminer la séance »), « ↩ Rouvrir » (ancien « Rouvrir la séance »), « ↺ Recommencer » (ancien « Réinitialiser la séance de force »). La fenêtre de confirmation de « Recommencer » garde son texte complet.
+- Rectification : « Rouvrir » ne rend pas la séance modifiable (les champs le sont toujours). Il retire seulement le marquage « séance faite », qui alimente la coche du Plan, les décomptes du Suivi et les règles d'adaptation du programme.
+- Testé : compilation. Non testé : l'affichage des symboles sur téléphone (dépend de la police du système).
