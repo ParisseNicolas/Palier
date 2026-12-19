@@ -16,7 +16,7 @@ final class ScreenSeance {
     private static String warmKey = "";
     private static boolean warmOpen = false;
     /** Séances rouvertes par le bouton d'édition (date/mouvement pour la force, date pour le cardio) : la carte est alors en mode édition. Mémoire seulement. */
-    private static String editF = "", editC = "";
+    private static String editF = "", editC = "", askedF = "", askedC = "";
 
     /** Carte de séance : faite = champs verrouillés et bouton d'édition (bulle ronde) en haut à droite ; rouverte = carte teintée « mode édition ». */
     private static View card(Ui ui, LinearLayout p, boolean done, boolean editing, int soft, int accent, Runnable reopen) {
@@ -38,6 +38,20 @@ final class ScreenSeance {
             fl.addView(b, lp);
         }
         return fl;
+    }
+
+    /** Fenêtre posée à la fin d'une séance guidée : valider comme prévu, ou ouvrir en édition avec les valeurs prévues pré-remplies. */
+    private static void askValidate(Ui ui, String title, Runnable yes, Runnable no) {
+        if (!(ui.cx instanceof android.app.Activity) || ((android.app.Activity) ui.cx).isFinishing()) return;
+        try {
+            new android.app.AlertDialog.Builder(ui.cx)
+                .setTitle(title)
+                .setMessage("Valider la séance comme prévue ?")
+                .setCancelable(false)
+                .setPositiveButton("Oui, valider", (dd, w) -> yes.run())
+                .setNegativeButton("Non, modifier", (dd, w) -> no.run())
+                .show();
+        } catch (RuntimeException e) { /* écran non disponible : la question sera reposée au prochain affichage */ }
     }
 
     /** Séance faite : les champs de saisie ne sont plus modifiables. */
@@ -102,52 +116,80 @@ final class ScreenSeance {
             root.addView(p);
         }
 
-        /* Force */
+        /* Force : trois états. À faire (choix guidé ou manuel), Fait (bilan), Modifier (champs et suppression de série). */
         if (lid != null) {
             String nm = "";
             for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
             Map<String, Object> lg = R.getLog(c, d, "f");
             final boolean done = lg != null && Rules.truthy(lg.get("done"));
-            final boolean editing = !done && (date + "/" + lid).equals(editF);
+            final String fkey = date + "/" + lid;
+            final boolean editing = !done && fkey.equals(editF);
             LinearLayout p = ui.panel("Force · " + nm, done ? "Séance faite" : editing ? "Mode édition" : null);
             List<Rules.PSet> pr = R.prescription(c, lid);
-            /* Échauffement en tête de la section : replié au début de chaque séance (jour différent), état gardé en mémoire seulement */
-            final String wkey = date + "/" + lid;
-            if (!wkey.equals(warmKey)) { warmKey = wkey; warmOpen = false; }
-            final double tm = R.tmOf(lid);
-            LinearLayout wh = ui.hbox();
-            wh.addView(ui.text((warmOpen ? "▾ " : "▸ ") + "Échauffement", 16, ui.fg, true), new LinearLayout.LayoutParams(0, -2, 1f));
-            wh.setPadding(0, ui.dp(8), 0, ui.dp(8));
-            wh.setOnClickListener(v -> { warmOpen = !warmOpen; h.render(); });
-            ui.add(p, wh);
-            if (warmOpen) {
-                if (Double.isNaN(tm)) ui.add(p, ui.muted("Max non renseigné : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
-                else ui.info(p, "TM = " + R.liftLabel(lid, tm) + " (max × coefficient TM des réglages).");
-                ui.add(p, ui.p(Warmup.CARDIO_MIN + " min de cardio (chrono, sans mesure de FC)"));
-                for (Warmup.Set ws : Warmup.sets(tm, R.inc()))
-                    ui.add(p, ui.p(ws.reps + " × " + ws.pct + " % TM" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
-            }
-            for (int i = 0; i < pr.size(); i++) {
-                final int si = i;
-                Rules.PSet x = pr.get(i);
-                Object sv = lg == null ? null : Rules.at(lg.get("sets"), i);
-                boolean last = i == pr.size() - 1;
-                String what = "Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
-                    + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg)) + (last ? " (maximum de reps)" : "");
-                ui.add(p, ui.bold(what));
-                ui.add(p, ui.row(
-                    ui.field("Reps faites", Actions.show(Rules.get(sv, "reps")), Rules.fmt(x.reps), true, false, v -> { A.setForceSet(c, d, si, "reps", v); h.changed(); return null; }),
-                    ui.field("Charge (kg)", Actions.show(Rules.get(sv, "kg")), Double.isNaN(x.kg) ? "kg" : Rules.fmt(x.kg), true, false, v -> { A.setForceSet(c, d, si, "kg", v); h.changed(); return null; })));
-            }
-            ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
             App ap = App.get();
-            boolean guidedOver = ap.seqKey().equals(Seq.key(date, lid)) && ap.seqIdx() >= Seq.steps(pr, Double.NaN, R.inc()).size();
-            if (!guidedOver && !done) ui.add(p, ui.button("🚀 Go !", "primary", v -> h.forceGuided()));
-            if (!done) ui.add(p, ui.button("🏁 Terminé !", "primary", v -> { A.finishForce(c, d); editF = ""; warmOpen = false; h.changed(); h.render(); }));
-            ui.add(p, ui.button("↺ Recommencer", "danger", v -> new android.app.AlertDialog.Builder(ui.cx)
-                .setTitle("Réinitialiser la séance de force ?")
-                .setMessage("Les séries saisies et l'état « séance faite » de ce jour seront effacés, le chrono et la notification arrêtés, et le suivi repartira du début. Les notes sont conservées.")
-                .setPositiveButton("Réinitialiser", (dd, which) -> {
+            final double tm = R.tmOf(lid);
+            boolean seqHere = ap.seqKey().equals(Seq.key(date, lid));
+            boolean guidedOver = seqHere && ap.seqIdx() >= Seq.steps(pr, Double.NaN, R.inc()).size();
+            if (done) {
+                for (int i = 0; i < pr.size(); i++) {
+                    Object sv = lg == null ? null : Rules.at(lg.get("sets"), i);
+                    String t;
+                    if (Rules.isDel(sv)) t = "supprimée";
+                    else {
+                        String reps = Actions.show(Rules.get(sv, "reps")), kg = Actions.show(Rules.get(sv, "kg"));
+                        t = (reps.isEmpty() ? "—" : reps) + " reps" + (kg.isEmpty() ? "" : " à " + kg + " kg");
+                    }
+                    ui.add(p, ui.p("Série " + (i + 1) + " : " + t));
+                }
+                if (lg != null && lg.get("note") != null && !String.valueOf(lg.get("note")).isEmpty()) ui.add(p, ui.muted(String.valueOf(lg.get("note"))));
+            } else if (editing) {
+                for (int i = 0; i < pr.size(); i++) {
+                    final int si = i;
+                    Rules.PSet x = pr.get(i);
+                    Object sv = lg == null ? null : Rules.at(lg.get("sets"), i);
+                    boolean last = i == pr.size() - 1;
+                    String what = "Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
+                        + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg));
+                    LinearLayout head = ui.hbox();
+                    TextView tt = ui.bold(Rules.isDel(sv) ? "Série " + (i + 1) + " supprimée" : what);
+                    tt.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                    head.addView(tt);
+                    if (Rules.isDel(sv)) head.addView(ui.button("↺", "small", v -> { A.restoreForceSet(c, d, si); h.changed(); h.render(); }));
+                    else head.addView(ui.button("✕", "small", v -> { A.deleteForceSet(c, d, si); h.changed(); h.render(); }));
+                    ui.add(p, head);
+                    if (!Rules.isDel(sv)) ui.add(p, ui.row(
+                        ui.field("Reps faites", Actions.show(Rules.get(sv, "reps")), Rules.fmt(x.reps), true, false, v -> { A.setForceSet(c, d, si, "reps", v); h.changed(); return null; }),
+                        ui.field("Charge (kg)", Actions.show(Rules.get(sv, "kg")), Double.isNaN(x.kg) ? "kg" : Rules.fmt(x.kg), true, false, v -> { A.setForceSet(c, d, si, "kg", v); h.changed(); return null; })));
+                }
+                ui.info(p, "✕ supprime une série : elle compte comme non faite dans l'écart de reps de l'alerte de surcharge. Les champs vides prennent la valeur prévue à la validation.");
+                ui.add(p, ui.field("Notes", lg == null || lg.get("note") == null ? "" : String.valueOf(lg.get("note")), null, false, true, v -> { A.setForceNote(c, d, v); h.changed(); return null; }));
+                ui.add(p, ui.button("✔ Valider", "primary", v -> { A.finishForce(c, d); editF = ""; warmOpen = false; h.changed(); h.render(); }));
+            } else {
+                /* À faire */
+                if (!fkey.equals(warmKey)) { warmKey = fkey; warmOpen = false; }
+                LinearLayout wh = ui.hbox();
+                wh.addView(ui.text((warmOpen ? "▾ " : "▸ ") + "Échauffement", 16, ui.fg, true), new LinearLayout.LayoutParams(0, -2, 1f));
+                wh.setPadding(0, ui.dp(8), 0, ui.dp(8));
+                wh.setOnClickListener(v -> { warmOpen = !warmOpen; h.render(); });
+                ui.add(p, wh);
+                if (warmOpen) {
+                    if (Double.isNaN(tm)) ui.add(p, ui.muted("Max non renseigné : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
+                    else ui.info(p, "TM = " + R.liftLabel(lid, tm) + " (max × coefficient TM des réglages).");
+                    ui.add(p, ui.p(Warmup.CARDIO_MIN + " min de cardio (chrono, sans mesure de FC)"));
+                    for (Warmup.Set ws : Warmup.sets(tm, R.inc()))
+                        ui.add(p, ui.p(ws.reps + " × " + ws.pct + " % TM" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
+                }
+                for (int i = 0; i < pr.size(); i++) {
+                    Rules.PSet x = pr.get(i);
+                    boolean last = i == pr.size() - 1;
+                    ui.add(p, ui.p("Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
+                        + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg))));
+                }
+                boolean progress = seqHere && ap.seqOn() && !guidedOver;
+                ui.add(p, ui.row(
+                    ui.button(progress ? "🚀 Reprendre" : "🚀 Guidé", "primary", v -> h.forceGuided()),
+                    ui.button("✍ Manuel", "plain", v -> { editF = fkey; h.render(); })));
+                if (progress || guidedOver) ui.add(p, ui.armed("↺ Recommencer", "Confirmer : effacer les séries et le suivi", "danger", () -> {
                     A.resetForce(c, d);
                     App app = App.get();
                     if (app.seqKey().equals(Seq.key(date, lid))) {
@@ -155,40 +197,59 @@ final class ScreenSeance {
                         app.seqSet(app.seqKey(), c, d, 0, false);
                         Notif.cancel(ui.cx);
                     }
+                    askedF = "";
                     warmOpen = false;
                     h.changed(); h.render();
-                })
-                .setNegativeButton("Annuler", null).show()));
-            final String fkey = date + "/" + lid;
+                }));
+                if (guidedOver && !fkey.equals(askedF)) {
+                    askedF = fkey;
+                    askValidate(ui, "Séance de force guidée terminée", () -> { A.finishForce(c, d); h.changed(); h.render(); },
+                        () -> { A.prefillForce(c, d); editF = fkey; h.changed(); h.render(); });
+                }
+            }
             root.addView(card(ui, p, done, editing, ui.forceSoft, ui.force, () -> { A.toggleDone(c, d, "f"); editF = fkey; h.changed(); h.render(); }));
         }
 
-        /* Cardio */
+        /* Cardio : mêmes trois états */
         if (!"rien".equals(cp.type) && cp.min > 0) {
             Map<String, Object> cl = R.getLog(c, d, "c");
             final boolean done = cl != null && Rules.truthy(cl.get("done"));
             String asOf = date.compareTo(R.today()) < 0 ? date : R.today();
             final boolean editing = !done && date.equals(editC);
             LinearLayout p = ui.panel("Cardio · " + ScreenPlan.ctype(cp.type) + " · " + Rules.fmt(cp.min) + " min", done ? "Séance faite" : editing ? "Mode édition" : null);
-            ui.add(p, ui.p(R.cardioText(cp.type, asOf)));
             Rules.Zones z = R.zones(asOf);
             int[] rg = "frac".equals(cp.type) ? z.hard : z.easy;
-            if (rg == null) ui.add(p, ui.banner("info", "Aucune FC max enregistrée : renseigne-la dans le Profil pour obtenir ta zone cible en bpm."));
-            else ui.add(p, ui.tile("Zone cible", rg[0] + " à " + rg[1] + " bpm", "Estimation : " + ("frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"))));
-            ui.add(p, ui.row(
-                ui.tile("FC max de référence", z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—", Rules.fcmaxLabel(z.fmax)),
-                ui.tile("FC de repos de référence", z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—", Rules.restLabel(z.frest))));
-            ui.info(p, "Ces valeurs sont mesurées, pas saisies.");
-            ui.add(p, ui.button("🚀 Go !", "primary", v -> {
-                if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
-                ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di));
-            }));
-            ui.add(p, ui.muted((lid != null ? "À faire après la séance de force. " : "") + (cp.adj ? "Fractionné remplacé par du cardio facile après l'interruption." : "")));
-            ui.add(p, ui.field("Minutes faites", cl == null ? "" : Actions.show(cl.get("minutes")), Rules.fmt(cp.min), true, false, v -> { A.setCardioLog(c, d, "minutes", v); h.changed(); return null; }));
-            ui.add(p, logTiles(ui, cl));
-            ui.add(p, ui.field("Effort ressenti (1 à 10)", cl == null ? "" : Actions.show(cl.get("rpe")), null, true, false, v -> { A.setCardioLog(c, d, "rpe", v); h.changed(); return null; }));
-            ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
-            if (!done) ui.add(p, ui.button("🏁 Terminé !", "primary", v -> { A.finishCardio(c, d); editC = ""; h.changed(); h.render(); }));
+            if (done) {
+                String mn = cl == null ? "" : Actions.show(cl.get("minutes")), rpe = cl == null ? "" : Actions.show(cl.get("rpe"));
+                ui.add(p, ui.p((mn.isEmpty() ? "—" : mn) + " min" + (rpe.isEmpty() ? "" : " · effort " + rpe + "/10")));
+                if (cl != null && Rules.truthy(cl.get("hrFromBelt"))) ui.add(p, logTiles(ui, cl));
+                if (cl != null && cl.get("note") != null && !String.valueOf(cl.get("note")).isEmpty()) ui.add(p, ui.muted(String.valueOf(cl.get("note"))));
+            } else if (editing) {
+                ui.add(p, ui.field("Minutes faites", cl == null ? "" : Actions.show(cl.get("minutes")), Rules.fmt(cp.min), true, false, v -> { A.setCardioLog(c, d, "minutes", v); h.changed(); return null; }));
+                if (cl != null && Rules.truthy(cl.get("hrFromBelt"))) ui.add(p, logTiles(ui, cl));
+                ui.add(p, ui.field("Effort ressenti (1 à 10)", cl == null ? "" : Actions.show(cl.get("rpe")), null, true, false, v -> { A.setCardioLog(c, d, "rpe", v); h.changed(); return null; }));
+                ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
+                ui.add(p, ui.button("✔ Valider", "primary", v -> { A.finishCardio(c, d); editC = ""; h.changed(); h.render(); }));
+            } else {
+                ui.add(p, ui.p(R.cardioText(cp.type, asOf)));
+                if (rg == null) ui.add(p, ui.banner("info", "Aucune FC max enregistrée : renseigne-la dans le Profil pour obtenir ta zone cible en bpm."));
+                else ui.add(p, ui.tile("Zone cible", rg[0] + " à " + rg[1] + " bpm", "Estimation : " + ("frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"))));
+                ui.info(p, "FC max de référence : " + (z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—") + ". FC de repos de référence : " + (z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—") + ". Ces valeurs sont mesurées, pas saisies.");
+                ui.info(p, (lid != null ? "À faire après la séance de force. " : "") + (cp.adj ? "Fractionné remplacé par du cardio facile après l'interruption." : ""));
+                ui.add(p, ui.row(
+                    ui.button("🚀 Guidé", "primary", v -> {
+                        if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
+                        ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di));
+                    }),
+                    ui.button("✍ Manuel", "plain", v -> { editC = date; h.render(); })));
+                /* Séance guidée terminée et enregistrée, pas encore validée */
+                Object mnLog = cl == null ? null : cl.get("minutes");
+                if (mnLog != null && !"".equals(mnLog) && !date.equals(askedC) && !SessionService.S.prepared && !SessionService.S.over) {
+                    askedC = date;
+                    askValidate(ui, "Séance de cardio guidée terminée", () -> { A.finishCardio(c, d); h.changed(); h.render(); },
+                        () -> { editC = date; h.render(); });
+                }
+            }
             root.addView(card(ui, p, done, editing, ui.cardioSoft, ui.cardio, () -> { A.toggleDone(c, d, "c"); editC = date; h.changed(); h.render(); }));
         }
         return root;

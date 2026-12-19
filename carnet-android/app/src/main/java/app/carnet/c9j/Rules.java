@@ -378,6 +378,21 @@ final class Rules {
     static final class Stats { int c; String start, end; int fDone, fPlanned; Double delta; double cPlanned, cDone; Double rhr, ln7; }
     static final class Base { double v; String pos; int n; String kind; }
 
+    /** Série supprimée dans le carnet (état « Modifier » de la séance de force). */
+    static boolean isDel(Object set) { return set instanceof Map && Boolean.TRUE.equals(((Map<?, ?>) set).get("del")); }
+
+    /** Écart de reps d'une séance de force faite : reps faites moins reps prévues sur la dernière série ; une série supprimée compte pour 0 rep faite,
+     *  et chaque autre série supprimée retire en plus ses reps prévues (Programme_9_jours.md, section 5). */
+    double sessionGap(int c, Map<String, Object> lg) {
+        Object plan = get(get(st.get("cycles"), cid(c)), "sets");
+        double top = num(at(at(plan, 2), 0));
+        Object set2 = at(lg.get("sets"), 2);
+        double r = isDel(set2) ? 0 : truthy(set2) ? num(get(set2, "reps")) : Double.NaN;
+        double gap = (fin(r) ? r : top) - top;
+        for (int i = 0; i < 2; i++) if (isDel(at(lg.get("sets"), i))) { double pr = num(at(at(plan, i), 0)); if (fin(pr)) gap -= pr; }
+        return gap;
+    }
+
     Stats cycleStats(int c) {
         String s = dayDate(c, "J1"), e = addDays(s, 8);
         int fDone = 0, fPlanned = 0, deltaN = 0;
@@ -389,10 +404,7 @@ final class Rules {
                 Map<String, Object> lg = getLog(c, d, "f");
                 if (lg != null && truthy(lg.get("done"))) {
                     fDone++;
-                    double top = num(at(at(get(get(st.get("cycles"), cid(c)), "sets"), 2), 0));
-                    Object set2 = at(lg.get("sets"), 2);
-                    double r = truthy(set2) ? num(get(set2, "reps")) : Double.NaN;
-                    delta += (fin(r) ? r : top) - top;
+                    delta += sessionGap(c, lg);
                     deltaN++;
                 }
             }

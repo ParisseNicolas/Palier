@@ -125,6 +125,41 @@ final class Actions {
         Rules.m(Rules.at(lg.get("sets"), i)).put(k, numOrEmpty(v));
     }
 
+    /** Supprime une série (elle compte comme non faite dans l'écart de l'alerte). */
+    void deleteForceSet(int c, String d, int i) {
+        Map<String, Object> lg = ensureLog(c, d, "f");
+        if (!Rules.truthy(lg.get("sets"))) {
+            List<Object> s = new ArrayList<>();
+            for (int j = 0; j < 3; j++) s.add(new LinkedHashMap<String, Object>());
+            lg.put("sets", s);
+        }
+        Map<String, Object> m = Rules.m(Rules.at(lg.get("sets"), i));
+        m.clear();
+        m.put("del", true);
+    }
+
+    void restoreForceSet(int c, String d, int i) {
+        Map<String, Object> lg = R.getLog(c, d, "f");
+        if (lg != null) Rules.m(Rules.at(lg.get("sets"), i)).remove("del");
+    }
+
+    /** Ouvre la séance en édition avec les valeurs prévues pré-remplies (sans la marquer faite). */
+    void prefillForce(int c, String d) {
+        Map<String, Object> lg = ensureLog(c, d, "f");
+        List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
+        List<Object> sets = new ArrayList<>();
+        Object old = lg.get("sets");
+        for (int i = 0; i < pr.size(); i++) {
+            Rules.PSet x = pr.get(i);
+            Map<String, Object> oo = Rules.truthy(Rules.at(old, i)) ? Rules.m(Rules.at(old, i)) : new LinkedHashMap<String, Object>();
+            if (Rules.isDel(oo)) { sets.add(oo); continue; }
+            Object reps = filled(oo.get("reps")) ? oo.get("reps") : (Object) x.reps;
+            Object kg = filled(oo.get("kg")) ? oo.get("kg") : !Double.isNaN(x.kg) ? (Object) x.kg : "";
+            sets.add(o("reps", reps, "kg", kg));
+        }
+        lg.put("sets", sets);
+    }
+
     /** Efface les séries de travail d'indice i >= from (retour à une étape précédente du suivi). Renvoie le nombre de séries qui contenaient des valeurs. */
     int clearForceSetsFrom(int c, String d, int from) {
         Map<String, Object> lg = R.getLog(c, d, "f");
@@ -195,6 +230,7 @@ final class Actions {
         for (int i = 0; i < pr.size(); i++) {
             Rules.PSet x = pr.get(i);
             Map<String, Object> oo = Rules.truthy(Rules.at(old, i)) ? Rules.m(Rules.at(old, i)) : new LinkedHashMap<String, Object>();
+            if (Rules.isDel(oo)) { sets.add(oo); continue; }
             Object reps = filled(oo.get("reps")) ? oo.get("reps") : (Object) x.reps;
             Object kg = filled(oo.get("kg")) ? oo.get("kg") : !Double.isNaN(x.kg) ? (Object) x.kg : "";
             sets.add(o("reps", reps, "kg", kg));
