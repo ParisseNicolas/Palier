@@ -26,4 +26,6 @@ interface Host {
     void mesSel(String id);
     /** Démarre ou reprend le suivi guidé de la force du jour affiché et ouvre son écran. */
     void forceGuided();
+    /** Demande l'autorisation « Activité physique » pour compter les pas. */
+    void stepsPermission();
 }

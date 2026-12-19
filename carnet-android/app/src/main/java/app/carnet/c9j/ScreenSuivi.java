@@ -35,6 +35,7 @@ final class ScreenSuivi {
         LinearLayout pm = ui.panel("Séances mesurées", null);
         ui.add(pm, ui.button((nm == 0 ? "Aucune séance" : nm + (nm > 1 ? " séances" : " séance")) + " ›", "plain", v -> h.go("mesures")));
 
+        root.addView(stepsPanel(h));
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Suivi", null);
             ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
@@ -156,6 +157,29 @@ final class ScreenSuivi {
             t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";
         }
         return day + " · " + t + " · " + (done ? "fait" : "non terminé");
+    }
+
+    /** Pas du jour : cercle de progression vers l'objectif, nombre de pas au centre. */
+    private static View stepsPanel(Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        LinearLayout p = ui.panel("Pas du jour", "Objectif " + Steps.fmt(Steps.GOAL) + " pas");
+        if (!Steps.supported(ui.cx)) { ui.add(p, ui.muted("Ce téléphone n'a pas de compteur de pas.")); return p; }
+        if (!Steps.granted(ui.cx)) {
+            ui.add(p, ui.p("Le comptage utilise le capteur de pas du téléphone et l'autorisation « Activité physique ». Les pas restent sur ton téléphone."));
+            ui.add(p, ui.button("Autoriser le comptage des pas", "primary", v -> h.stepsPermission()));
+            return p;
+        }
+        long n = Steps.of(h.state(), R.today());
+        boolean reached = n >= Steps.GOAL;
+        Ring ring = new Ring(ui.cx, ui);
+        ring.set(Steps.fraction(n), Steps.fmt(n), reached ? "objectif atteint ✓" : Math.round(100 * Steps.fraction(n)) + " %", reached ? ui.ok : ui.cardio);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(200));
+        lp.setMargins(0, ui.dp(8), 0, ui.dp(8));
+        p.addView(ring, lp);
+        long y = Steps.of(h.state(), Rules.addDays(R.today(), -1));
+        ui.add(p, ui.muted("Hier : " + Steps.fmt(y) + " pas. Compteur du téléphone : seuls comptent les pas faits avec le téléphone sur toi, relevés à chaque ouverture et à minuit. Un redémarrage du téléphone ou une alarme retardée peut déplacer quelques pas d'un jour à l'autre."));
+        return p;
     }
 
     /** Tendance de la HRV du matin : points (ln RMSSD), moyenne glissante sur 7 jours, plage de normalité (base ± 0,5 écart-type). */

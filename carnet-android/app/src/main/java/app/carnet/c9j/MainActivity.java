@@ -125,6 +125,7 @@ public class MainActivity extends Activity implements Host {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 78) { stepsRefresh(); render(); return; }
         if (code == 77) { Notif.post(this); if (!askExactAlarm()) openSeq(); }
     }
 
@@ -142,12 +143,24 @@ public class MainActivity extends Activity implements Host {
 
     @Override public void forceGuided() { chronoGoClicked(); }
 
+    @Override public void stepsPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 29) requestPermissions(new String[]{android.Manifest.permission.ACTIVITY_RECOGNITION}, 78);
+    }
+
+    /** Relevé des pas à l'ouverture, alarme de minuit reprogrammée ; l'écran est redessiné si le total a changé. */
+    private void stepsRefresh() {
+        if (!Steps.supported(this) || !Steps.granted(this)) return;
+        Steps.scheduleMidnight(this);
+        Steps.snapshot(this, false, changed -> { if (changed && rules != null && content != null && content.getChildCount() > 0) render(); });
+    }
+
     @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; }
 
     @Override protected void onResume() {
         super.onResume();
         App.onSeqChanged = () -> render();
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
+        stepsRefresh();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
     }
 
