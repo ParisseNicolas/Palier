@@ -228,3 +228,8 @@ Ensuite, les mises à jour se font par le bouton.
 - **Fin d'une séance guidée** (force ou cardio) : fenêtre « Valider la séance comme prévue ? ». Oui : séance faite. Non : ouverture en mode Modifier avec les valeurs prévues pré-remplies. La fenêtre s'affiche une fois par séance à l'affichage de l'onglet Séance (aussi quand la dernière série a été validée depuis la notification).
 - **Règle de l'alerte** (Programme_9_jours.md mis à jour) : une série supprimée compte 0 rep faite. Écart de la séance = reps faites moins prévues sur la dernière série (dernière série supprimée : moins les reps prévues), moins les reps prévues de chaque autre série supprimée. Une séance non faite reste ignorée. Lecture de la phrase de l'utilisateur à confirmer.
 - Testé (tests/SeriesSupprimeeCheck.java, 11 vérifications) : écart avec 0, 1, 2, 3 séries supprimées, rétablissement, conservation de la suppression à la validation, pré-remplissage sans valider, séance non faite ignorée. Compilation OK. NON testé sur téléphone : les trois états, la fenêtre, le bouton ✕, la bulle ✎, le cas de la dernière série validée depuis la notification.
+
+## Version 2.5 : icône ✕ pour supprimer, Maxes de force allégés
+- Tous les boutons « Supprimer » (séance mesurée, plan, charges ajoutées, FC max, séance guidée interrompue, entrées du Suivi) deviennent l'icône ✕. Les boutons à double appui gardent leur confirmation (le libellé change au premier appui).
+- Profil, Maxes de force : les repères J1, J2… et la ligne « Référence de calcul » sous chaque mouvement sont supprimés.
+- Compilation OK. NON testé sur téléphone.

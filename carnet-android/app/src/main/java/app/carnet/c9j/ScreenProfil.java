@@ -57,9 +57,7 @@ final class ScreenProfil {
             LinearLayout line = ui.hbox();
             LinearLayout name = ui.vbox();
             name.addView(ui.bold(l[1]));
-            name.addView(ui.muted(l[3]));
             refs[i] = ui.muted("");
-            name.addView(refs[i]);
             LinearLayout.LayoutParams a = new LinearLayout.LayoutParams(0, -2, 1f);
             name.setLayoutParams(a);
             line.addView(name);
@@ -99,7 +97,7 @@ final class ScreenProfil {
                 TextView t = ui.p(Rules.dnum((String) Rules.get(e, "date")) + " · VO2max " + Rules.fmt(Rules.num(Rules.get(e, "vo2max"))));
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
-                line.addView(ui.button("Supprimer", "small", v -> { A.delCardio(ix); h.changed(); h.render(); }));
+                line.addView(ui.button("✕", "small", v -> { A.delCardio(ix); h.changed(); h.render(); }));
                 ui.add(pc, line);
             }
         }
@@ -163,7 +161,7 @@ final class ScreenProfil {
                 TextView t = ui.p(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
-                line.addView(ui.armed("Supprimer", "Confirmer", "small", () -> { A.delFcmax(ix); h.changed(); h.render(); }));
+                line.addView(ui.armed("✕", "Confirmer", "small", () -> { A.delFcmax(ix); h.changed(); h.render(); }));
                 ui.add(pf, line);
             }
         }

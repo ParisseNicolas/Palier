@@ -299,7 +299,7 @@ final class ScreenSeance {
                 }
                 f.delete(); h.render();
             }),
-            ui.button("Supprimer", "plain", v -> { f.delete(); h.render(); })));
+            ui.button("✕", "plain", v -> { f.delete(); h.render(); })));
         return p;
     }
 }

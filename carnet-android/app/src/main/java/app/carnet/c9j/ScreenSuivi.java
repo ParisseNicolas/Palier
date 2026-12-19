@@ -103,7 +103,7 @@ final class ScreenSuivi {
                 TextView t = ui.p(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + nmL + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " kg");
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
-                line.addView(ui.button("Supprimer", "small", v -> { A.delMax(ix); h.changed(); h.render(); }));
+                line.addView(ui.button("✕", "small", v -> { A.delMax(ix); h.changed(); h.render(); }));
                 ui.add(p, line);
             }
             root.addView(p);
