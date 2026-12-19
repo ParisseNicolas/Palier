@@ -106,7 +106,7 @@ final class Rules {
 
     /* ---------- FC mesurées ---------- */
     static final class Dv { Object v; String date; }
-    static final class Meas { String date; double hr; String pos; }
+    static final class Meas { String date; double hr; String pos; Double ln; }
     static final class Mean { double v; int n; }
     static final class Rest { double v; String src; int n; }
     static final class Fm { double v; String date; String src; }
@@ -137,6 +137,8 @@ final class Rules {
             if (truthy(h) && fin(num(get(h, "hr")))) {
                 Meas x = new Meas();
                 x.date = k; x.hr = num(get(h, "hr")); x.pos = "assis".equals(get(h, "pos")) ? "assis" : "allonge";
+                double lnv = num(get(h, "ln"));
+                x.ln = fin(lnv) && lnv != 0 ? Double.valueOf(lnv) : null;
                 out.add(x);
             }
         }
@@ -373,7 +375,7 @@ final class Rules {
     }
 
     /* ---------- statistiques de cycle ---------- */
-    static final class Stats { int c; String start, end; int fDone, fPlanned; Double delta; double cPlanned, cDone; Double rhr; }
+    static final class Stats { int c; String start, end; int fDone, fPlanned; Double delta; double cPlanned, cDone; Double rhr, ln7; }
     static final class Base { double v; String pos; int n; String kind; }
 
     Stats cycleStats(int c) {
@@ -411,6 +413,8 @@ final class Rules {
         o.c = c; o.start = s; o.end = e; o.fDone = fDone; o.fPlanned = fPlanned;
         o.delta = deltaN > 0 ? Double.valueOf(delta) : null;
         o.cPlanned = cPlanned; o.cDone = cDone; o.rhr = mean(rh);
+        HBase hb = hrvBaseInfo();
+        if (hb != null) o.ln7 = ln7(e.compareTo(today()) < 0 ? e : today(), hb.pos);
         return o;
     }
 
@@ -466,18 +470,96 @@ final class Rules {
         return b;
     }
 
+    /* ---------- HRV (ln RMSSD) : base, moyenne 7 jours, limite basse ---------- */
+    /** Largeur de la plage de normalité : base moins ou plus HRV_K écart-type (seuil de changement significatif, décision du 19 décembre 2026). */
+    static final double HRV_K = 0.5;
+    static final class HBase { double m, sd; String pos; int n; String kind; }
+
+    private static double sd(List<Double> a) {
+        double m = mean(a), s = 0;
+        for (double v : a) s += (v - m) * (v - m);
+        return Math.sqrt(s / (a.size() - 1));
+    }
+
+    private static HBase hbase(List<Double> l, String pos, String kind) {
+        HBase b = new HBase(); b.m = mean(l); b.sd = sd(l); b.pos = pos; b.n = l.size(); b.kind = kind;
+        return b;
+    }
+
+    /** Base HRV : mêmes règles que la base de FC de repos (30 jours avant le macro-cycle, 7 mesures minimum, même position), sur ln RMSSD. */
+    HBase computeHrvBase(String start) {
+        List<Meas> pre = new ArrayList<>(), cyc = new ArrayList<>();
+        String from = addDays(start, -30);
+        for (Meas x : measures()) {
+            if (x.ln == null) continue;
+            if (x.date.compareTo(from) >= 0 && x.date.compareTo(start) < 0) pre.add(x);
+            if (x.date.compareTo(start) >= 0) cyc.add(x);
+        }
+        int na = 0;
+        for (Meas x : pre) if (x.pos.equals("allonge")) na++;
+        String pos = na >= pre.size() - na ? "allonge" : "assis";
+        List<Double> l1 = new ArrayList<>();
+        for (Meas x : pre) if (x.pos.equals(pos)) l1.add(x.ln);
+        if (l1.size() >= 7) return hbase(l1, pos, "avant");
+        if (!cyc.isEmpty()) {
+            pos = cyc.get(0).pos;
+            List<Double> l2 = new ArrayList<>();
+            for (Meas x : cyc) if (x.pos.equals(pos) && l2.size() < 7) l2.add(x.ln);
+            if (l2.size() >= 7) return hbase(l2, pos, "debut");
+        }
+        return null;
+    }
+
+    /** Base HRV figée par macro-cycle, comme la base de FC de repos. */
+    HBase hrvBaseInfo() {
+        Map<String, Object> p = plan();
+        if (p == null) return null;
+        Object pb = p.get("hrvBase");
+        if (truthy(pb) && fin(num(get(pb, "m"))) && fin(num(get(pb, "sd")))) {
+            HBase b = new HBase();
+            b.m = num(get(pb, "m")); b.sd = num(get(pb, "sd")); b.pos = get(pb, "pos") instanceof String ? (String) get(pb, "pos") : null;
+            double n = num(get(pb, "n")); b.n = fin(n) ? (int) n : 0;
+            b.kind = get(pb, "kind") instanceof String ? (String) get(pb, "kind") : null;
+            return b;
+        }
+        HBase b = computeHrvBase((String) p.get("start"));
+        if (b != null) {
+            Map<String, Object> o = new LinkedHashMap<>();
+            o.put("m", b.m); o.put("sd", b.sd); o.put("pos", b.pos); o.put("n", (double) b.n); o.put("kind", b.kind);
+            p.put("hrvBase", o);
+            dirty = true;
+        }
+        return b;
+    }
+
+    /** Moyenne de ln RMSSD sur les 7 jours finissant à end (même position), au moins 3 mesures ; sinon null. */
+    Double ln7(String end, String pos) {
+        List<Double> v = new ArrayList<>();
+        String from = addDays(end, -6);
+        for (Meas x : measures()) if (x.ln != null && x.date.compareTo(from) >= 0 && x.date.compareTo(end) <= 0 && (pos == null || x.pos.equals(pos))) v.add(x.ln);
+        return v.size() >= 3 ? mean(v) : null;
+    }
+
+    /** Limite basse de la plage de normalité (base moins HRV_K écart-type), ou null sans base HRV. */
+    Double hrvLimit() { HBase b = hrvBaseInfo(); return b == null ? null : Double.valueOf(b.m - HRV_K * b.sd); }
+
     Double baseRHR() { Base b = baseInfo(); return b == null ? null : Double.valueOf(b.v); }
 
     /** '' (pas assez de données), 'ok' ou 'bad' pour chaque cycle. */
     List<String> alerts(List<Stats> stats) {
         Double base = baseRHR();
         double thr = num(get(st.get("settings"), "rhrThreshold"));
+        Double hlim = hrvLimit();
         List<String> out = new ArrayList<>();
         for (int i = 0; i < stats.size(); i++) {
             Stats a = stats.get(i), p = i > 0 ? stats.get(i - 1) : null;
             String res = "";
             if (p != null && a.delta != null && p.delta != null && a.rhr != null && p.rhr != null && base != null) {
-                res = (a.delta < 0 && p.delta < 0 && a.rhr - base > thr && p.rhr - base > thr) ? "bad" : "ok";
+                boolean core = a.delta < 0 && p.delta < 0 && a.rhr - base > thr && p.rhr - base > thr;
+                // HRV : condition supplémentaire (ET) quand la base et la moyenne 7 jours des deux cycles existent ; sinon la règle d'origine s'applique seule
+                boolean hrvKnown = hlim != null && a.ln7 != null && p.ln7 != null;
+                boolean hrvLow = hrvKnown && a.ln7 < hlim && p.ln7 < hlim;
+                res = (core && (!hrvKnown || hrvLow)) ? "bad" : "ok";
             }
             out.add(res);
         }

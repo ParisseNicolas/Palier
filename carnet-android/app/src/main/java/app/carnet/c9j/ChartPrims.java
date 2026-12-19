@@ -155,6 +155,39 @@ final class ChartPrims {
         return c;
     }
 
+    /* ---------- HRV du matin : points, moyenne 7 jours, plage de normalité ---------- */
+    static Chart hrv(List<Rules.Meas> pts, List<double[]> avg, String from, String to, Double bandLo, Double bandHi) {
+        final double W = 560, H = 190, L = 40, B = 28, T = 12, R = 12, ih = H - T - B, iw = W - L - R;
+        final int span = Math.max(1, Rules.diffDays(from, to));
+        double mn = Double.POSITIVE_INFINITY, mx = Double.NEGATIVE_INFINITY;
+        for (Rules.Meas p : pts) { mn = Math.min(mn, p.ln); mx = Math.max(mx, p.ln); }
+        if (bandLo != null) { mn = Math.min(mn, bandLo); mx = Math.max(mx, bandHi); }
+        final double lo = Math.floor((mn - 0.1) * 10) / 10, hi = Math.ceil((mx + 0.1) * 10) / 10;
+        java.util.function.ToDoubleFunction<String> X = d -> L + iw * Rules.diffDays(from, d) / span;
+        java.util.function.DoubleUnaryOperator Y = v -> T + ih - ih * (v - lo) / (hi - lo);
+        Chart c = new Chart(); c.w = W; c.h = H;
+        double[] gv = {lo, (lo + hi) / 2, hi};
+        for (double t : gv) {
+            double y = Y.applyAsDouble(t);
+            c.p.add(prim("line", "axis", L, y, W - R, y));
+            c.p.add(text(L - 6, y + 4, "end", Rules.fmt(t, 1), "text"));
+        }
+        if (bandLo != null) c.p.add(prim("rect", "band", L, Y.applyAsDouble(bandHi), iw, Math.max(0, Y.applyAsDouble(bandLo) - Y.applyAsDouble(bandHi))));
+        for (Rules.Meas p : pts) {
+            double x = X.applyAsDouble(p.date), y = Y.applyAsDouble(p.ln);
+            if ("assis".equals(p.pos)) c.p.add(prim("polygon", "cardio", x, y - 4, x + 4, y, x, y + 4, x - 4, y));
+            else c.p.add(prim("circle", "cardio", x, y, 3));
+        }
+        if (avg.size() > 1) {
+            double[] xy = new double[avg.size() * 2];
+            for (int i = 0; i < avg.size(); i++) { xy[2 * i] = L + iw * avg.get(i)[0] / span; xy[2 * i + 1] = Y.applyAsDouble(avg.get(i)[1]); }
+            c.p.add(prim("polyline", "force", xy));
+        }
+        c.p.add(text(L, H - 9, "start", Rules.dshort(from), "text"));
+        c.p.add(text(W - R, H - 9, "end", Rules.dshort(to), "text"));
+        return c;
+    }
+
     /** SVG minimal des primitives, pour comparer la géométrie avec celle du site. */
     static String toSvg(Chart c) {
         StringBuilder b = new StringBuilder("<svg>");

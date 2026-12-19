@@ -45,7 +45,7 @@ final class ScreenSuivi {
             for (int i = 0; i < R.order().size(); i++) stats.add(R.cycleStats(i));
             List<String> al = R.alerts(stats);
             boolean bad = al.contains("bad"), enough = al.contains("ok") || bad;
-            if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs et FC de repos au-dessus de la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
+            if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs, FC de repos au-dessus de la base et, si elle est mesurée, HRV sous la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
             else if (enough) root.addView(ui.banner("ok", "Aucune alerte de surcharge sur les cycles analysés."));
             else root.addView(ui.banner("info", "L'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position)."));
             root.addView(pm);
@@ -60,12 +60,12 @@ final class ScreenSuivi {
                 name.addView(ui.muted(Rules.dshort(s.start) + " au " + Rules.dshort(s.end)));
                 String a = al.get(i);
                 rows.add(new View[]{name, ui.p(s.fDone + " / " + s.fPlanned), ui.p(Rules.fmt(s.cDone) + " / " + Rules.fmt(s.cPlanned)),
-                    ui.p(s.delta == null ? "—" : (s.delta > 0 ? "+" : "") + Json.numberToString(s.delta)), ui.p(s.rhr == null ? "—" : Rules.fmt(s.rhr, 1)),
+                    ui.p(s.delta == null ? "—" : (s.delta > 0 ? "+" : "") + Json.numberToString(s.delta)), ui.p(s.rhr == null ? "—" : Rules.fmt(s.rhr, 1)), ui.p(s.ln7 == null ? "—" : Rules.fmt(s.ln7, 2)),
                     a.equals("bad") ? ui.chip("Trop élevé", "bad") : a.equals("ok") ? ui.chip("OK", "ok") : ui.chip("—", "off")});
             }
-            ui.add(pc, ui.table(new String[]{"Cycle", "Force", "Cardio (min)", "Écart reps", "FC repos moy.", "Alerte"}, rows, 92));
+            ui.add(pc, ui.table(new String[]{"Cycle", "Force", "Cardio (min)", "Écart reps", "FC repos moy.", "HRV 7 j", "Alerte"}, rows, 92));
             double thr = Rules.num(Rules.get(st.get("settings"), "rhrThreshold"));
-            ui.add(pc, ui.muted("Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles."));
+            ui.add(pc, ui.muted("Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles, et, quand la HRV est mesurée, HRV 7 jours (ln RMSSD des 7 derniers jours du cycle) sous la limite basse sur ces 2 cycles. Sans base HRV ou sans 3 mesures dans la fenêtre, la règle d'origine s'applique seule."));
             root.addView(pc);
 
             LinearLayout pb = ui.panel("Minutes de cardio par cycle", "Gris : prévu, bleu : fait");
@@ -76,6 +76,8 @@ final class ScreenSuivi {
             }
             ui.add(pb, ui.chart(ChartPrims.bars(br)));
             root.addView(pb);
+
+            root.addView(hrvPanel(h));
 
             LinearLayout pr = ui.panel("FC de repos au réveil", null);
             ui.add(pr, ui.field("Seuil d'alerte (bpm)", Actions.show(Rules.get(st.get("settings"), "rhrThreshold")), null, true, false, v -> { String r = A.setSetting("rhrThreshold", v); h.changed(); h.render(); return r; }));
@@ -154,6 +156,32 @@ final class ScreenSuivi {
             t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";
         }
         return day + " · " + t + " · " + (done ? "fait" : "non terminé");
+    }
+
+    /** Tendance de la HRV du matin : points (ln RMSSD), moyenne glissante sur 7 jours, plage de normalité (base ± 0,5 écart-type). */
+    private static View hrvPanel(Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        Rules.HBase b = R.hrvBaseInfo();
+        LinearLayout p = ui.panel("HRV du matin (ln RMSSD)", b != null ? "Base " + Rules.fmt(b.m, 2) + " ± " + Rules.fmt(Rules.HRV_K * b.sd, 2) + " (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "Base en attente de 7 mesures avec HRV");
+        List<Rules.Meas> all = new ArrayList<>();
+        for (Rules.Meas m : R.measures()) if (m.ln != null) all.add(m);
+        if (all.isEmpty()) { ui.add(p, ui.muted("Aucune mesure de HRV. Elle vient de la mesure du matin avec la ceinture.")); return p; }
+        String t = R.today(), from = Rules.addDays(t, -89);
+        if (all.get(0).date.compareTo(from) > 0) from = all.get(0).date;
+        List<Rules.Meas> pts = new ArrayList<>();
+        for (Rules.Meas m : all) if (m.date.compareTo(from) >= 0) pts.add(m);
+        List<double[]> avg = new ArrayList<>();
+        for (Rules.Meas m : pts) {
+            Double a = R.ln7(m.date, b == null ? null : b.pos);
+            if (a != null) avg.add(new double[]{Rules.diffDays(from, m.date), a});
+        }
+        Double last = R.ln7(t, b == null ? null : b.pos);
+        ui.add(p, ui.chart(ChartPrims.hrv(pts, avg, from, t, b == null ? null : Double.valueOf(b.m - Rules.HRV_K * b.sd), b == null ? null : Double.valueOf(b.m + Rules.HRV_K * b.sd))));
+        String state = last == null || b == null ? "" : last < b.m - Rules.HRV_K * b.sd ? " : sous la plage (HRV basse)" : last > b.m + Rules.HRV_K * b.sd ? " : au-dessus de la plage" : " : dans la plage";
+        ui.add(p, ui.muted("90 derniers jours. Points : une mesure par jour (cercle allongé, losange assis). Ligne orange : moyenne des 7 derniers jours. Zone teintée : plage de normalité personnelle (base ± 0,5 écart-type, seuil de changement significatif)."
+            + (last == null ? " Moyenne 7 jours : au moins 3 mesures nécessaires." : " Moyenne 7 jours : " + Rules.fmt(last, 2) + state + ".")));
+        return p;
     }
 
     private static void fillRhr(Host h, LinearLayout box) {
