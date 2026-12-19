@@ -239,6 +239,7 @@ public class MainActivity extends Activity implements Host {
                 case "mesures": v = ScreenMesures.build(this); break;
                 default: route = "seance"; v = ScreenSeance.build(this); break;
             }
+            ui.sweep(v);
             content.addView(v);
         } catch (RuntimeException e) {
             LinearLayout p = ui.panel("Erreur d'affichage", null);

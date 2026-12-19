@@ -116,6 +116,7 @@ final class Ui {
     /** Carte avec titre ; on y ajoute ensuite le contenu avec add(). */
     LinearLayout panel(String title, String sub) {
         LinearLayout l = vbox();
+        l.setTag("panel");
         l.setBackground(box(surface, line, 8));
         l.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
@@ -131,49 +132,100 @@ final class Ui {
     }
 
     /* ---------- textes d'aide (ⓘ) ---------- */
-    private final java.util.IdentityHashMap<LinearLayout, List<View>> infos = new java.util.IdentityHashMap<>();
+    private final java.util.Set<LinearLayout> withToggle = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private static final java.util.Set<String> infoOpen = new java.util.HashSet<>();
 
-    /** Texte d'aide masqué par défaut. Une icône ⓘ (en haut à droite de la carte, ou sur une ligne à part) l'affiche.
+    /** Texte d'aide masqué par défaut. Une seule icône ⓘ par carte (en haut à droite, ou sur une ligne à part)
+     *  affiche ou masque tous les textes d'aide de la carte, y compris les détails des tuiles.
      *  Si l'aide est désactivée dans le Profil, ni l'icône ni le texte n'existent. */
     void info(LinearLayout parent, String text) {
         if (text == null || text.isEmpty() || !App.get().helpOn()) return;
         TextView t = muted(text);
-        t.setVisibility(View.GONE);
-        List<View> l = infos.get(parent);
-        if (l == null) {
-            final List<View> fl = new java.util.ArrayList<>();
-            l = fl;
-            infos.put(parent, fl);
-            TextView b = text("ⓘ", 20, muted, false);
-            b.setGravity(Gravity.CENTER);
-            b.setMinimumWidth(dp(44));
-            b.setMinimumHeight(dp(36));
-            b.setContentDescription("Afficher ou masquer l'aide");
-            b.setOnClickListener(v -> {
-                boolean open = fl.get(0).getVisibility() != View.VISIBLE;
-                for (View x : fl) x.setVisibility(open ? View.VISIBLE : View.GONE);
-                String k = ((TextView) fl.get(0)).getText().toString();
-                if (open) infoOpen.add(k); else infoOpen.remove(k);
-            });
-            View first = parent.getChildCount() > 0 ? parent.getChildAt(0) : null;
-            if (first != null && "panelTitle".equals(first.getTag())) {
-                parent.removeViewAt(0);
-                LinearLayout h = hbox();
-                first.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-                h.addView(first);
-                h.addView(b);
-                parent.addView(h, 0);
-            } else {
-                LinearLayout h = hbox();
-                h.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-                h.addView(b);
-                add(parent, h);
-            }
-        }
-        l.add(t);
+        t.setTag("info");
+        ensureToggle(parent);
         add(parent, t);
-        if (infoOpen.contains(((TextView) l.get(0)).getText().toString())) t.setVisibility(View.VISIBLE);
+        t.setVisibility(infoOpen.contains(keyOf(parent)) ? View.VISIBLE : View.GONE);
+    }
+
+    /** Texte d'aide d'une tuile : créé masqué, affiché par l'icône de la carte qui contient la tuile. */
+    private TextView hiddenInfo(String text) {
+        TextView t = muted(text);
+        t.setTag("info");
+        t.setVisibility(View.GONE);
+        return t;
+    }
+
+    private static void collect(View v, List<View> out) {
+        if ("info".equals(v.getTag())) out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    private static String keyOf(LinearLayout parent) {
+        View first = parent.getChildCount() > 0 ? parent.getChildAt(0) : null;
+        if (first instanceof LinearLayout && ((LinearLayout) first).getChildCount() > 0) first = ((LinearLayout) first).getChildAt(0);
+        if (first instanceof TextView && "panelTitle".equals(first.getTag())) return "p:" + ((TextView) first).getText();
+        List<View> l = new java.util.ArrayList<>();
+        collect(parent, l);
+        return l.isEmpty() ? "" : "t:" + ((TextView) l.get(0)).getText();
+    }
+
+    /** Ajoute (une seule fois) l'icône ⓘ de la carte. */
+    private void ensureToggle(final LinearLayout parent) {
+        if (!withToggle.add(parent)) return;
+        final String key = keyOf(parent);
+        TextView b = text("ⓘ", 20, muted, false);
+        b.setGravity(Gravity.CENTER);
+        b.setMinimumWidth(dp(44));
+        b.setMinimumHeight(dp(36));
+        b.setContentDescription("Afficher ou masquer l'aide");
+        b.setOnClickListener(v -> {
+            List<View> all = new java.util.ArrayList<>();
+            collect(parent, all);
+            if (all.isEmpty()) return;
+            boolean open = all.get(0).getVisibility() != View.VISIBLE;
+            for (View x : all) x.setVisibility(open ? View.VISIBLE : View.GONE);
+            String k = keyOf(parent);
+            if (open) infoOpen.add(k); else infoOpen.remove(k);
+        });
+        View first = parent.getChildCount() > 0 ? parent.getChildAt(0) : null;
+        if (first != null && "panelTitle".equals(first.getTag())) {
+            parent.removeViewAt(0);
+            LinearLayout h = hbox();
+            first.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+            h.addView(first);
+            h.addView(b);
+            parent.addView(h, 0);
+        } else {
+            LinearLayout h = hbox();
+            h.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            h.addView(b);
+            add(parent, h);
+            h.setTag("toggleRow");
+            parent.removeView(h);
+            parent.addView(h, 0);
+        }
+    }
+
+    /** À appeler une fois l'écran construit : donne son icône ⓘ à chaque carte qui contient des détails de tuiles,
+     *  et applique l'état ouvert/fermé mémorisé. */
+    void sweep(View root) {
+        if (!App.get().helpOn() || !(root instanceof android.view.ViewGroup)) return;
+        android.view.ViewGroup g = (android.view.ViewGroup) root;
+        if ("panel".equals(g.getTag()) && g instanceof LinearLayout) {
+            LinearLayout p = (LinearLayout) g;
+            List<View> all = new java.util.ArrayList<>();
+            collect(p, all);
+            if (!all.isEmpty()) {
+                ensureToggle(p);
+                boolean open = infoOpen.contains(keyOf(p));
+                for (View x : all) x.setVisibility(open ? View.VISIBLE : View.GONE);
+            }
+            return;
+        }
+        for (int i = 0; i < g.getChildCount(); i++) sweep(g.getChildAt(i));
     }
 
     LinearLayout add(LinearLayout parent, View v) {
@@ -203,34 +255,9 @@ final class Ui {
         LinearLayout t = vbox();
         t.setBackground(box(surface2, line, 8));
         t.setPadding(dp(10), dp(8), dp(10), dp(8));
-        boolean help = note != null && !note.isEmpty() && App.get().helpOn();
-        if (!help) {
-            t.addView(muted(label));
-            t.addView(text(value, 20, fg, true));
-            return t;
-        }
-        /* La note est masquée ; l'icône ⓘ de la ligne du libellé l'affiche. */
-        final TextView n = muted(note);
-        final String key = "tile:" + label + ":" + note;
-        n.setVisibility(infoOpen.contains(key) ? View.VISIBLE : View.GONE);
-        TextView b = text("ⓘ", 18, muted, false);
-        b.setGravity(Gravity.CENTER);
-        b.setMinimumWidth(dp(36));
-        b.setMinimumHeight(dp(28));
-        b.setContentDescription("Afficher ou masquer le détail");
-        b.setOnClickListener(v -> {
-            boolean open = n.getVisibility() != View.VISIBLE;
-            n.setVisibility(open ? View.VISIBLE : View.GONE);
-            if (open) infoOpen.add(key); else infoOpen.remove(key);
-        });
-        LinearLayout h = hbox();
-        TextView lb = muted(label);
-        lb.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-        h.addView(lb);
-        h.addView(b);
-        t.addView(h);
+        t.addView(muted(label));
         t.addView(text(value, 20, fg, true));
-        t.addView(n);
+        if (note != null && !note.isEmpty() && App.get().helpOn()) t.addView(hiddenInfo(note));
         return t;
     }
 

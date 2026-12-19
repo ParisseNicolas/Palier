@@ -215,3 +215,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Le mot « estimation » et la formule d'Uth passent dans le détail ; le champ VO2max n'a plus de texte d'indication redondant avec son libellé.
 - Un détail de tuile qui portait un état (« Aucune FC max enregistrée ») est lui aussi masqué : la valeur « — » signale l'absence. JUGEMENT, à annuler si gênant.
 - Compilation OK. NON testé sur téléphone.
+
+## Version 2.3 : une seule icône ⓘ par carte
+- Les icônes par tuile (version 2.2) sont supprimées. Chaque carte n'a plus qu'une icône ⓘ, qui affiche ou masque d'un coup tous ses textes d'aide, y compris les détails des tuiles. L'état ouvert ou fermé est mémorisé par titre de carte tant que l'application reste ouverte.
+- Mécanisme : les textes d'aide sont repérés dans la carte ; après la construction de l'écran, une passe donne son icône à chaque carte qui en contient (`Ui.sweep`). Les écrans sans cartes (mesure du matin, séance guidée) ont une icône en tête de page.
+- Compilation OK. NON testé sur téléphone (cas à vérifier : cartes dont les tuiles sont ajoutées par un autre chemin que `Ui.add`, et mémorisation de l'état après un rafraîchissement).
