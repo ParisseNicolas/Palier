@@ -36,6 +36,7 @@ final class ScreenSuivi {
         ui.add(pm, ui.button((nm == 0 ? "Aucune séance" : nm + (nm > 1 ? " séances" : " séance")) + " ›", "plain", v -> h.go("mesures")));
 
         root.addView(stepsPanel(h));
+        if (R.plan() != null && Steps.granted(ui.cx) && Steps.supported(ui.cx)) root.addView(stepsCyclePanel(h));
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Suivi", null);
             ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
@@ -179,6 +180,43 @@ final class ScreenSuivi {
         p.addView(ring, lp);
         long y = Steps.of(h.state(), Rules.addDays(R.today(), -1));
         ui.add(p, ui.muted("Hier : " + Steps.fmt(y) + " pas. Compteur du téléphone : seuls comptent les pas faits avec le téléphone sur toi, relevés à chaque ouverture et à minuit. Un redémarrage du téléphone ou une alarme retardée peut déplacer quelques pas d'un jour à l'autre."));
+        return p;
+    }
+
+    private static int stepCycle = -1;   // cycle affiché (-1 : le cycle courant) ; mémoire seulement
+
+    /** Pas par jour sur un cycle de 9 jours : un cercle par jour (objectif 7'000), nombre de jours atteints, moyenne des jours mesurés. */
+    private static View stepsCyclePanel(Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final int nc = R.order().size();
+        Rules.Pos pos = R.posOf(R.today());
+        int cur = pos == null || pos.before ? 0 : pos.after ? nc - 1 : pos.c;
+        final int c = stepCycle < 0 ? cur : Math.max(0, Math.min(nc - 1, stepCycle));
+        String start = R.dayDate(c, "J1");
+        String today = R.today();
+        long[] v = new long[9];
+        int upTo = -1;
+        for (int i = 0; i < 9; i++) {
+            String d = Rules.addDays(start, i);
+            v[i] = Steps.of(h.state(), d);
+            if (d.compareTo(today) <= 0) upTo = i;
+        }
+        int todayIx = Rules.addDays(start, 8).compareTo(today) < 0 ? 99 : Rules.diffDays(start, today) < 0 ? -1 : Rules.diffDays(start, today);
+        int n = Steps.reached(v, upTo);
+        long mean = Steps.meanMeasured(v, upTo);
+        LinearLayout p = ui.panel("Pas sur le cycle", R.cname(c) + " · " + Rules.dshort(start) + " au " + Rules.dshort(Rules.addDays(start, 8)));
+        p.addView(ui.text(n + "/" + Math.max(0, upTo + 1), 28, ui.ok, true));
+        ui.add(p, ui.muted("objectif de " + Steps.fmt(Steps.GOAL) + " pas atteint" + (n > 1 ? " (jours)" : " (jour)") + (mean >= 0 ? " · moyenne des jours mesurés : " + Steps.fmt(mean) + " pas" : " · aucun jour mesuré")));
+        CycleRings cr = new CycleRings(ui.cx, ui);
+        cr.set(v, todayIx);
+        p.addView(cr, new LinearLayout.LayoutParams(-1, ui.dp(80)));
+        View prev = ui.button("◀ Cycle précédent", "small", x -> { stepCycle = c - 1; h.render(); });
+        View next = ui.button("Cycle suivant ▶", "small", x -> { stepCycle = c + 1 >= cur ? -1 : c + 1; h.render(); });
+        prev.setEnabled(c > 0);
+        next.setEnabled(c < cur);
+        ui.add(p, ui.row(prev, next));
+        ui.add(p, ui.muted("Un jour sans mesure compte comme 0 pas dans les cercles mais pas dans la moyenne. Coche verte : objectif atteint."));
         return p;
     }
 

@@ -27,6 +27,13 @@ public class StepsCheck {
     for (int i = 0; i < snaps.length; i++) { Steps.add(s2, dates[i], Steps.delta(last, snaps[i])); last = snaps[i]; }
     eq(Steps.of(s2, "J1"), 8000L, "J1 = 450 + 2550 + 5000");
     eq(Steps.of(s2, "J2"), 800L, "J2 = 200 (après redémarrage) + 600");
+    long[] cy = {8000, 7000, 0, 6500, 7001, 0, 0, 0, 0};
+    eq(Steps.reached(cy, 4), 3, "objectif atteint : 8000, 7000 (égal compte) et 7001 sur 5 jours");
+    eq(Steps.reached(cy, 8), 3, "même total sur tout le cycle");
+    eq(Steps.reached(cy, 1), 2, "jusqu'au jour 2");
+    eq(Steps.meanMeasured(cy, 4), Math.round((8000 + 7000 + 6500 + 7001) / 4.0), "moyenne des jours mesurés (jours à 0 exclus)");
+    eq(Steps.meanMeasured(new long[]{0, 0, 0}, 2), -1L, "aucun jour mesuré");
+    eq(Steps.reached(cy, -1), 0, "cycle futur : 0 jour");
     System.out.println(bad == 0 ? "TOUT OK (" + ok + " vérifications)" : bad + " ECHEC(S)");
   }
 }

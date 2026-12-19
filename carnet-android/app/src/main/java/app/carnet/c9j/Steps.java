@@ -47,6 +47,20 @@ final class Steps {
 
     static double fraction(long n) { return Math.max(0, Math.min(1, n / (double) GOAL)); }
 
+    /** Nombre de jours d'objectif atteint parmi les jours 0..upTo (inclus) d'un cycle. */
+    static int reached(long[] v, int upTo) {
+        int n = 0;
+        for (int i = 0; i <= upTo && i < v.length; i++) if (v[i] >= GOAL) n++;
+        return n;
+    }
+
+    /** Moyenne des jours mesurés (pas > 0) parmi les jours 0..upTo ; -1 s'il n'y en a aucun. */
+    static long meanMeasured(long[] v, int upTo) {
+        long s = 0; int n = 0;
+        for (int i = 0; i <= upTo && i < v.length; i++) if (v[i] > 0) { s += v[i]; n++; }
+        return n == 0 ? -1 : Math.round(s / (double) n);
+    }
+
     @SuppressWarnings("unchecked")
     static long of(Map<String, Object> st, String date) {
         Object m = st.get("steps");
