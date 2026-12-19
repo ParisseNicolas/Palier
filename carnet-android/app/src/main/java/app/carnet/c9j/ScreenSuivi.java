@@ -70,7 +70,8 @@ final class ScreenSuivi {
             ui.info(pc, "Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles, et, quand la HRV est mesurée, HRV 7 jours (ln RMSSD des 7 derniers jours du cycle) sous la limite basse sur ces 2 cycles. Sans base HRV ou sans 3 mesures dans la fenêtre, la règle d'origine s'applique seule.");
             root.addView(pc);
 
-            LinearLayout pb = ui.panel("Minutes de cardio par cycle", "Gris : prévu, bleu : fait");
+            LinearLayout pb = ui.panel("Minutes de cardio par cycle", null);
+            ui.info(pb, "Gris : prévu, bleu : fait");
             List<ChartPrims.BarRow> br = new ArrayList<>();
             for (int i = 0; i < stats.size(); i++) {
                 String lab = R.cname(i).replace("Cycle de récupération", "Récup.").replace("Cycle ", "C");
@@ -119,7 +120,8 @@ final class ScreenSuivi {
         }
         List<Object> arch = Rules.l(st.get("archiveLogs"));
         if (arch != null && !arch.isEmpty()) {
-            LinearLayout p = ui.panel("Séances archivées", "Cycles recommencés après une interruption");
+            LinearLayout p = ui.panel("Séances archivées", null);
+            ui.info(p, "Cycles recommencés après une interruption");
             for (int i = arch.size() - 1; i >= 0; i--) {
                 Object a = arch.get(i);
                 Map<String, Object> logs = Rules.m(Rules.get(a, "logs"));
@@ -167,7 +169,7 @@ final class ScreenSuivi {
         LinearLayout p = ui.panel("Pas du jour", "Objectif " + Steps.fmt(Steps.GOAL) + " pas");
         if (!Steps.supported(ui.cx)) { ui.add(p, ui.muted("Ce téléphone n'a pas de compteur de pas.")); return p; }
         if (!Steps.granted(ui.cx)) {
-            ui.add(p, ui.p("Le comptage utilise le capteur de pas du téléphone et l'autorisation « Activité physique ». Les pas restent sur ton téléphone."));
+            ui.info(p, "Le comptage utilise le capteur de pas du téléphone et l'autorisation « Activité physique ». Les pas restent sur ton téléphone.");
             ui.add(p, ui.button("Autoriser le comptage des pas", "primary", v -> h.stepsPermission()));
             return p;
         }
@@ -229,7 +231,7 @@ final class ScreenSuivi {
         LinearLayout p = ui.panel("HRV du matin (ln RMSSD)", b != null ? "Base " + Rules.fmt(b.m, 2) + " ± " + Rules.fmt(Rules.HRV_K * b.sd, 2) + " (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "Base en attente de 7 mesures avec HRV");
         List<Rules.Meas> all = new ArrayList<>();
         for (Rules.Meas m : R.measures()) if (m.ln != null) all.add(m);
-        if (all.isEmpty()) { ui.add(p, ui.muted("Aucune mesure de HRV. Elle vient de la mesure du matin avec la ceinture.")); return p; }
+        if (all.isEmpty()) { ui.add(p, ui.muted("Aucune mesure de HRV.")); ui.info(p, "Elle vient de la mesure du matin avec la ceinture."); return p; }
         String t = R.today(), from = Rules.addDays(t, -89);
         if (all.get(0).date.compareTo(from) > 0) from = all.get(0).date;
         List<Rules.Meas> pts = new ArrayList<>();
@@ -252,7 +254,7 @@ final class ScreenSuivi {
         final Rules R = h.rules();
         box.removeAllViews();
         List<Rules.Meas> all = R.measures();
-        if (all.isEmpty()) { box.addView(ui.muted("Aucune mesure. La FC de repos vient de la mesure du matin avec la ceinture (entre 6 h et 10 h).")); return; }
+        if (all.isEmpty()) { ui.add(box, ui.muted("Aucune mesure.")); ui.info(box, "La FC de repos vient de la mesure du matin avec la ceinture."); return; }
         String t = R.today(), first = all.get(0).date, from, to;
         boolean allR = range == 0;
         if (allR) { from = first; to = t; }

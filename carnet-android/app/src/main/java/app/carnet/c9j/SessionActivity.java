@@ -172,8 +172,7 @@ public class SessionActivity extends Activity {
             add(conn);
             addHabitual(true);
             add(ui.button("Fermer", "plain", v -> finish()));
-            add(ui.muted("Estimation de forme, pas un avis médical."));
-            return;
+                return;
         }
         int[] zr = "frac".equals(kind) ? hard : easy;
         body.addView(title("frac".equals(kind) ? "Vélo fractionné" : "Vélo facile"));
@@ -303,7 +302,7 @@ public class SessionActivity extends Activity {
         body.addView(title(belt ? "Ceinture" : "Sans ceinture"));
         vReadyInfo = ui.p("");
         add(vReadyInfo);
-        add(ui.p("Mets-toi en selle, puis touche Démarrer. Le décompte de 5 secondes commence aussitôt."));
+        ui.info(body, "Mets-toi en selle, puis touche Démarrer. Le décompte de 5 secondes commence aussitôt.");
         ui.info(body, "L'écran peut se verrouiller : le minuteur et la voix continuent. Volume audible.");
         Button go = ui.button(ramp ? "Démarrer le test" : "Démarrer", "primary", v -> SessionService.go());
         go.setTag("go");
@@ -456,7 +455,6 @@ public class SessionActivity extends Activity {
             persist(); close();
         }));
         add(ui.button("Rejeter", "plain", v -> close()));
-        add(ui.muted("Estimation de forme, pas un avis médical."));
     }
 
     private void buildRampResult() {
@@ -469,7 +467,7 @@ public class SessionActivity extends Activity {
             add(ui.p("FC max du test"));
             add(ui.text(String.valueOf(r.best.v), 44, ui.fg, true));
             add(ui.p("bpm"));
-            add(ui.muted("Médiane de 5 mesures consécutives, atteinte pendant : " + r.where + "." + (r.raw != null && r.raw != r.best.v ? " Valeur brute la plus haute : " + r.raw + " bpm, non retenue." : "")));
+            ui.info(body, "Médiane de 5 mesures consécutives, atteinte pendant : " + r.where + "." + (r.raw != null && r.raw != r.best.v ? " Valeur brute la plus haute : " + r.raw + " bpm, non retenue." : ""));
         } else add(ui.banner("bad", "Pas assez de mesures de FC pour conclure (" + r.n + ")."));
         add(ui.muted(cur != null ? "FC max retenue actuellement : " + Rules.fmt(cur.v) + " bpm." + (r.best != null && r.best.v <= cur.v ? " Cette valeur ne la changerait pas." : "") : "Aucune FC max enregistrée jusqu'ici."));
         if (r.ser.size() > 1) {
@@ -480,7 +478,6 @@ public class SessionActivity extends Activity {
         if (r.stopped) add(ui.muted("Test interrompu : la valeur peut être inférieure à ta FC max."));
         if (okv) add(ui.button("Enregistrer la FC max", "primary", v -> { app.act.saveRamp(r); persist(); close(); }));
         add(ui.button(okv ? "Rejeter" : "Fermer", "plain", v -> close()));
-        add(ui.muted("Estimation de forme, pas un avis médical."));
     }
 
     private void persist() { String e = app.save(); if (e != null) say(e); }

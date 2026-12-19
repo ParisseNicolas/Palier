@@ -125,10 +125,7 @@ public class MorningActivity extends Activity {
     private void buildIntro() {
         body.addView(ui.text("Bonjour", 24, ui.fg, true));
         if (!note.isEmpty()) add(ui.banner("bad", note));
-        add(ui.p("• Au réveil, après être passé aux toilettes"));
-        add(ui.p("• Avant café et petit-déjeuner"));
-        add(ui.p("• Ceinture humidifiée, au calme"));
-        add(ui.p("• Immobile, sans parler, respiration naturelle"));
+        ui.info(body, "Au réveil, après être passé aux toilettes. Avant café et petit-déjeuner. Ceinture humidifiée, au calme. Immobile, sans parler, respiration naturelle.");
         final String pos = app.amPos();
         LinearLayout seg = ui.hbox();
         final Button bA = ui.button("Allongé", pos.equals("allonge") ? "primary" : "plain", v -> { app.amPos("allonge"); show("intro"); });
@@ -318,7 +315,6 @@ public class MorningActivity extends Activity {
             add(ui.muted("Essai hors créneau, non enregistré."));
             add(ui.button("Fermer", "primary", v -> dismiss()));
         }
-        add(ui.muted("Estimation de forme, pas un avis médical."));
     }
 
     private final class Dial extends View {

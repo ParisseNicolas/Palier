@@ -203,3 +203,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Profil, carte « Aide » : « Affichées » ou « Masquées ». Masquées : ni icône ni texte (le réglage lui-même reste dans le Profil pour revenir en arrière). Réglage stocké dans les préférences de l'application, pas dans la sauvegarde.
 - Restent visibles volontairement : valeurs et statuts, erreurs et avertissements, consignes de sécurité (effort maximal, symptômes), « Estimation de forme, pas un avis médical », avertissement sur la sauvegarde (ne pas la déposer dans un dépôt public) et information sur le bouton de mise à jour (contact de github.com, aucune donnée de santé envoyée).
 - Compilation OK, tests existants OK. NON testé : l'affichage de l'icône, le déroulé, le remplacement du titre par une ligne titre plus icône, le réglage Profil (aucun test possible ici hors téléphone).
+
+## Version 2.1 : deuxième passe sur les textes
+- Passent derrière l'ⓘ : les sous-titres de cartes (Macro-cycle suivant, Interruption, Maxes de force, Cardio, Test rampe, FC max, Sauvegarde et données, Minutes de cardio, Séances archivées), l'explication du macro-cycle, les consignes de la mesure du matin (4 puces fusionnées en un texte), la consigne de selle, la légende de la FC max du test, l'autorisation des pas, les explications des états vides (une courte phrase reste visible).
+- Mentions « Estimation de forme, pas un avis médical » : retirées des écrans de résultat et de la FC max, remplacées par une seule ligne visible dans la carte « Pour démarrer » du Profil. Elle reste sur l'écran du fractionné (avec l'avertissement de symptômes), et l'avertissement de l'effort maximal est inchangé. Décision de l'assistant (JUGEMENT) : à annuler si tu veux la mention sur chaque écran.
+- Retiré : la phrase sous le réglage d'aide du Profil.
+- Compilation et tests existants OK. NON testé sur téléphone.

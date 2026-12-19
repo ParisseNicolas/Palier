@@ -31,17 +31,18 @@ final class ScreenProfil {
         ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
         ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le macro-cycle dans l'onglet Plan"));
         ui.info(p0, "Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas.");
+        ui.add(p0, ui.muted("Estimations de forme physique, pas un avis médical."));
         root.addView(p0);
 
         /* Aide */
         LinearLayout pa = ui.panel("Aide", null);
         ui.add(pa, labeled(ui, "Icônes d'aide (ⓘ)", ui.select(new String[]{"Affichées", "Masquées"}, App.get().helpOn() ? 0 : 1, i -> {
             App.get().helpOn(i == 0); h.render(); })));
-        ui.add(pa, ui.muted("Affichées : une icône ⓘ en haut à droite d'une carte déroule son texte d'aide. Masquées : ni icône ni texte."));
         root.addView(pa);
 
         /* Maxes de force */
-        final LinearLayout pm = ui.panel("Maxes de force", "Charge maximale sur 1 répétition (1RM), mesurée ou estimée");
+        final LinearLayout pm = ui.panel("Maxes de force", null);
+        ui.info(pm, "Charge maximale sur 1 répétition (1RM), mesurée ou estimée");
         Map<String, Object> s = Rules.m(st.get("settings"));
         final TextView[] refs = new TextView[Actions.LIFTS.length];
         final Runnable[] previewRef = new Runnable[1];
@@ -71,7 +72,8 @@ final class ScreenProfil {
         root.addView(pm);
 
         /* Cardio */
-        LinearLayout pc = ui.panel("Cardio", "FC mesurées, non modifiables (sauf la FC max, plus bas)");
+        LinearLayout pc = ui.panel("Cardio", null);
+        ui.info(pc, "FC mesurées, non modifiables (sauf la FC max, plus bas)");
         ui.add(pc, ui.row(
             ui.tile("FC max", F != null ? Rules.fmt(F.v) + " bpm" : "—", F != null ? Rules.fcmaxLabel(F) + " · la plus haute des 12 derniers mois" : "Aucune FC max enregistrée"),
             ui.tile("FC de repos", Rp != null ? Rules.fmt(Rp.v, 1) + " bpm" : "—", Rp != null ? "Moyenne de " + Rp.n + " mesure" + (Rp.n > 1 ? "s" : "") + " du matin sur 30 jours" : "Aucune mesure du matin sur 30 jours")));
@@ -107,7 +109,8 @@ final class ScreenProfil {
         {
             Ramp.P rp = Ramp.prefs(st);
             Map<String, Object> pref = Rules.m(st.get("rampPrefs"));
-            LinearLayout pr = ui.panel("Test rampe", "33 min 12 s, effort maximal");
+            LinearLayout pr = ui.panel("Test rampe", null);
+            ui.info(pr, "33 min 12 s, effort maximal");
             ui.info(pr, "Vélo affichant la puissance en watts. Échauffement 12 min 30, 10 paliers de 1 min, sprint de 37 s, retour au calme de 10 min. Annonces vocales et minuteur : ceinture connectée, l'écran peut se verrouiller.");
             ui.add(pr, ui.field("Échauffement et retour au calme (W)", pref == null ? "" : Actions.show(pref.get("warm")), "W", true, false, v -> { A.setRampPref("warm", v); h.changed(); h.render(); return null; }));
             ui.add(pr, ui.field("Palier 1 (W)", pref == null ? "" : Actions.show(pref.get("first")), "W", true, false, v -> { A.setRampPref("first", v); h.changed(); h.render(); return null; }));
@@ -128,7 +131,8 @@ final class ScreenProfil {
         }
 
         /* FC max */
-        LinearLayout pf = ui.panel("FC max", "Seule FC saisissable à la main");
+        LinearLayout pf = ui.panel("FC max", null);
+        ui.info(pf, "Seule FC saisissable à la main");
         final String[] date = {today};
         final String[] val = {""};
         final TextView msg = ui.muted("");
@@ -141,7 +145,6 @@ final class ScreenProfil {
             h.changed(); h.render();
         }));
         ui.add(pf, msg);
-        ui.add(pf, ui.muted("Estimation de forme, pas un avis médical."));
         ui.info(pf, "Entre une valeur relevée lors d'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois.");
         List<Object> fl = Rules.l(st.get("fcmaxHist"));
         if (fl != null) {
@@ -176,7 +179,8 @@ final class ScreenProfil {
         root.addView(pp);
 
         /* Sauvegarde */
-        LinearLayout pb = ui.panel("Sauvegarde et données", "Tes données restent dans l'application. Le réseau ne sert qu'au bouton de mise à jour ci-dessous.");
+        LinearLayout pb = ui.panel("Sauvegarde et données", null);
+        ui.info(pb, "Tes données restent dans l'application. Le réseau ne sert qu'au bouton de mise à jour ci-dessous.");
         ui.add(pb, ui.button("Importer depuis le presse-papiers", "plain", v -> h.importClipboard()));
         ui.add(pb, ui.button("Importer un fichier .json", "plain", v -> h.importFile()));
         ui.add(pb, ui.button("Exporter une copie", "plain", v -> h.exportFile()));

@@ -27,7 +27,7 @@ final class ScreenPlan {
 
         if (plan == null) {
             LinearLayout p = ui.panel("Initialiser le macro-cycle", null);
-            ui.add(p, ui.p("Un macro-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9."));
+            ui.info(p, "Un macro-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.");
             List<String> miss = new ArrayList<>();
             for (String[] l : Actions.LIFTS) if (Double.isNaN(R.refOf(l[0]))) miss.add(l[1]);
             if (!miss.isEmpty()) ui.add(p, ui.banner("warn", "Maxes manquants : " + String.join(", ", miss) + ". Les charges afficheront « — » tant qu'ils ne sont pas saisis dans le Profil."));
@@ -48,7 +48,8 @@ final class ScreenPlan {
 
         String last = Rules.addDays((String) plan.get("start"), R.order().size() * 9 - 1);
         Map<String, Object> s = Rules.m(st.get("settings"));
-        LinearLayout pn = ui.panel("Macro-cycle suivant", "Archive le plan en cours, augmente tes maxes et démarre un nouveau macro-cycle.");
+        LinearLayout pn = ui.panel("Macro-cycle suivant", null);
+        ui.info(pn, "Archive le plan en cours, augmente tes maxes et démarre un nouveau macro-cycle.");
         ui.add(pn, ui.field("Ajout haut du corps (kg)", Actions.show(s.get("incHaut")), null, true, false, v -> { String r = A.setSetting("incHaut", v); h.changed(); return r; }));
         ui.add(pn, ui.field("Ajout bas du corps (kg)", Actions.show(s.get("incBas")), null, true, false, v -> { String r = A.setSetting("incBas", v); h.changed(); return r; }));
         final String[] nd = {Rules.addDays(last, 1)};
@@ -198,7 +199,8 @@ final class ScreenPlan {
     static View pausePanel(final Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
-        LinearLayout p = ui.panel("Interruption", "Vacances, maladie, déplacement");
+        LinearLayout p = ui.panel("Interruption", null);
+        ui.info(p, "Vacances, maladie, déplacement");
         ui.info(p, "Indique combien de jours tu n'as pas pu t'entraîner, jusqu'à aujourd'hui. La reprise proposée s'affiche avant d'être appliquée.");
         ui.add(p, ui.field("Durée de l'interruption (jours)", pDays, "par exemple 12", true, false, v -> { pDays = v; return null; }));
         ui.add(p, ui.button("Calculer la reprise", "plain", v -> {
