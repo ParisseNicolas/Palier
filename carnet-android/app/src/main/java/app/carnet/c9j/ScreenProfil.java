@@ -78,13 +78,13 @@ final class ScreenProfil {
             ui.tile("FC max", F != null ? Rules.fmt(F.v) + " bpm" : "—", F != null ? Rules.fcmaxLabel(F) + " · la plus haute des 12 derniers mois" : "Aucune FC max enregistrée"),
             ui.tile("FC de repos", Rp != null ? Rules.fmt(Rp.v, 1) + " bpm" : "—", Rp != null ? "Moyenne de " + Rp.n + " mesure" + (Rp.n > 1 ? "s" : "") + " du matin sur 30 jours" : "Aucune mesure du matin sur 30 jours")));
         Rules.Dv V = R.latest("vo2max");
-        ui.add(pc, ui.field("VO2max (ml/kg/min)", V != null ? Actions.show(V.v) : "", "ml/kg/min", true, false, v -> { String r = A.setCardioField("vo2max", v); h.changed(); return r; }));
+        ui.add(pc, ui.field("VO2max (ml/kg/min)", V != null ? Actions.show(V.v) : "", null, true, false, v -> { String r = A.setCardioField("vo2max", v); h.changed(); return r; }));
         Rules.Zones z = R.zones(null);
         if (z.easy != null) {
             ui.add(pc, ui.row(
-                ui.tile("Cardio facile (estimation)", z.easy[0] + " à " + z.easy[1] + " bpm", z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"),
-                ui.tile("Fractionné (estimation)", z.hard[0] + " à " + z.hard[1] + " bpm", "90 à 95 % de la FC max")));
-            if (z.uth != null) ui.add(pc, ui.tile("VO2max estimée (formule d'Uth, 2004)", Rules.fmt(z.uth, 0) + " ml/kg/min", V != null ? "Comparaison avec ta valeur saisie : " + Rules.fmt(Rules.num(V.v)) : "Estimation grossière, à confirmer par un test"));
+                ui.tile("Cardio facile", z.easy[0] + " à " + z.easy[1] + " bpm", "Estimation : " + (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max")),
+                ui.tile("Fractionné", z.hard[0] + " à " + z.hard[1] + " bpm", "Estimation : 90 à 95 % de la FC max")));
+            if (z.uth != null) ui.add(pc, ui.tile("VO2max estimée", Rules.fmt(z.uth, 0) + " ml/kg/min", "Formule d'Uth, 2004. " + (V != null ? "Comparaison avec ta valeur saisie : " + Rules.fmt(Rules.num(V.v)) : "Estimation grossière, à confirmer par un test")));
             ui.info(pc, "Pour chaque séance de l'onglet Séance, la FC de repos est celle du matin, sinon la moyenne des 7 jours précédents, sinon des 30 jours précédents.");
         } else {
             ui.info(pc, "Enregistre une FC max ci-dessous pour obtenir tes zones en bpm.");

@@ -209,3 +209,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Mentions « Estimation de forme, pas un avis médical » : retirées des écrans de résultat et de la FC max, remplacées par une seule ligne visible dans la carte « Pour démarrer » du Profil. Elle reste sur l'écran du fractionné (avec l'avertissement de symptômes), et l'avertissement de l'effort maximal est inchangé. Décision de l'assistant (JUGEMENT) : à annuler si tu veux la mention sur chaque écran.
 - Retiré : la phrase sous le réglage d'aide du Profil.
 - Compilation et tests existants OK. NON testé sur téléphone.
+
+## Version 2.2 : détails des tuiles masqués
+- Les tuiles (FC max, FC de repos, zones, VO2max estimée, etc.) gardent le libellé et la valeur ; leur ligne de détail passe derrière une petite icône ⓘ placée à droite du libellé, propre à chaque tuile. Réglage « Aide » du Profil inchangé : masqué, la tuile n'a ni icône ni détail.
+- Le mot « estimation » et la formule d'Uth passent dans le détail ; le champ VO2max n'a plus de texte d'indication redondant avec son libellé.
+- Un détail de tuile qui portait un état (« Aucune FC max enregistrée ») est lui aussi masqué : la valeur « — » signale l'absence. JUGEMENT, à annuler si gênant.
+- Compilation OK. NON testé sur téléphone.

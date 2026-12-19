@@ -203,9 +203,34 @@ final class Ui {
         LinearLayout t = vbox();
         t.setBackground(box(surface2, line, 8));
         t.setPadding(dp(10), dp(8), dp(10), dp(8));
-        t.addView(muted(label));
+        boolean help = note != null && !note.isEmpty() && App.get().helpOn();
+        if (!help) {
+            t.addView(muted(label));
+            t.addView(text(value, 20, fg, true));
+            return t;
+        }
+        /* La note est masquée ; l'icône ⓘ de la ligne du libellé l'affiche. */
+        final TextView n = muted(note);
+        final String key = "tile:" + label + ":" + note;
+        n.setVisibility(infoOpen.contains(key) ? View.VISIBLE : View.GONE);
+        TextView b = text("ⓘ", 18, muted, false);
+        b.setGravity(Gravity.CENTER);
+        b.setMinimumWidth(dp(36));
+        b.setMinimumHeight(dp(28));
+        b.setContentDescription("Afficher ou masquer le détail");
+        b.setOnClickListener(v -> {
+            boolean open = n.getVisibility() != View.VISIBLE;
+            n.setVisibility(open ? View.VISIBLE : View.GONE);
+            if (open) infoOpen.add(key); else infoOpen.remove(key);
+        });
+        LinearLayout h = hbox();
+        TextView lb = muted(label);
+        lb.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        h.addView(lb);
+        h.addView(b);
+        t.addView(h);
         t.addView(text(value, 20, fg, true));
-        if (note != null && !note.isEmpty()) t.addView(muted(note));
+        t.addView(n);
         return t;
     }
 

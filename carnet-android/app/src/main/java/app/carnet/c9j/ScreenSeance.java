@@ -174,7 +174,7 @@ final class ScreenSeance {
             Rules.Zones z = R.zones(asOf);
             int[] rg = "frac".equals(cp.type) ? z.hard : z.easy;
             if (rg == null) ui.add(p, ui.banner("info", "Aucune FC max enregistrée : renseigne-la dans le Profil pour obtenir ta zone cible en bpm."));
-            else ui.add(p, ui.tile("Zone cible (estimation)", rg[0] + " à " + rg[1] + " bpm", "frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max")));
+            else ui.add(p, ui.tile("Zone cible", rg[0] + " à " + rg[1] + " bpm", "Estimation : " + ("frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"))));
             ui.add(p, ui.row(
                 ui.tile("FC max de référence", z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—", Rules.fcmaxLabel(z.fmax)),
                 ui.tile("FC de repos de référence", z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—", Rules.restLabel(z.frest))));
