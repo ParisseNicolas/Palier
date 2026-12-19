@@ -197,3 +197,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Un jour sans mesure (0 pas) compte comme non atteint dans « n/jours écoulés » mais est exclu de la moyenne. Les jours avant l'activation du comptage (version 1.8) apparaissent donc à zéro.
 - Lecture de l'assistant, à confirmer : « suivi sur le cycle » désigne le cycle de 9 jours du programme (ton exemple montrait 7 jours de la semaine).
 - Testé (tests/StepsCheck.java, 27 vérifications) : jours atteints (7'000 exactement compte), moyenne des jours mesurés, cycle futur, aucun jour mesuré. Compilation OK. NON testé : l'affichage des cercles, de la coche et des boutons sur téléphone.
+
+## Version 2.0 : textes d'aide masqués (ⓘ)
+- Les textes explicatifs (règles de calcul, légendes de courbes, notes sur les charges, consignes de mesure, explications du compteur de pas) sont masqués par défaut. Une icône ⓘ apparaît en haut à droite de la carte concernée (ou sur une ligne à part quand il n'y a pas de titre) : un toucher déroule tous les textes d'aide de la carte, un second les replie. L'état ouvert est gardé tant que l'application reste ouverte.
+- Profil, carte « Aide » : « Affichées » ou « Masquées ». Masquées : ni icône ni texte (le réglage lui-même reste dans le Profil pour revenir en arrière). Réglage stocké dans les préférences de l'application, pas dans la sauvegarde.
+- Restent visibles volontairement : valeurs et statuts, erreurs et avertissements, consignes de sécurité (effort maximal, symptômes), « Estimation de forme, pas un avis médical », avertissement sur la sauvegarde (ne pas la déposer dans un dépôt public) et information sur le bouton de mise à jour (contact de github.com, aucune donnée de santé envoyée).
+- Compilation OK, tests existants OK. NON testé : l'affichage de l'icône, le déroulé, le remplacement du titre par une ligne titre plus icône, le réglage Profil (aucun test possible ici hors téléphone).

@@ -122,7 +122,7 @@ final class ScreenSeance {
             ui.add(p, wh);
             if (warmOpen) {
                 if (Double.isNaN(tm)) ui.add(p, ui.muted("Max non renseigné : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
-                else ui.add(p, ui.muted("TM = " + R.liftLabel(lid, tm) + " (max × coefficient TM des réglages)."));
+                else ui.info(p, "TM = " + R.liftLabel(lid, tm) + " (max × coefficient TM des réglages).");
                 ui.add(p, ui.p(Warmup.CARDIO_MIN + " min de cardio (chrono, sans mesure de FC)"));
                 for (Warmup.Set ws : Warmup.sets(tm, R.inc()))
                     ui.add(p, ui.p(ws.reps + " × " + ws.pct + " % TM" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
@@ -178,7 +178,7 @@ final class ScreenSeance {
             ui.add(p, ui.row(
                 ui.tile("FC max de référence", z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—", Rules.fcmaxLabel(z.fmax)),
                 ui.tile("FC de repos de référence", z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—", Rules.restLabel(z.frest))));
-            ui.add(p, ui.muted("Ces valeurs sont mesurées, pas saisies."));
+            ui.info(p, "Ces valeurs sont mesurées, pas saisies.");
             ui.add(p, ui.button("🚀 Go !", "primary", v -> {
                 if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
                 ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di));

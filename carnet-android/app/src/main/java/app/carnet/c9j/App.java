@@ -48,6 +48,9 @@ public class App extends Application {
     void forgetBelt() { prefs().edit().remove("beltAddr").remove("beltName").apply(); }
 
     /* mesure du matin : position choisie (comme carnet9j-am-pos du site) et jour où la mesure a été écartée (mémoire du processus) */
+    boolean helpOn() { return prefs().getBoolean("helpOn", true); }
+    void helpOn(boolean v) { prefs().edit().putBoolean("helpOn", v).apply(); }
+
     String amPos() { return "assis".equals(prefs().getString("amPos", "allonge")) ? "assis" : "allonge"; }
     void amPos(String p) { prefs().edit().putString("amPos", "assis".equals(p) ? "assis" : "allonge").apply(); }
     /** Jour (AAAA-MM-JJ) où l'utilisateur a touché « Pas de mesure aujourd'hui » ; conservé entre deux démarrages. */

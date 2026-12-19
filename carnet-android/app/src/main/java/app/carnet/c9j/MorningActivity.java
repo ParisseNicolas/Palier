@@ -136,7 +136,7 @@ public class MorningActivity extends Activity {
         seg.addView(bA, new LinearLayout.LayoutParams(0, -2, 1f));
         seg.addView(bS, new LinearLayout.LayoutParams(0, -2, 1f));
         add(seg);
-        add(ui.muted("Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin."));
+        ui.info(body, "Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin.");
         add(ui.button("Commencer", "primary", v -> withPerms(app.beltAddr() == null, this::begin)));
         add(ui.button("Pas de mesure aujourd'hui", "plain", v -> skipToday()));
     }
@@ -248,7 +248,7 @@ public class MorningActivity extends Activity {
 
     private void buildConnect() {
         body.addView(ui.text("Connexion à la ceinture", 20, ui.fg, true));
-        add(ui.muted("Ceinture mise, sangle humide. Reste immobile."));
+        ui.info(body, "Ceinture mise, sangle humide. Reste immobile.");
         add(ui.button("Annuler", "plain", v -> fail("Mesure arrêtée.")));
     }
 
@@ -259,7 +259,7 @@ public class MorningActivity extends Activity {
         vPhase = ui.text("Installe-toi", 20, ui.fg, true);
         vPhase.setGravity(Gravity.CENTER);
         add(vPhase);
-        add(ui.muted("Tu peux fermer les yeux. L'écran reste allumé."));
+        ui.info(body, "Tu peux fermer les yeux. L'écran reste allumé.");
         add(ui.button("Arrêter", "plain", v -> fail("Mesure arrêtée.")));
     }
 

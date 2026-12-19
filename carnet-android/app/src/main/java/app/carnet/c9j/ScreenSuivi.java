@@ -49,7 +49,7 @@ final class ScreenSuivi {
             boolean bad = al.contains("bad"), enough = al.contains("ok") || bad;
             if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs, FC de repos au-dessus de la base et, si elle est mesurée, HRV sous la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
             else if (enough) root.addView(ui.banner("ok", "Aucune alerte de surcharge sur les cycles analysés."));
-            else root.addView(ui.banner("info", "L'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position)."));
+            else ui.info(root, "L'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position).");
             root.addView(pm);
 
             Rules.Base b = R.baseInfo();
@@ -67,7 +67,7 @@ final class ScreenSuivi {
             }
             ui.add(pc, ui.table(new String[]{"Cycle", "Force", "Cardio (min)", "Écart reps", "FC repos moy.", "HRV 7 j", "Alerte"}, rows, 92));
             double thr = Rules.num(Rules.get(st.get("settings"), "rhrThreshold"));
-            ui.add(pc, ui.muted("Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles, et, quand la HRV est mesurée, HRV 7 jours (ln RMSSD des 7 derniers jours du cycle) sous la limite basse sur ces 2 cycles. Sans base HRV ou sans 3 mesures dans la fenêtre, la règle d'origine s'applique seule."));
+            ui.info(pc, "Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles, et, quand la HRV est mesurée, HRV 7 jours (ln RMSSD des 7 derniers jours du cycle) sous la limite basse sur ces 2 cycles. Sans base HRV ou sans 3 mesures dans la fenêtre, la règle d'origine s'applique seule.");
             root.addView(pc);
 
             LinearLayout pb = ui.panel("Minutes de cardio par cycle", "Gris : prévu, bleu : fait");
@@ -179,7 +179,8 @@ final class ScreenSuivi {
         lp.setMargins(0, ui.dp(8), 0, ui.dp(8));
         p.addView(ring, lp);
         long y = Steps.of(h.state(), Rules.addDays(R.today(), -1));
-        ui.add(p, ui.muted("Hier : " + Steps.fmt(y) + " pas. Compteur du téléphone : seuls comptent les pas faits avec le téléphone sur toi, relevés à chaque ouverture et à minuit. Un redémarrage du téléphone ou une alarme retardée peut déplacer quelques pas d'un jour à l'autre."));
+        ui.add(p, ui.muted("Hier : " + Steps.fmt(y) + " pas."));
+        ui.info(p, "Compteur du téléphone : seuls comptent les pas faits avec le téléphone sur toi, relevés à chaque ouverture et à minuit. Un redémarrage du téléphone ou une alarme retardée peut déplacer quelques pas d'un jour à l'autre.");
         return p;
     }
 
@@ -216,7 +217,7 @@ final class ScreenSuivi {
         prev.setEnabled(c > 0);
         next.setEnabled(c < cur);
         ui.add(p, ui.row(prev, next));
-        ui.add(p, ui.muted("Un jour sans mesure compte comme 0 pas dans les cercles mais pas dans la moyenne. Coche verte : objectif atteint."));
+        ui.info(p, "Un jour sans mesure compte comme 0 pas dans les cercles mais pas dans la moyenne. Coche verte : objectif atteint.");
         return p;
     }
 
@@ -241,8 +242,8 @@ final class ScreenSuivi {
         Double last = R.ln7(t, b == null ? null : b.pos);
         ui.add(p, ui.chart(ChartPrims.hrv(pts, avg, from, t, b == null ? null : Double.valueOf(b.m - Rules.HRV_K * b.sd), b == null ? null : Double.valueOf(b.m + Rules.HRV_K * b.sd))));
         String state = last == null || b == null ? "" : last < b.m - Rules.HRV_K * b.sd ? " : sous la plage (HRV basse)" : last > b.m + Rules.HRV_K * b.sd ? " : au-dessus de la plage" : " : dans la plage";
-        ui.add(p, ui.muted("90 derniers jours. Points : une mesure par jour (cercle allongé, losange assis). Ligne orange : moyenne des 7 derniers jours. Zone teintée : plage de normalité personnelle (base ± 0,5 écart-type, seuil de changement significatif)."
-            + (last == null ? " Moyenne 7 jours : au moins 3 mesures nécessaires." : " Moyenne 7 jours : " + Rules.fmt(last, 2) + state + ".")));
+        ui.info(p, "90 derniers jours. Points : une mesure par jour (cercle allongé, losange assis). Ligne orange : moyenne des 7 derniers jours. Zone teintée : plage de normalité personnelle (base ± 0,5 écart-type, seuil de changement significatif)."
+            + (last == null ? " Moyenne 7 jours : au moins 3 mesures nécessaires." : " Moyenne 7 jours : " + Rules.fmt(last, 2) + state + "."));
         return p;
     }
 
@@ -277,6 +278,6 @@ final class ScreenSuivi {
         Rules.Base b = R.baseInfo();
         ui.add(box, ui.muted("Du " + Rules.dshort(from) + " au " + Rules.dshort(to) + " · " + pts.size() + " mesure" + (pts.size() > 1 ? "s" : "") + " · moyenne " + Rules.fmt(Rules.mean(hv), 1) + " bpm"));
         ui.add(box, ui.chart(ChartPrims.rhr(pts, from, to, b == null ? null : b.v)));
-        ui.add(box, ui.muted("Une mesure par jour (la dernière enregistrée). Cercle : allongé, losange : assis."));
+        ui.info(box, "Une mesure par jour (la dernière enregistrée). Cercle : allongé, losange : assis.");
     }
 }

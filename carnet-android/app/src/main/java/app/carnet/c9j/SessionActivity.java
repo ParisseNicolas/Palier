@@ -304,7 +304,7 @@ public class SessionActivity extends Activity {
         vReadyInfo = ui.p("");
         add(vReadyInfo);
         add(ui.p("Mets-toi en selle, puis touche Démarrer. Le décompte de 5 secondes commence aussitôt."));
-        add(ui.muted("L'écran peut se verrouiller : le minuteur et la voix continuent. Volume audible."));
+        ui.info(body, "L'écran peut se verrouiller : le minuteur et la voix continuent. Volume audible.");
         Button go = ui.button(ramp ? "Démarrer le test" : "Démarrer", "primary", v -> SessionService.go());
         go.setTag("go");
         add(go);
@@ -443,7 +443,7 @@ public class SessionActivity extends Activity {
             for (Integer x : r.ser) ser.add(x == null ? null : (Object) Double.valueOf(x));
             add(ui.chart(guidedChart(ser, r.rec, SessionService.S.g.easy, SessionService.S.g.hard, Math.max(st.activeS, r.ser.size() * Series.BIN), st.activeS, 110)));
         }
-        add(ui.muted("La moyenne porte sur toute la séance, échauffement compris, hors pauses."));
+        ui.info(body, "La moyenne porte sur toute la séance, échauffement compris, hors pauses.");
         final Integer up = Guided.proposeFcmax(app.rules, st, belt);
         if (up != null) {
             add(ui.muted("Ce maximum dépasse ta FC max retenue. Tu peux le valider comme nouvelle FC max."));

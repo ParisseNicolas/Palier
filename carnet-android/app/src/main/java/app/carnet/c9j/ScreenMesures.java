@@ -102,8 +102,9 @@ final class ScreenMesures {
             }
         }
         if (!rows.isEmpty()) ui.add(p, ui.table(ramp ? new String[]{"Phase", "Puissance", "FC fin (bpm)"} : new String[]{"Phase", "Durée", "FC moyenne (bpm)", "FC max (bpm)"}, rows, ramp ? 110 : 90));
-        ui.add(p, ui.muted("Courbe : moyenne par tranche de 5 s" + (kind.equals("guided") ? ", bande = zone cible des intervalles ou de l'allure calme" : ", traits = changements de palier") + ". "
-            + (ramp ? "FC fin : moyenne des 3 dernières tranches de la phase (JUGEMENT). " : "") + "FC max : médiane de 5 mesures consécutives. Estimation de forme, pas un avis médical."));
+        ui.info(p, "Courbe : moyenne par tranche de 5 s" + (kind.equals("guided") ? ", bande = zone cible des intervalles ou de l'allure calme" : ", traits = changements de palier") + ". "
+            + (ramp ? "FC fin : moyenne des 3 dernières tranches de la phase (JUGEMENT). " : "") + "FC max : médiane de 5 mesures consécutives.");
+        ui.add(p, ui.muted("Estimation de forme, pas un avis médical."));
         ui.add(p, ui.armed("Supprimer cette séance", "Confirmer la suppression", "danger", () -> { A.delMeasured(String.valueOf(cur.get("id"))); h.mesSel(null); h.changed(); h.render(); }));
         root.addView(p);
         return root;

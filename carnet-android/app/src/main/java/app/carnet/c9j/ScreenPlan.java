@@ -144,7 +144,7 @@ final class ScreenPlan {
                     ui.field("Série " + (si + 1) + " : %", Actions.show(Rules.at(x, 1)), null, true, false, v -> { String r = A.setPct(c, s, 1, v); h.changed(); refreshOv.run(); return r; })));
             }
         }
-        b1.addView(ui.muted("Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %."));
+        ui.info(b1, "Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %.");
         p1.addView(toggle(ui, "Afficher / masquer", b1));
         p1.addView(b1);
         root.addView(p1);
@@ -199,7 +199,7 @@ final class ScreenPlan {
         final Ui ui = h.ui();
         final Rules R = h.rules();
         LinearLayout p = ui.panel("Interruption", "Vacances, maladie, déplacement");
-        ui.add(p, ui.muted("Indique combien de jours tu n'as pas pu t'entraîner, jusqu'à aujourd'hui. La reprise proposée s'affiche avant d'être appliquée."));
+        ui.info(p, "Indique combien de jours tu n'as pas pu t'entraîner, jusqu'à aujourd'hui. La reprise proposée s'affiche avant d'être appliquée.");
         ui.add(p, ui.field("Durée de l'interruption (jours)", pDays, "par exemple 12", true, false, v -> { pDays = v; return null; }));
         ui.add(p, ui.button("Calculer la reprise", "plain", v -> {
             View f = ((android.app.Activity) ui.cx).getCurrentFocus();

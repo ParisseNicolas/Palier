@@ -30,8 +30,15 @@ final class ScreenProfil {
         ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
         ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
         ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le macro-cycle dans l'onglet Plan"));
-        ui.add(p0, ui.muted("Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas."));
+        ui.info(p0, "Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas.");
         root.addView(p0);
+
+        /* Aide */
+        LinearLayout pa = ui.panel("Aide", null);
+        ui.add(pa, labeled(ui, "Icônes d'aide (ⓘ)", ui.select(new String[]{"Affichées", "Masquées"}, App.get().helpOn() ? 0 : 1, i -> {
+            App.get().helpOn(i == 0); h.render(); })));
+        ui.add(pa, ui.muted("Affichées : une icône ⓘ en haut à droite d'une carte déroule son texte d'aide. Masquées : ni icône ni texte."));
+        root.addView(pa);
 
         /* Maxes de force */
         final LinearLayout pm = ui.panel("Maxes de force", "Charge maximale sur 1 répétition (1RM), mesurée ou estimée");
@@ -60,7 +67,7 @@ final class ScreenProfil {
             line.addView(f);
             ui.add(pm, line);
         }
-        ui.add(pm, ui.muted("Pour les tractions, saisis la charge totale pour 1 répétition (poids du corps plus lest)."));
+        ui.info(pm, "Pour les tractions, saisis la charge totale pour 1 répétition (poids du corps plus lest).");
         root.addView(pm);
 
         /* Cardio */
@@ -76,9 +83,9 @@ final class ScreenProfil {
                 ui.tile("Cardio facile (estimation)", z.easy[0] + " à " + z.easy[1] + " bpm", z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"),
                 ui.tile("Fractionné (estimation)", z.hard[0] + " à " + z.hard[1] + " bpm", "90 à 95 % de la FC max")));
             if (z.uth != null) ui.add(pc, ui.tile("VO2max estimée (formule d'Uth, 2004)", Rules.fmt(z.uth, 0) + " ml/kg/min", V != null ? "Comparaison avec ta valeur saisie : " + Rules.fmt(Rules.num(V.v)) : "Estimation grossière, à confirmer par un test"));
-            ui.add(pc, ui.muted("Pour chaque séance de l'onglet Séance, la FC de repos est celle du matin, sinon la moyenne des 7 jours précédents, sinon des 30 jours précédents."));
+            ui.info(pc, "Pour chaque séance de l'onglet Séance, la FC de repos est celle du matin, sinon la moyenne des 7 jours précédents, sinon des 30 jours précédents.");
         } else {
-            ui.add(pc, ui.muted("Enregistre une FC max ci-dessous pour obtenir tes zones en bpm."));
+            ui.info(pc, "Enregistre une FC max ci-dessous pour obtenir tes zones en bpm.");
         }
         List<Object> ch = Rules.l(st.get("cardioHist"));
         if (ch != null) {
@@ -101,7 +108,7 @@ final class ScreenProfil {
             Ramp.P rp = Ramp.prefs(st);
             Map<String, Object> pref = Rules.m(st.get("rampPrefs"));
             LinearLayout pr = ui.panel("Test rampe", "33 min 12 s, effort maximal");
-            ui.add(pr, ui.muted("Vélo affichant la puissance en watts. Échauffement 12 min 30, 10 paliers de 1 min, sprint de 37 s, retour au calme de 10 min. Annonces vocales et minuteur : ceinture connectée, l'écran peut se verrouiller."));
+            ui.info(pr, "Vélo affichant la puissance en watts. Échauffement 12 min 30, 10 paliers de 1 min, sprint de 37 s, retour au calme de 10 min. Annonces vocales et minuteur : ceinture connectée, l'écran peut se verrouiller.");
             ui.add(pr, ui.field("Échauffement et retour au calme (W)", pref == null ? "" : Actions.show(pref.get("warm")), "W", true, false, v -> { A.setRampPref("warm", v); h.changed(); h.render(); return null; }));
             ui.add(pr, ui.field("Palier 1 (W)", pref == null ? "" : Actions.show(pref.get("first")), "W", true, false, v -> { A.setRampPref("first", v); h.changed(); h.render(); return null; }));
             ui.add(pr, ui.muted("Pas entre paliers"));
@@ -134,7 +141,8 @@ final class ScreenProfil {
             h.changed(); h.render();
         }));
         ui.add(pf, msg);
-        ui.add(pf, ui.muted("Entre une valeur relevée lors d'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois. Estimation de forme, pas un avis médical. Le test rampe avec la ceinture viendra à l'étape 3."));
+        ui.add(pf, ui.muted("Estimation de forme, pas un avis médical."));
+        ui.info(pf, "Entre une valeur relevée lors d'un effort maximal. Les zones utilisent la plus haute valeur des 12 derniers mois.");
         List<Object> fl = Rules.l(st.get("fcmaxHist"));
         if (fl != null) {
             List<Integer> idx = new ArrayList<>();

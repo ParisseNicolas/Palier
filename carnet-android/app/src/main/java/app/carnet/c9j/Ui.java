@@ -123,10 +123,57 @@ final class Ui {
         l.setLayoutParams(lp);
         if (title != null) {
             TextView t = text(title, 20, fg, true);
+            t.setTag("panelTitle");
             l.addView(t);
             if (sub != null) l.addView(muted(sub));
         }
         return l;
+    }
+
+    /* ---------- textes d'aide (ⓘ) ---------- */
+    private final java.util.IdentityHashMap<LinearLayout, List<View>> infos = new java.util.IdentityHashMap<>();
+    private static final java.util.Set<String> infoOpen = new java.util.HashSet<>();
+
+    /** Texte d'aide masqué par défaut. Une icône ⓘ (en haut à droite de la carte, ou sur une ligne à part) l'affiche.
+     *  Si l'aide est désactivée dans le Profil, ni l'icône ni le texte n'existent. */
+    void info(LinearLayout parent, String text) {
+        if (text == null || text.isEmpty() || !App.get().helpOn()) return;
+        TextView t = muted(text);
+        t.setVisibility(View.GONE);
+        List<View> l = infos.get(parent);
+        if (l == null) {
+            final List<View> fl = new java.util.ArrayList<>();
+            l = fl;
+            infos.put(parent, fl);
+            TextView b = text("ⓘ", 20, muted, false);
+            b.setGravity(Gravity.CENTER);
+            b.setMinimumWidth(dp(44));
+            b.setMinimumHeight(dp(36));
+            b.setContentDescription("Afficher ou masquer l'aide");
+            b.setOnClickListener(v -> {
+                boolean open = fl.get(0).getVisibility() != View.VISIBLE;
+                for (View x : fl) x.setVisibility(open ? View.VISIBLE : View.GONE);
+                String k = ((TextView) fl.get(0)).getText().toString();
+                if (open) infoOpen.add(k); else infoOpen.remove(k);
+            });
+            View first = parent.getChildCount() > 0 ? parent.getChildAt(0) : null;
+            if (first != null && "panelTitle".equals(first.getTag())) {
+                parent.removeViewAt(0);
+                LinearLayout h = hbox();
+                first.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+                h.addView(first);
+                h.addView(b);
+                parent.addView(h, 0);
+            } else {
+                LinearLayout h = hbox();
+                h.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                h.addView(b);
+                add(parent, h);
+            }
+        }
+        l.add(t);
+        add(parent, t);
+        if (infoOpen.contains(((TextView) l.get(0)).getText().toString())) t.setVisibility(View.VISIBLE);
     }
 
     LinearLayout add(LinearLayout parent, View v) {
