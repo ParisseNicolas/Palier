@@ -54,6 +54,8 @@ public class App extends Application {
     String amPos() { return "assis".equals(prefs().getString("amPos", "allonge")) ? "assis" : "allonge"; }
     void amPos(String p) { prefs().edit().putString("amPos", "assis".equals(p) ? "assis" : "allonge").apply(); }
     /** Jour (AAAA-MM-JJ) où l'utilisateur a touché « Pas de mesure aujourd'hui » ; conservé entre deux démarrages. */
+    String weightSkipDay() { return prefs().getString("weightSkipDay", ""); }
+    void weightSkip(String day) { prefs().edit().putString("weightSkipDay", day == null ? "" : day).apply(); }
     String amDismissedDay() { return prefs().getString("amDismissedDay", ""); }
     void amDismissToday(String day) { prefs().edit().putString("amDismissedDay", day == null ? "" : day).apply(); }
     /** Vrai tant que l'écran de mesure du matin existe : évite de le rouvrir pendant qu'il est déjà là. */

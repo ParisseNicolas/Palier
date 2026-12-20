@@ -36,6 +36,7 @@ final class ScreenSuivi {
         ui.add(pm, ui.button((nm == 0 ? "Aucune séance" : nm + (nm > 1 ? " séances" : " séance")) + " ›", "plain", v -> h.go("mesures")));
 
         root.addView(stepsPanel(h));
+        root.addView(weightPanel(h));
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Suivi", null);
             ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
@@ -168,6 +169,43 @@ final class ScreenSuivi {
             t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";
         }
         return day + " · " + t + " · " + (done ? "fait" : "non terminé");
+    }
+
+    private static int weightDays = 90;   // période affichée ; mémoire seulement
+
+    /** Poids du matin : dernier poids et IMC sur une ligne, courbe (points, moyenne sur 7 jours, objectif). */
+    private static View weightPanel(final Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final Map<String, Object> st = h.state();
+        LinearLayout p = ui.panel("Poids", null);
+        ui.info(p, "Une pesée par jour (la dernière notée), proposée après la mesure de FC du matin. Courbe orange : moyenne des 7 derniers jours. IMC = poids divisé par la taille au carré (taille à renseigner dans le Profil). Estimation de forme, pas un avis médical.");
+        java.util.TreeMap<String, Double> all = Weights.all(st);
+        if (all.isEmpty()) { ui.add(p, ui.muted("Aucun poids noté.")); return p; }
+        String today = R.today();
+        java.util.Map.Entry<String, Double> last = all.lastEntry();
+        double cm = Weights.height(st), imc = Weights.bmi(last.getValue(), cm);
+        ui.add(p, ui.oneLine(ui.bold(Rules.fmt(last.getValue()) + " kg" + (Rules.fin(imc) ? " · IMC " + Rules.fmt(imc, 1) : " · taille à noter dans le Profil") + " · " + Rules.dshort(last.getKey()))));
+        String[] lab = {"30 j", "90 j", "1 an", "Tout"};
+        int[] dd = {30, 90, 365, 0};
+        int cur = 1;
+        for (int i = 0; i < dd.length; i++) if (dd[i] == weightDays) cur = i;
+        ui.add(p, ui.select(lab, cur, i -> { weightDays = dd[i]; h.render(); }));
+        String from = weightDays > 0 ? Rules.addDays(today, -weightDays) : all.firstKey();
+        if (weightDays > 0 && from.compareTo(all.firstKey()) < 0) from = all.firstKey();
+        int span = Math.max(1, Rules.diffDays(from, today));
+        List<double[]> pts = new ArrayList<>(), avg = new ArrayList<>();
+        for (java.util.Map.Entry<String, Double> e : all.entrySet()) {
+            if (e.getKey().compareTo(from) < 0) continue;
+            double x = Rules.diffDays(from, e.getKey());
+            pts.add(new double[]{x, e.getValue()});
+            double s = 0; int n = 0;
+            for (java.util.Map.Entry<String, Double> f : all.subMap(Rules.addDays(e.getKey(), -6), true, e.getKey(), true).entrySet()) { s += f.getValue(); n++; }
+            avg.add(new double[]{x, s / n});
+        }
+        double g = Weights.goal(st);
+        ui.add(p, ui.chart(ChartPrims.weight(pts, avg, span, from, today, Rules.fin(g) ? Double.valueOf(g) : null)));
+        return p;
     }
 
     /** Pas du jour : cercle de progression vers l'objectif, nombre de pas au centre. */
