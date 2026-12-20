@@ -142,9 +142,11 @@ final class Ui {
         if (text == null || text.isEmpty() || !App.get().helpOn()) return;
         TextView t = muted(text);
         t.setTag("info");
-        ensureToggle(parent);
+        /* Seule une carte (ou le corps d'un écran) porte l'icône ; un conteneur interne reçoit seulement le texte,
+         * et la passe sweep() lui trouve la carte qui le contient. */
+        if ("panel".equals(parent.getTag())) ensureToggle(parent);
         add(parent, t);
-        t.setVisibility(infoOpen.contains(keyOf(parent)) ? View.VISIBLE : View.GONE);
+        t.setVisibility("panel".equals(parent.getTag()) && infoOpen.contains(keyOf(parent)) ? View.VISIBLE : View.GONE);
     }
 
     /** Texte d'aide d'une tuile : créé masqué, affiché par l'icône de la carte qui contient la tuile. */

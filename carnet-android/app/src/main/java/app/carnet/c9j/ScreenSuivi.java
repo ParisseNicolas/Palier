@@ -49,11 +49,11 @@ final class ScreenSuivi {
             boolean bad = al.contains("bad"), enough = al.contains("ok") || bad;
             if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs, FC de repos au-dessus de la base et, si elle est mesurée, HRV sous la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
             else if (enough) root.addView(ui.banner("ok", "Aucune alerte de surcharge sur les cycles analysés."));
-            else ui.info(root, "L'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position).");
             root.addView(pm);
 
             Rules.Base b = R.baseInfo();
             LinearLayout pc = ui.panel("Cycles", "Base FC de repos : " + (b != null ? Rules.fmt(b.v, 1) + " bpm (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "en attente de 7 mesures"));
+            if (!bad && !enough) ui.info(pc, "L'alerte demande 2 cycles avec des séances de force validées, des FC de repos mesurées le matin et une base (7 mesures du matin minimum, dans la même position).");
             List<View[]> rows = new ArrayList<>();
             for (int i = 0; i < stats.size(); i++) {
                 Rules.Stats s = stats.get(i);

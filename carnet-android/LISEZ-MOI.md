@@ -233,3 +233,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Tous les boutons « Supprimer » (séance mesurée, plan, charges ajoutées, FC max, séance guidée interrompue, entrées du Suivi) deviennent l'icône ✕. Les boutons à double appui gardent leur confirmation (le libellé change au premier appui).
 - Profil, Maxes de force : les repères J1, J2… et la ligne « Référence de calcul » sous chaque mouvement sont supprimés.
 - Compilation OK. NON testé sur téléphone.
+
+## Version 2.6 : correction de l'icône ⓘ (doublon et texte invisible)
+- Cause : dans « Pourcentages par cycle », le texte d'aide était rangé dans le corps replié (masqué) de la carte et recevait sa propre icône : deux icônes, et le texte restait caché tant que le corps n'était pas déplié.
+- Règle désormais : seule une carte (ou le corps d'un écran) porte une icône ; un conteneur interne ne reçoit que le texte, et la carte qui le contient fournit l'icône. Le texte du 70 % est placé dans la carte, sous le corps.
+- Même défaut corrigé ailleurs : le texte de l'alerte de surcharge (Suivi) était posé hors de toute carte, donc sans icône ; il est maintenant dans la carte « Cycles ». La note de la tuile « FC moyenne » d'une séance de cardio faite est retirée, car son icône aurait recouvert la bulle ✎.
+- Vérifié par lecture du code : les 45 appels `ui.info` (parents : cartes, corps d'écran, un conteneur du Suivi) et les tuiles avec détail (aucune dans un corps replié).
+- Compilation et tests existants OK. NON testé sur téléphone.

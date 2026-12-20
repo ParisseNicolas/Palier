@@ -79,6 +79,7 @@ public class MorningActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(ui.bg);
         body = ui.vbox();
+        body.setTag("panel");
         body.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(24));
         sv.addView(body);
         setContentView(sv);

@@ -103,6 +103,7 @@ public class SessionActivity extends Activity {
         scroll = new ScrollView(this);
         scroll.setBackgroundColor(ui.bg);
         body = ui.vbox();
+        body.setTag("panel");
         body.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(24));
         scroll.addView(body);
         setContentView(scroll);

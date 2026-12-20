@@ -260,7 +260,7 @@ final class ScreenSeance {
         LinearLayout l = ui.vbox();
         double avg = cl == null ? Double.NaN : Rules.num(cl.get("avgHR"));
         boolean has = cl != null && Rules.truthy(cl.get("hrFromBelt")) && Rules.fin(avg) && avg != 0;
-        l.addView(ui.tile("FC moyenne", Rules.fin(avg) && avg != 0 ? Rules.fmt(avg) + " bpm" : "—", "Mesurée en séance guidée, non modifiable"));
+        l.addView(ui.tile("FC moyenne", Rules.fin(avg) && avg != 0 ? Rules.fmt(avg) + " bpm" : "—", null));
         if (has) {
             double mx = Rules.num(cl.get("maxHR")), zs = Rules.num(cl.get("hrZoneS")), zt = Rules.num(cl.get("hrZoneTotalS"));
             l.addView(ui.tile("FC max de la séance", Rules.fin(mx) && mx != 0 ? Rules.fmt(mx) + " bpm" : "—", null));

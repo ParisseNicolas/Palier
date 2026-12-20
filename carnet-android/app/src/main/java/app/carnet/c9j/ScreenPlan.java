@@ -145,9 +145,9 @@ final class ScreenPlan {
                     ui.field("Série " + (si + 1) + " : %", Actions.show(Rules.at(x, 1)), null, true, false, v -> { String r = A.setPct(c, s, 1, v); h.changed(); refreshOv.run(); return r; })));
             }
         }
-        ui.info(b1, "Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %.");
         p1.addView(toggle(ui, "Afficher / masquer", b1));
         p1.addView(b1);
+        ui.info(p1, "Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %.");
         root.addView(p1);
 
         LinearLayout p2 = ui.panel("Cardio par jour", null);
