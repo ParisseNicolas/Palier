@@ -188,10 +188,10 @@ final class ChartPrims {
         return c;
     }
 
-    /* ---------- poids : points, moyenne 7 jours, objectif ---------- */
+    /* ---------- poids : même cadre que la FC de repos ; points, moyenne 7 jours, objectif ---------- */
     /** pts, avg : {jours depuis from, kg}. */
     static Chart weight(List<double[]> pts, List<double[]> avg, int spanDays, String from, String to, Double goal) {
-        final double W = 560, H = 170, L = 44, B = 24, T = 12, R = 12, ih = H - T - B, iw = W - L - R;
+        final double W = 560, H = 190, L = 40, B = 28, T = 12, R = 12, ih = H - T - B, iw = W - L - R;
         final int span = Math.max(1, spanDays);
         double mn = Double.POSITIVE_INFINITY, mx = Double.NEGATIVE_INFINITY;
         for (double[] q : pts) { mn = Math.min(mn, q[1]); mx = Math.max(mx, q[1]); }
@@ -212,14 +212,21 @@ final class ChartPrims {
             c.p.add(prim("line", "dash", L, y, W - R, y));
             c.p.add(text(W - R, y - 5, "end", "objectif " + Rules.fmt(goal, 1), "force"));
         }
-        if (avg.size() > 1) {
-            double[] xy = new double[avg.size() * 2];
-            for (int i = 0; i < avg.size(); i++) { xy[2 * i] = X.applyAsDouble(avg.get(i)[0]); xy[2 * i + 1] = Y.applyAsDouble(avg.get(i)[1]); }
+        List<List<double[]>> seg = new ArrayList<>();
+        List<double[]> cur = new ArrayList<>();
+        for (int i = 0; i < avg.size(); i++) {
+            if (i > 0 && avg.get(i)[0] - avg.get(i - 1)[0] > 7) { seg.add(cur); cur = new ArrayList<>(); }
+            cur.add(avg.get(i));
+        }
+        if (!cur.isEmpty()) seg.add(cur);
+        for (List<double[]> g : seg) if (g.size() > 1) {
+            double[] xy = new double[g.size() * 2];
+            for (int i = 0; i < g.size(); i++) { xy[2 * i] = X.applyAsDouble(g.get(i)[0]); xy[2 * i + 1] = Y.applyAsDouble(g.get(i)[1]); }
             c.p.add(prim("polyline", "force", xy));
         }
-        if (span <= 400 || pts.size() <= 60) for (double[] q : pts) c.p.add(prim("circle", "cardio", X.applyAsDouble(q[0]), Y.applyAsDouble(q[1]), 3));
-        c.p.add(text(L, H - 7, "start", Rules.dshort(from), "text"));
-        c.p.add(text(W - R, H - 7, "end", Rules.dshort(to), "text"));
+        if (span <= 120 || pts.size() <= 40) for (double[] q : pts) c.p.add(prim("circle", "cardio", X.applyAsDouble(q[0]), Y.applyAsDouble(q[1]), 3.5));
+        c.p.add(text(L, H - 9, "start", Rules.dshort(from), "text"));
+        c.p.add(text(W - R, H - 9, "end", Rules.dshort(to), "text"));
         return c;
     }
 

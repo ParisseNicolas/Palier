@@ -171,40 +171,50 @@ final class ScreenSuivi {
         return day + " · " + t + " · " + (done ? "fait" : "non terminé");
     }
 
-    private static int weightDays = 90;   // période affichée ; mémoire seulement
-
-    /** Poids du matin : dernier poids et IMC sur une ligne, courbe (points, moyenne sur 7 jours, objectif). */
+    /** Poids du matin : mêmes réglages de période que la FC de repos (30 j, 90 j, 1 an, Tout, période précédente et suivante). */
     private static View weightPanel(final Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
         final Map<String, Object> st = h.state();
         LinearLayout p = ui.panel("Poids", null);
-        ui.info(p, "Une pesée par jour (la dernière notée), proposée après la mesure de FC du matin. Courbe orange : moyenne des 7 derniers jours. IMC = poids divisé par la taille au carré (taille à renseigner dans le Profil). Estimation de forme, pas un avis médical.");
+        ui.info(p, "Une pesée par jour (la dernière notée), proposée après la mesure de FC du matin. Courbe orange : moyenne des 7 derniers jours (coupée après plus de 7 jours sans pesée). IMC = poids divisé par la taille au carré (taille à renseigner dans le Profil). La période choisie est la même que pour la FC de repos. Estimation de forme, pas un avis médical.");
         java.util.TreeMap<String, Double> all = Weights.all(st);
         if (all.isEmpty()) { ui.add(p, ui.muted("Aucun poids noté.")); return p; }
-        String today = R.today();
         java.util.Map.Entry<String, Double> last = all.lastEntry();
         double cm = Weights.height(st), imc = Weights.bmi(last.getValue(), cm);
         ui.add(p, ui.oneLine(ui.bold(Rules.fmt(last.getValue()) + " kg" + (Rules.fin(imc) ? " · IMC " + Rules.fmt(imc, 1) : " · taille à noter dans le Profil") + " · " + Rules.dshort(last.getKey()))));
-        String[] lab = {"30 j", "90 j", "1 an", "Tout"};
-        int[] dd = {30, 90, 365, 0};
-        int cur = 1;
-        for (int i = 0; i < dd.length; i++) if (dd[i] == weightDays) cur = i;
-        ui.add(p, ui.select(lab, cur, i -> { weightDays = dd[i]; h.render(); }));
-        String from = weightDays > 0 ? Rules.addDays(today, -weightDays) : all.firstKey();
-        if (weightDays > 0 && from.compareTo(all.firstKey()) < 0) from = all.firstKey();
-        int span = Math.max(1, Rules.diffDays(from, today));
+        String t = R.today(), first = all.firstKey(), from, to;
+        boolean allR = range == 0;
+        if (allR) { from = first; to = t; }
+        else { to = Rules.addDays(t, -off * range); from = Rules.addDays(to, -(range - 1)); }
+        int[] vals = {30, 90, 365, 0};
+        String[] labs = {"30 j", "90 j", "1 an", "Tout"};
+        View[] bs = new View[4];
+        for (int i = 0; i < 4; i++) {
+            final int v = vals[i];
+            bs[i] = ui.button((range == v ? "● " : "") + labs[i], "small", x -> { range = v; off = 0; h.render(); });
+        }
+        ui.add(p, ui.row(bs));
+        View prev = ui.button("◀ Période précédente", "small", x -> { off += 1; h.render(); });
+        View next = ui.button("Période suivante ▶", "small", x -> { off = Math.max(0, off - 1); h.render(); });
+        prev.setEnabled(!(allR || from.compareTo(first) <= 0));
+        next.setEnabled(!(allR || off == 0));
+        ui.add(p, ui.row(prev, next));
         List<double[]> pts = new ArrayList<>(), avg = new ArrayList<>();
+        List<Double> vv = new ArrayList<>();
         for (java.util.Map.Entry<String, Double> e : all.entrySet()) {
-            if (e.getKey().compareTo(from) < 0) continue;
+            if (e.getKey().compareTo(from) < 0 || e.getKey().compareTo(to) > 0) continue;
             double x = Rules.diffDays(from, e.getKey());
             pts.add(new double[]{x, e.getValue()});
+            vv.add(e.getValue());
             double s = 0; int n = 0;
             for (java.util.Map.Entry<String, Double> f : all.subMap(Rules.addDays(e.getKey(), -6), true, e.getKey(), true).entrySet()) { s += f.getValue(); n++; }
             avg.add(new double[]{x, s / n});
         }
+        if (pts.isEmpty()) { ui.add(p, ui.muted("Aucun poids sur cette période.")); return p; }
+        ui.add(p, ui.muted("Du " + Rules.dshort(from) + " au " + Rules.dshort(to) + " · " + pts.size() + " pesée" + (pts.size() > 1 ? "s" : "") + " · moyenne " + Rules.fmt(Rules.mean(vv), 1) + " kg"));
         double g = Weights.goal(st);
-        ui.add(p, ui.chart(ChartPrims.weight(pts, avg, span, from, today, Rules.fin(g) ? Double.valueOf(g) : null)));
+        ui.add(p, ui.chart(ChartPrims.weight(pts, avg, Math.max(1, Rules.diffDays(from, to)), from, to, Rules.fin(g) ? Double.valueOf(g) : null)));
         return p;
     }
 
@@ -316,11 +326,11 @@ final class ScreenSuivi {
         View[] bs = new View[4];
         for (int i = 0; i < 4; i++) {
             final int v = vals[i];
-            bs[i] = ui.button((range == v ? "● " : "") + labs[i], "small", x -> { range = v; off = 0; fillRhr(h, box); });
+            bs[i] = ui.button((range == v ? "● " : "") + labs[i], "small", x -> { range = v; off = 0; h.render(); });
         }
         ui.add(box, ui.row(bs));
-        View prev = ui.button("◀ Période précédente", "small", x -> { off += 1; fillRhr(h, box); });
-        View next = ui.button("Période suivante ▶", "small", x -> { off = Math.max(0, off - 1); fillRhr(h, box); });
+        View prev = ui.button("◀ Période précédente", "small", x -> { off += 1; h.render(); });
+        View next = ui.button("Période suivante ▶", "small", x -> { off = Math.max(0, off - 1); h.render(); });
         prev.setEnabled(!(allR || from.compareTo(first) <= 0));
         next.setEnabled(!(allR || off == 0));
         ui.add(box, ui.row(prev, next));

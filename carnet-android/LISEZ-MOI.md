@@ -280,3 +280,6 @@ Ensuite, les mises à jour se font par le bouton.
 - **Suivi, carte « Poids »** : dernier poids, IMC (si la taille est notée), période 30 j, 90 j, 1 an ou Tout, courbe avec points, moyenne 7 jours (orange) et ligne d'objectif. Aucun graphique de taille : la taille ne varie pas, elle n'est qu'un réglage.
 - Données : état, clés `weights` {date: kg} et `body` {height, goal}. Aucune donnée personnelle dans le dépôt : l'historique s'importe depuis le téléphone.
 - Testé (tests/WeightsCheck.java, 23 vérifications, données d'exemple fictives) : import des formats « oct..29 », « mars.03 », « janv..05 », « févr..01 », « déc..01 », lignes ignorées, un jour = une pesée, réimport sans doublon, IMC, garde-fous de taille et de poids, graphique. NON testé sur téléphone : fenêtre, graphique, import réel de ~125 lignes.
+
+## Version 3.1.1
+- Carte « Poids » alignée sur la FC de repos : même cadre de graphique (mêmes dimensions et même axe horizontal daté), mêmes réglages de période (30 j, 90 j, 1 an, Tout, période précédente et suivante) et même ligne « Du … au … · n pesées · moyenne ». La période est partagée : la changer dans une carte la change dans l'autre (rendu complet de l'écran). Moyenne 7 jours coupée après plus de 7 jours sans pesée. Compilation et WeightsCheck OK, NON testé sur téléphone.
