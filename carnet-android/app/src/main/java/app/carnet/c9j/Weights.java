@@ -61,7 +61,7 @@ final class Weights {
     /** IMC = poids (kg) divisé par la taille (m) au carré. NaN si la taille manque. */
     static double bmi(double kg, double cm) { return Rules.fin(kg) && Rules.fin(cm) && cm > 0 ? kg / Math.pow(cm / 100.0, 2) : Double.NaN; }
 
-    /** Import de texte « 70,4; oct..29 2025 07:00; note » (une ligne par pesée). Les lignes sans date reconnue sont ignorées. */
+    /** Import de texte « 80,0; oct..01 2030 07:00; note » (une ligne par pesée). Les lignes sans date reconnue sont ignorées. */
     static final class Imported { final TreeMap<String, Double> data = new TreeMap<>(); int skipped; }
 
     static Imported parse(String text) {
