@@ -249,3 +249,9 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 2.7.1
 - Correction : le « sur … » du temps dans la zone reste la durée prévue (50:00 pour un fractionné de 50 min), et non la durée mesurée. Test ajouté : séance arrêtée à 25 min, « sur 50:00 ». Séances déjà enregistrées : inchangées.
+
+## Version 2.8 : une seule carte « Pas »
+- « Pas du jour » et « Pas sur le cycle » fusionnées en une carte « Pas » : cercle du jour (plus petit, 150 dp au lieu de 200), puis une ligne « n/m jours à 7'000 pas · moyenne X pas », les 9 cercles du cycle, et une ligne de navigation « ◀ Cycle 5/3/1 · 18 déc. au 26 déc. ▶ ».
+- Supprimés comme redondants : le sous-titre « Objectif 7'000 pas » (repris dans le cercle : « ✓ objectif 7'000 » ou « sur 7'000 »), la ligne « Hier : n pas » (visible dans le cercle de la veille), le grand « 1/3 » et sa phrase, les libellés « Cycle précédent / suivant », le second titre et sa date.
+- Sans autorisation d'activité physique : la carte ne montre que le bouton d'autorisation, comme avant.
+- Compilation OK. NON testé sur téléphone.
