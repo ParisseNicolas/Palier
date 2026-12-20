@@ -230,7 +230,8 @@ final class ScreenSuivi {
         final Ui ui = h.ui();
         final Rules R = h.rules();
         Rules.HBase b = R.hrvBaseInfo();
-        LinearLayout p = ui.panel("HRV du matin (ln RMSSD)", b != null ? "Base " + Rules.fmt(b.m, 2) + " ± " + Rules.fmt(Rules.HRV_K * b.sd, 2) + " (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "Base en attente de 7 mesures avec HRV");
+        LinearLayout p = ui.panel("HRV du matin", null);
+        ui.info(p, ("Mesure : ln RMSSD (logarithme naturel de la variabilité de la FC). " + (b != null ? "Base " + Rules.fmt(b.m, 2) + " ± " + Rules.fmt(Rules.HRV_K * b.sd, 2) + " (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "Base en attente de 7 mesures avec HRV")));
         List<Rules.Meas> all = new ArrayList<>();
         for (Rules.Meas m : R.measures()) if (m.ln != null) all.add(m);
         if (all.isEmpty()) { ui.add(p, ui.muted("Aucune mesure de HRV.")); ui.info(p, "Elle vient de la mesure du matin avec la ceinture."); return p; }

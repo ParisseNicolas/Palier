@@ -255,3 +255,6 @@ Ensuite, les mises à jour se font par le bouton.
 - Supprimés comme redondants : le sous-titre « Objectif 7'000 pas » (repris dans le cercle : « ✓ objectif 7'000 » ou « sur 7'000 »), la ligne « Hier : n pas » (visible dans le cercle de la veille), le grand « 1/3 » et sa phrase, les libellés « Cycle précédent / suivant », le second titre et sa date.
 - Sans autorisation d'activité physique : la carte ne montre que le bouton d'autorisation, comme avant.
 - Compilation OK. NON testé sur téléphone.
+
+## Version 2.8.1
+- Suivi, carte HRV : le titre devient « HRV du matin » ; la ligne « Base 3,59 ± 0,15 (allongé, 7 mesures) » passe derrière l'icône ⓘ, précédée de la précision « ln RMSSD ». Compilation OK, NON testé sur téléphone.
