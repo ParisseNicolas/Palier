@@ -162,7 +162,8 @@ final class Guided {
             }
             if (T >= PREP) {
                 if (belt && !live) a.gapS += dt;
-                if (range != null) { a.zoneTotalS += dt; if (live && inZone(range, hr)) a.zoneS += dt; }
+                int[] sz = isFrac() ? hard : easy;   /* temps dans la zone : toute la séance, récupérations comprises (la FC met du temps à redescendre) */
+                if (sz != null) { a.zoneTotalS += dt; if (live && inZone(sz, hr)) a.zoneS += dt; }
             }
             if (belt && T >= PREP) {
                 if (!live && !lost) { lost = true; say("Signal perdu.", false); } else if (live) lost = false;

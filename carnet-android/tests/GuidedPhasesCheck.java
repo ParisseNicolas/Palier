@@ -40,6 +40,18 @@ public class GuidedPhasesCheck {
         sn = h.snap(2500000); eq(sn.n + "/" + sn.cur, "3/2", "pastilles : retour au calme");
         Guided k = new Guided("frac", 50, easy, hard, false); k.start(0);
         sn = k.snap(10000); eq(sn.n, 9, "fractionné : 9 pastilles");
+        // temps dans la zone : toute la séance, récupérations comprises
+        int[] cas = {170, 150, 128, 100};   // fractionné zone 165 à 175 ; facile zone 120 à 135
+        String[] kinds = {"frac", "frac", "facile", "facile"};
+        for (int q = 0; q < cas.length; q++) {
+            Guided z = new Guided(kinds[q], kinds[q].equals("frac") ? 50 : 45, easy, hard, true);
+            long t0 = 1000; z.start(t0);
+            for (int sec = 1; sec <= (int) z.end; sec++) { long now = t0 + sec * 1000L; z.onHr(now, cas[q], true); z.tick(now); }
+            Guided.Stats ss = Guided.stats(z.acc, z.gsT(t0 + (long) z.end * 1000L), z.end);
+            double total = z.end - 5;
+            if (q == 0 || q == 2) { eq(Math.abs(ss.zoneS - total) <= 2, true, "FC toujours dans la zone : tout compte (" + ss.zoneS + " sur " + ss.zoneTotalS + ")"); eq(Math.abs(ss.zoneTotalS - total) <= 2, true, "dénominateur = séance entière (" + ss.zoneTotalS + ")"); }
+            else eq(ss.zoneS, 0, "FC toujours hors zone : 0 (" + ss.zoneS + ")");
+        }
         System.out.println(bad == 0 ? "TOUT OK (" + ok + " vérifications)" : bad + " ECHEC(S)");
     }
 }

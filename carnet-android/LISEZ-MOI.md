@@ -240,3 +240,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Même défaut corrigé ailleurs : le texte de l'alerte de surcharge (Suivi) était posé hors de toute carte, donc sans icône ; il est maintenant dans la carte « Cycles ». La note de la tuile « FC moyenne » d'une séance de cardio faite est retirée, car son icône aurait recouvert la bulle ✎.
 - Vérifié par lecture du code : les 45 appels `ui.info` (parents : cartes, corps d'écran, un conteneur du Suivi) et les tuiles avec détail (aucune dans un corps replié).
 - Compilation et tests existants OK. NON testé sur téléphone.
+
+## Version 2.7 : temps dans la zone sur toute la séance guidée
+- Avant : seules les phases avec une zone comptaient (intervalles du fractionné, allure calme du facile). Maintenant : toutes les mesures de FC après le décompte comptent, récupérations, échauffement et retour au calme compris, avec la zone de la séance (haute en fractionné, calme en facile). Le « sur … » de la tuile devient la durée de séance mesurée, hors décompte, hors pauses.
+- Les messages d'allure (« Ralentis », etc.) gardent la zone de chaque phase.
+- Conséquence : le ratio baisse en fractionné (échauffement et retour au calme hors zone haute) et n'est comparable qu'entre séances de même type. Séances déjà enregistrées : inchangées (valeurs figées).
+- Testé (GuidedPhasesCheck, 18 vérifications) : FC toujours dans la zone, fractionné et facile : tout compte, dénominateur = séance entière ; FC toujours hors zone : 0. NON testé sur une vraie séance.
