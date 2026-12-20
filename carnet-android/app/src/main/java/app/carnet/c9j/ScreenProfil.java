@@ -36,7 +36,7 @@ final class ScreenProfil {
 
         /* Corps : taille, poids visé, poids du jour, import d'un historique */
         final LinearLayout pw = ui.panel("Corps", null);
-        ui.info(pw, "La taille sert à calculer l'IMC (poids divisé par la taille au carré). Le poids visé trace une ligne pointillée sur le graphique. L'import lit des lignes du type « 70,4; oct..29 2025 07:00 », une par pesée : colle ton historique, il reste sur ce téléphone.");
+        ui.info(pw, "La taille sert à calculer l'IMC (poids divisé par la taille au carré). Le poids visé trace une ligne pointillée sur le graphique. L'import lit des lignes du type « 80,0; oct..01 2030 07:00 », une par pesée : colle ton historique, il reste sur ce téléphone.");
         ui.add(pw, ui.field("Taille (cm)", Actions.show(Rules.get(st.get("body"), "height")), null, true, false, v -> { boolean ok = Weights.setBody(st, "height", v); h.changed(); return ok ? null : Actions.show(Rules.get(st.get("body"), "height")); }));
         ui.add(pw, ui.field("Poids visé (kg)", Actions.show(Rules.get(st.get("body"), "goal")), "facultatif", true, false, v -> { boolean ok = Weights.setBody(st, "goal", v); h.changed(); return ok ? null : Actions.show(Rules.get(st.get("body"), "goal")); }));
         Double wt = Weights.of(st, h.rules().today());
@@ -44,7 +44,7 @@ final class ScreenProfil {
             double kg = Rules.num(v);
             if (v.trim().isEmpty() || !Weights.plausible(kg)) return wt == null ? "" : Rules.fmt(wt);
             Weights.put(st, h.rules().today(), kg); h.changed(); return null; }));
-        final android.widget.EditText imp = ui.editText("", "Colle ici : 70,4; oct..29 2025 07:00", false, true, v -> null);
+        final android.widget.EditText imp = ui.editText("", "Colle ici : 80,0; oct..01 2030 07:00", false, true, v -> null);
         ui.add(pw, imp);
         ui.add(pw, ui.button("Importer l'historique", "small", v -> {
             Weights.Imported r = Weights.parse(imp.getText().toString());
