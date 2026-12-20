@@ -217,7 +217,7 @@ final class Guided {
         s.avg = a.n > 0 ? Integer.valueOf((int) Math.round(a.sum / a.n)) : null;
         s.max = a.best; s.raw = a.raw; s.n = a.n;
         s.activeS = (int) Math.max(0, Math.round(Math.min(T, end > 0 ? end : T) - PREP));
-        s.zoneS = (int) Math.round(a.zoneS); s.zoneTotalS = (int) Math.round(a.zoneTotalS); s.gapS = (int) Math.round(a.gapS);
+        s.zoneS = (int) Math.round(a.zoneS); s.zoneTotalS = end > 0 ? (int) Math.round(end - PREP) : (int) Math.round(a.zoneTotalS);   /* « sur » = durée prévue */ s.gapS = (int) Math.round(a.gapS);
         return s;
     }
 

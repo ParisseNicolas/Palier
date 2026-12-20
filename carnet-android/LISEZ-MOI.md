@@ -242,7 +242,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Compilation et tests existants OK. NON testé sur téléphone.
 
 ## Version 2.7 : temps dans la zone sur toute la séance guidée
-- Avant : seules les phases avec une zone comptaient (intervalles du fractionné, allure calme du facile). Maintenant : toutes les mesures de FC après le décompte comptent, récupérations, échauffement et retour au calme compris, avec la zone de la séance (haute en fractionné, calme en facile). Le « sur … » de la tuile devient la durée de séance mesurée, hors décompte, hors pauses.
+- Avant : seules les phases avec une zone comptaient (intervalles du fractionné, allure calme du facile). Maintenant : toutes les mesures de FC après le décompte comptent, récupérations, échauffement et retour au calme compris, avec la zone de la séance (haute en fractionné, calme en facile). Le « sur … » de la tuile reste la durée prévue de la séance (hors décompte), même si la séance est arrêtée plus tôt (version 2.7.1).
 - Les messages d'allure (« Ralentis », etc.) gardent la zone de chaque phase.
 - Conséquence : le ratio baisse en fractionné (échauffement et retour au calme hors zone haute) et n'est comparable qu'entre séances de même type. Séances déjà enregistrées : inchangées (valeurs figées).
 - Testé (GuidedPhasesCheck, 18 vérifications) : FC toujours dans la zone, fractionné et facile : tout compte, dénominateur = séance entière ; FC toujours hors zone : 0. NON testé sur une vraie séance.
+
+## Version 2.7.1
+- Correction : le « sur … » du temps dans la zone reste la durée prévue (50:00 pour un fractionné de 50 min), et non la durée mesurée. Test ajouté : séance arrêtée à 25 min, « sur 50:00 ». Séances déjà enregistrées : inchangées.

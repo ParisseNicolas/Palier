@@ -52,6 +52,12 @@ public class GuidedPhasesCheck {
             if (q == 0 || q == 2) { eq(Math.abs(ss.zoneS - total) <= 2, true, "FC toujours dans la zone : tout compte (" + ss.zoneS + " sur " + ss.zoneTotalS + ")"); eq(Math.abs(ss.zoneTotalS - total) <= 2, true, "dénominateur = séance entière (" + ss.zoneTotalS + ")"); }
             else eq(ss.zoneS, 0, "FC toujours hors zone : 0 (" + ss.zoneS + ")");
         }
+        // séance arrêtée à mi-parcours : le « sur » reste la durée prévue
+        Guided w = new Guided("frac", 50, easy, hard, true); w.start(1000);
+        for (int sec = 1; sec <= 1500; sec++) { long now = 1000 + sec * 1000L; w.onHr(now, 170, true); w.tick(now); }
+        Guided.Stats sw = Guided.stats(w.acc, w.gsT(1000 + 1500 * 1000L), w.end);
+        eq(sw.zoneTotalS, 3000, "arrêtée à 25 min : sur 50:00 prévues");
+        eq(sw.zoneS > 1400 && sw.zoneS < 1500, true, "temps dans la zone mesuré (" + sw.zoneS + ")");
         System.out.println(bad == 0 ? "TOUT OK (" + ok + " vérifications)" : bad + " ECHEC(S)");
     }
 }
