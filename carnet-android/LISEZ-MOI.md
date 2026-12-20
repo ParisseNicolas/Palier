@@ -268,3 +268,8 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 2.9.1
 - Toute croix ✕ de suppression demande maintenant une confirmation : un premier appui affiche « Supprimer ? » en rouge (4 s), un second appui, au moins 0,4 s plus tard, supprime. Concerne aussi les maxes, les entrées VO2max, les séries de force. Compilation OK, NON testé sur téléphone.
+
+## Version 3.0 : progression des maxes en graphiques
+- La liste datée (avec croix de suppression) est remplacée par un graphique par mouvement : titre sur une ligne « Squat · 120 kg (+10 kg depuis le 30 nov.) », puis des paliers (un point par changement de max) reliés, la valeur étant maintenue jusqu'à aujourd'hui. Axe horizontal commun à tous les mouvements (de la plus ancienne entrée à aujourd'hui), axe vertical propre à chaque mouvement.
+- Plus aucune suppression possible dans cette carte : le journal se remplit seul (saisie du max dans le Profil, fin de macro-cycle, interruption longue). Un mouvement sans entrée n'a pas de graphique. L'aide ⓘ de la carte l'explique.
+- Testé (tests/MaxChartCheck.java, 11 vérifications) : nombre de points et de courbes, prolongement à valeur constante, points dans le cadre, un seul palier, liste vide. NON testé : l'affichage sur téléphone (échelle, texte des axes).

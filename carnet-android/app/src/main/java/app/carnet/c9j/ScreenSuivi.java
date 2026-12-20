@@ -92,18 +92,27 @@ final class ScreenSuivi {
         List<Object> mh = Rules.l(st.get("maxHist"));
         if (mh != null && !mh.isEmpty()) {
             LinearLayout p = ui.panel("Progression des maxes", null);
-            int shown = 0;
-            for (int i = mh.size() - 1; i >= 0 && shown < 30; i--, shown++) {
-                final int ix = i;
-                Object e = mh.get(i);
-                String lift = String.valueOf(Rules.get(e, "lift")), nmL = lift;
-                for (String[] l : Actions.LIFTS) if (l[0].equals(lift)) nmL = l[1];
-                LinearLayout line = ui.hbox();
-                TextView t = ui.p1(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + nmL + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " kg");
-                t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-                line.addView(t);
-                line.addView(ui.delX(null, () -> { A.delMax(ix); h.changed(); h.render(); }));
-                ui.add(p, line);
+            ui.info(p, "Un graphique par mouvement : chaque palier est un changement de max (saisie dans le Profil, fin de macro-cycle ou interruption longue). Le journal se remplit tout seul.");
+            String today = R.today(), from = today;
+            for (Object e : mh) { String d = String.valueOf(Rules.get(e, "date")); if (d.compareTo(from) < 0) from = d; }
+            int span = Math.max(1, Rules.diffDays(from, today));
+            for (String[] l : Actions.LIFTS) {
+                List<double[]> pts = new ArrayList<>();
+                String first = null;
+                for (Object e : mh) {
+                    if (!l[0].equals(String.valueOf(Rules.get(e, "lift")))) continue;
+                    double v = Rules.num(Rules.get(e, "value"));
+                    String d = String.valueOf(Rules.get(e, "date"));
+                    if (!Rules.fin(v)) continue;
+                    if (first == null) first = d;
+                    pts.add(new double[]{Rules.diffDays(from, d), v});
+                }
+                if (pts.isEmpty()) continue;
+                pts.sort((x, y) -> Double.compare(x[0], y[0]));
+                double now = pts.get(pts.size() - 1)[1], was = pts.get(0)[1];
+                String head = l[1] + " · " + Rules.fmt(now) + " kg" + (pts.size() > 1 ? " (" + (now >= was ? "+" : "") + Rules.fmt(now - was) + " depuis le " + Rules.dshort(first) + ")" : "");
+                ui.add(p, ui.oneLine(ui.bold(head)));
+                ui.add(p, ui.chart(ChartPrims.maxes(pts, span, from, today)));
             }
             root.addView(p);
         }

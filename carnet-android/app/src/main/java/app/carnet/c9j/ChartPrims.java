@@ -155,6 +155,39 @@ final class ChartPrims {
         return c;
     }
 
+    /* ---------- évolution d'un max : paliers datés, valeur maintenue jusqu'à aujourd'hui ---------- */
+    /** pts : {jours depuis from, valeur} triés par date. */
+    static Chart maxes(List<double[]> pts, int spanDays, String from, String to) {
+        final double W = 560, H = 120, L = 44, B = 22, T = 10, R = 14, ih = H - T - B, iw = W - L - R;
+        final int span = Math.max(1, spanDays);
+        double mn = Double.POSITIVE_INFINITY, mx = Double.NEGATIVE_INFINITY;
+        for (double[] q : pts) { mn = Math.min(mn, q[1]); mx = Math.max(mx, q[1]); }
+        if (pts.isEmpty()) { mn = 0; mx = 1; }
+        double pad = Math.max(2.5, (mx - mn) * 0.15);
+        final double lo = mn - pad, hi = mx + pad;
+        java.util.function.DoubleUnaryOperator X = d -> L + iw * d / span;
+        java.util.function.DoubleUnaryOperator Y = v -> T + ih - ih * (v - lo) / (hi - lo);
+        Chart c = new Chart(); c.w = W; c.h = H;
+        double[] gv = {mn, mx};
+        for (double t : gv) {
+            double y = Y.applyAsDouble(t);
+            c.p.add(prim("line", "axis", L, y, W - R, y));
+            c.p.add(text(L - 6, y + 4, "end", Rules.fmt(t), "text"));
+            if (mn == mx) break;
+        }
+        if (!pts.isEmpty()) {
+            double[] xy = new double[(pts.size() + 1) * 2];
+            for (int i = 0; i < pts.size(); i++) { xy[2 * i] = X.applyAsDouble(pts.get(i)[0]); xy[2 * i + 1] = Y.applyAsDouble(pts.get(i)[1]); }
+            xy[2 * pts.size()] = X.applyAsDouble(span);
+            xy[2 * pts.size() + 1] = Y.applyAsDouble(pts.get(pts.size() - 1)[1]);
+            if (pts.size() > 1 || span > 0) c.p.add(prim("polyline", "force", xy));
+            for (double[] q : pts) c.p.add(prim("circle", "force", X.applyAsDouble(q[0]), Y.applyAsDouble(q[1]), 3.5));
+        }
+        c.p.add(text(L, H - 6, "start", Rules.dshort(from), "text"));
+        c.p.add(text(W - R, H - 6, "end", Rules.dshort(to), "text"));
+        return c;
+    }
+
     /* ---------- HRV du matin : points, moyenne 7 jours, plage de normalité ---------- */
     static Chart hrv(List<Rules.Meas> pts, List<double[]> avg, String from, String to, Double bandLo, Double bandHi) {
         final double W = 560, H = 190, L = 40, B = 28, T = 12, R = 12, ih = H - T - B, iw = W - L - R;
