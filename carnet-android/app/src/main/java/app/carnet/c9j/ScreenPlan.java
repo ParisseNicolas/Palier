@@ -56,7 +56,10 @@ final class ScreenPlan {
         ui.add(pn, ui.muted("Début"));
         ui.add(pn, ui.dateButton(nd, null, null));
         ui.add(pn, ui.armed("Archiver et démarrer le suivant", "Confirmer : augmenter les maxes et démarrer", "plain", () -> { A.newMacro(nd[0]); h.changed(); h.render(); }));
-        ui.add(pn, ui.armed("✕", "Confirmer la suppression du plan", "danger", () -> { A.resetPlan(); h.changed(); h.render(); }));
+        LinearLayout xr = ui.hbox();
+        xr.setGravity(android.view.Gravity.CENTER);
+        xr.addView(ui.delX("Sûr ?", () -> { A.resetPlan(); h.changed(); h.render(); }));
+        ui.add(pn, xr);
         root.addView(pn);
         return root;
     }

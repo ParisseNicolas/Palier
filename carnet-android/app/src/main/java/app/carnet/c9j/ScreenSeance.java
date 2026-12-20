@@ -139,7 +139,7 @@ final class ScreenSeance {
                         String reps = Actions.show(Rules.get(sv, "reps")), kg = Actions.show(Rules.get(sv, "kg"));
                         t = (reps.isEmpty() ? "—" : reps) + " reps" + (kg.isEmpty() ? "" : " à " + kg + " kg");
                     }
-                    ui.add(p, ui.p("Série " + (i + 1) + " : " + t));
+                    ui.add(p, ui.p1("Série " + (i + 1) + " : " + t));
                 }
                 if (lg != null && lg.get("note") != null && !String.valueOf(lg.get("note")).isEmpty()) ui.add(p, ui.muted(String.valueOf(lg.get("note"))));
             } else if (editing) {
@@ -151,11 +151,11 @@ final class ScreenSeance {
                     String what = "Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
                         + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg));
                     LinearLayout head = ui.hbox();
-                    TextView tt = ui.bold(Rules.isDel(sv) ? "Série " + (i + 1) + " supprimée" : what);
+                    TextView tt = ui.oneLine(ui.bold(Rules.isDel(sv) ? "Série " + (i + 1) + " supprimée" : what));
                     tt.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                     head.addView(tt);
-                    if (Rules.isDel(sv)) head.addView(ui.button("↺", "small", v -> { A.restoreForceSet(c, d, si); h.changed(); h.render(); }));
-                    else head.addView(ui.button("✕", "small", v -> { A.deleteForceSet(c, d, si); h.changed(); h.render(); }));
+                    if (Rules.isDel(sv)) head.addView(ui.iconTap("↺", ui.muted, () -> { A.restoreForceSet(c, d, si); h.changed(); h.render(); }));
+                    else head.addView(ui.delX(null, () -> { A.deleteForceSet(c, d, si); h.changed(); h.render(); }));
                     ui.add(p, head);
                     if (!Rules.isDel(sv)) ui.add(p, ui.row(
                         ui.field("Reps faites", Actions.show(Rules.get(sv, "reps")), Rules.fmt(x.reps), true, false, v -> { A.setForceSet(c, d, si, "reps", v); h.changed(); return null; }),
@@ -175,14 +175,14 @@ final class ScreenSeance {
                 if (warmOpen) {
                     if (Double.isNaN(tm)) ui.add(p, ui.muted("Max non renseigné : renseigne le max de ce mouvement dans le Profil pour voir les charges."));
                     else ui.info(p, "TM = " + R.liftLabel(lid, tm) + " (max × coefficient TM des réglages).");
-                    ui.add(p, ui.p(Warmup.CARDIO_MIN + " min de cardio (chrono, sans mesure de FC)"));
+                    ui.add(p, ui.p1(Warmup.CARDIO_MIN + " min de cardio (chrono, sans mesure de FC)"));
                     for (Warmup.Set ws : Warmup.sets(tm, R.inc()))
-                        ui.add(p, ui.p(ws.reps + " × " + ws.pct + " % TM" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
+                        ui.add(p, ui.p1(ws.reps + " × " + ws.pct + " % TM" + (Double.isNaN(ws.kg) ? "" : " = " + R.liftLabel(lid, ws.kg))));
                 }
                 for (int i = 0; i < pr.size(); i++) {
                     Rules.PSet x = pr.get(i);
                     boolean last = i == pr.size() - 1;
-                    ui.add(p, ui.p("Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
+                    ui.add(p, ui.p1("Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (last ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
                         + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg))));
                 }
                 boolean progress = seqHere && ap.seqOn() && !guidedOver;
@@ -299,7 +299,7 @@ final class ScreenSeance {
                 }
                 f.delete(); h.render();
             }),
-            ui.button("✕", "plain", v -> { f.delete(); h.render(); })));
+            ui.delX("Sûr ?", () -> { f.delete(); h.render(); })));
         return p;
     }
 }

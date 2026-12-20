@@ -258,3 +258,10 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 2.8.1
 - Suivi, carte HRV : le titre devient « HRV du matin » ; la ligne « Base 3,59 ± 0,15 (allongé, 7 mesures) » passe derrière l'icône ⓘ, précédée de la précision « ln RMSSD ». Compilation OK, NON testé sur téléphone.
+
+## Version 2.9 : croix rouge, une seule ligne, texte de courbe sous la courbe
+- **Suppression** : plus aucun bouton. Une croix rouge ✕ sans cadre, centrée verticalement sur la ligne de l'élément (zone tactile 44 dp). Quand une confirmation existe (FC max, séance mesurée, plan, séance guidée interrompue), un premier appui affiche « Sûr ? » en rouge pendant 4 s, un second supprime. Même traitement pour la série de force (✕) ; son rétablissement (↺) est un glyphe gris sans cadre.
+- **Une seule ligne** : `Ui.oneLine` (texte réduit jusqu'à 10 sp, puis « … ») appliqué aux lignes de la progression des maxes, de l'historique VO2max et FC max, aux séries de la séance de force (à faire, fait, édition) et aux lignes d'échauffement. Le tableau des phases d'une séance mesurée tient dans la largeur (1re colonne plus large, en-têtes « FC moy. », « FC max », unité dans l'aide) au lieu de défiler.
+- **Courbe de séance mesurée** : le texte d'aide est placé juste sous la courbe, avant le tableau.
+- Non traité (à demander) : lignes de la liste des séances mesurées, lignes du Plan, tableaux défilants du Suivi et du Profil, étiquettes des tuiles, boutons à libellé long (« Période précédente »).
+- Compilation et tests existants OK. NON testé sur téléphone (rétrécissement du texte, zone tactile de la croix, confirmation « Sûr ? »).

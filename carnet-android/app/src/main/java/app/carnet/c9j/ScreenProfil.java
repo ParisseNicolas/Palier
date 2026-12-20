@@ -94,10 +94,10 @@ final class ScreenProfil {
                 Object e = ch.get(i);
                 if (!Rules.truthy(Rules.get(e, "vo2max"))) continue;
                 LinearLayout line = ui.hbox();
-                TextView t = ui.p(Rules.dnum((String) Rules.get(e, "date")) + " · VO2max " + Rules.fmt(Rules.num(Rules.get(e, "vo2max"))));
+                TextView t = ui.p1(Rules.dnum((String) Rules.get(e, "date")) + " · VO2max " + Rules.fmt(Rules.num(Rules.get(e, "vo2max"))));
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
-                line.addView(ui.button("✕", "small", v -> { A.delCardio(ix); h.changed(); h.render(); }));
+                line.addView(ui.delX(null, () -> { A.delCardio(ix); h.changed(); h.render(); }));
                 ui.add(pc, line);
             }
         }
@@ -158,10 +158,10 @@ final class ScreenProfil {
                 Object e = fl.get(i);
                 Object src = Rules.get(e, "src");
                 LinearLayout line = ui.hbox();
-                TextView t = ui.p(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
+                TextView t = ui.p1(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
-                line.addView(ui.armed("✕", "Confirmer", "small", () -> { A.delFcmax(ix); h.changed(); h.render(); }));
+                line.addView(ui.delX("Sûr ?", () -> { A.delFcmax(ix); h.changed(); h.render(); }));
                 ui.add(pf, line);
             }
         }

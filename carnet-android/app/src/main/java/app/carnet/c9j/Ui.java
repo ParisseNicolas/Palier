@@ -281,6 +281,44 @@ final class Ui {
         return b;
     }
 
+    /** Une seule ligne : le texte rétrécit (jusqu'à 10 sp) plutôt que de passer à la ligne ; « … » en dernier recours. */
+    TextView oneLine(TextView t) {
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        return t;
+    }
+
+    TextView p1(String s) { return oneLine(p(s)); }
+
+    /** Glyphe cliquable sans cadre, centré verticalement dans sa ligne. */
+    TextView iconTap(String glyph, int color, final Runnable action) {
+        TextView t = text(glyph, 22, color, true);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth(dp(44));
+        t.setMinHeight(dp(44));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        t.setLayoutParams(lp);
+        if (action != null) t.setOnClickListener(v -> action.run());
+        return t;
+    }
+
+    /** Croix rouge de suppression, sans cadre. confirm != null : un premier appui affiche ce texte (4 s), un second exécute. */
+    TextView delX(final String confirm, final Runnable action) {
+        final TextView t = iconTap("✕", bad, null);
+        final boolean[] on = {false};
+        t.setContentDescription("Supprimer");
+        t.setOnClickListener(v -> {
+            if (confirm == null || on[0]) { on[0] = false; t.setText("✕"); t.setTextSize(22); action.run(); return; }
+            on[0] = true;
+            t.setText(confirm);
+            t.setTextSize(14);
+            t.postDelayed(() -> { if (on[0]) { on[0] = false; t.setText("✕"); t.setTextSize(22); } }, 4000);
+        });
+        return t;
+    }
+
     /** Bouton à confirmation : un premier appui change le texte, un second dans les 4 s exécute. */
     Button armed(String label, String confirm, String kind, Runnable action) {
         final Button b = button(label, kind, null);
@@ -377,6 +415,28 @@ final class Ui {
         for (View[] r : rows) t.addView(tableRow(r, colMinDp, false));
         sv.addView(t);
         return sv;
+    }
+
+    /** Tableau qui tient dans la largeur : 1re colonne plus large, texte sur une ligne. */
+    View tableFit(String[] heads, List<View[]> rows) {
+        LinearLayout t = vbox();
+        t.addView(fitRow(textCells(heads, true), true));
+        for (View[] r : rows) t.addView(fitRow(r, false));
+        return t;
+    }
+
+    private View fitRow(View[] cells, boolean head) {
+        LinearLayout r = hbox();
+        r.setBackgroundColor(head ? surface2 : surface);
+        for (int i = 0; i < cells.length; i++) {
+            View c = cells[i];
+            if (c instanceof TextView) oneLine((TextView) c);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, i == 0 ? 1.7f : 1f);
+            lp.setMargins(dp(2), dp(3), dp(2), dp(3));
+            c.setLayoutParams(lp);
+            r.addView(c);
+        }
+        return r;
     }
 
     View[] textCells(String[] s, boolean head) {

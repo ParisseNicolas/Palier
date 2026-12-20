@@ -82,6 +82,8 @@ final class ScreenMesures {
         }
         if (Rules.truthy(cur.get("stopped"))) ui.add(p, ui.muted("Séance arrêtée avant la fin prévue."));
         ui.add(p, ui.chart(ChartPrims.measured(cur, 150)));
+        ui.info(p, "Courbe : moyenne par tranche de 5 s" + (kind.equals("guided") ? ", bande = zone cible des intervalles ou de l'allure calme" : ", traits = changements de palier") + ". "
+            + (ramp ? "FC fin : moyenne des 3 dernières tranches de la phase (JUGEMENT). " : "") + "FC en bpm. FC max : médiane de 5 mesures consécutives.");
 
         List<View[]> rows = new ArrayList<>();
         List<Object> ph = Rules.l(cur.get("ph"));
@@ -101,10 +103,11 @@ final class ScreenMesures {
                 rows.add(new View[]{ui.p(name), ui.p(mmss(t1 - t0)), ui.p(v.isEmpty() ? "—" : String.valueOf(Math.round(Rules.mean(v)))), ui.p(v.isEmpty() ? "—" : String.valueOf((long) mx))});
             }
         }
-        if (!rows.isEmpty()) ui.add(p, ui.table(ramp ? new String[]{"Phase", "Puissance", "FC fin (bpm)"} : new String[]{"Phase", "Durée", "FC moyenne (bpm)", "FC max (bpm)"}, rows, ramp ? 110 : 90));
-        ui.info(p, "Courbe : moyenne par tranche de 5 s" + (kind.equals("guided") ? ", bande = zone cible des intervalles ou de l'allure calme" : ", traits = changements de palier") + ". "
-            + (ramp ? "FC fin : moyenne des 3 dernières tranches de la phase (JUGEMENT). " : "") + "FC max : médiane de 5 mesures consécutives.");
-        ui.add(p, ui.armed("✕", "Confirmer la suppression", "danger", () -> { A.delMeasured(String.valueOf(cur.get("id"))); h.mesSel(null); h.changed(); h.render(); }));
+        if (!rows.isEmpty()) ui.add(p, ui.tableFit(ramp ? new String[]{"Phase", "Puissance", "FC fin"} : new String[]{"Phase", "Durée", "FC moy.", "FC max"}, rows));
+        LinearLayout xr = ui.hbox();
+        xr.setGravity(android.view.Gravity.CENTER);
+        xr.addView(ui.delX("Sûr ?", () -> { A.delMeasured(String.valueOf(cur.get("id"))); h.mesSel(null); h.changed(); h.render(); }));
+        ui.add(p, xr);
         root.addView(p);
         return root;
     }
