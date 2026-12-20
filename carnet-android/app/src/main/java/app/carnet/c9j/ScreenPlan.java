@@ -58,7 +58,7 @@ final class ScreenPlan {
         ui.add(pn, ui.armed("Archiver et démarrer le suivant", "Confirmer : augmenter les maxes et démarrer", "plain", () -> { A.newMacro(nd[0]); h.changed(); h.render(); }));
         LinearLayout xr = ui.hbox();
         xr.setGravity(android.view.Gravity.CENTER);
-        xr.addView(ui.delX("Sûr ?", () -> { A.resetPlan(); h.changed(); h.render(); }));
+        xr.addView(ui.delX(null, () -> { A.resetPlan(); h.changed(); h.render(); }));
         ui.add(pn, xr);
         root.addView(pn);
         return root;

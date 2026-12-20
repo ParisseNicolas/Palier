@@ -106,7 +106,7 @@ final class ScreenMesures {
         if (!rows.isEmpty()) ui.add(p, ui.tableFit(ramp ? new String[]{"Phase", "Puissance", "FC fin"} : new String[]{"Phase", "Durée", "FC moy.", "FC max"}, rows));
         LinearLayout xr = ui.hbox();
         xr.setGravity(android.view.Gravity.CENTER);
-        xr.addView(ui.delX("Sûr ?", () -> { A.delMeasured(String.valueOf(cur.get("id"))); h.mesSel(null); h.changed(); h.render(); }));
+        xr.addView(ui.delX(null, () -> { A.delMeasured(String.valueOf(cur.get("id"))); h.mesSel(null); h.changed(); h.render(); }));
         ui.add(p, xr);
         root.addView(p);
         return root;

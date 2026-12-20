@@ -161,7 +161,7 @@ final class ScreenProfil {
                 TextView t = ui.p1(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
-                line.addView(ui.delX("Sûr ?", () -> { A.delFcmax(ix); h.changed(); h.render(); }));
+                line.addView(ui.delX(null, () -> { A.delFcmax(ix); h.changed(); h.render(); }));
                 ui.add(pf, line);
             }
         }

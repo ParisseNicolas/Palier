@@ -299,7 +299,7 @@ final class ScreenSeance {
                 }
                 f.delete(); h.render();
             }),
-            ui.delX("Sûr ?", () -> { f.delete(); h.render(); })));
+            ui.delX(null, () -> { f.delete(); h.render(); })));
         return p;
     }
 }

@@ -304,16 +304,23 @@ final class Ui {
         return t;
     }
 
-    /** Croix rouge de suppression, sans cadre. confirm != null : un premier appui affiche ce texte (4 s), un second exécute. */
+    /** Croix rouge de suppression, sans cadre. Toujours avec confirmation : un premier appui affiche « Supprimer ? » (4 s),
+     *  un second appui, au moins 0,4 s plus tard, exécute. */
     TextView delX(final String confirm, final Runnable action) {
+        final String ask = confirm == null || confirm.length() < 8 ? "Supprimer ?" : confirm;
         final TextView t = iconTap("✕", bad, null);
         final boolean[] on = {false};
+        final long[] at = {0};
         t.setContentDescription("Supprimer");
         t.setOnClickListener(v -> {
-            if (confirm == null || on[0]) { on[0] = false; t.setText("✕"); t.setTextSize(22); action.run(); return; }
-            on[0] = true;
-            t.setText(confirm);
-            t.setTextSize(14);
+            long now = android.os.SystemClock.uptimeMillis();
+            if (on[0]) {
+                if (now - at[0] < 400) return;
+                on[0] = false; t.setText("✕"); t.setTextSize(22); action.run(); return;
+            }
+            on[0] = true; at[0] = now;
+            t.setText(ask);
+            t.setTextSize(13);
             t.postDelayed(() -> { if (on[0]) { on[0] = false; t.setText("✕"); t.setTextSize(22); } }, 4000);
         });
         return t;

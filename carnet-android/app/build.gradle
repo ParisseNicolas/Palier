@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 40
-        versionName '2.9-croix-une-ligne'
+        versionCode 41
+        versionName '2.9.1-croix-confirmee'
     }
 
     // Signature : clé privée fournie par l'environnement (secrets GitHub). Aucune clé n'est dans le dépôt.

@@ -265,3 +265,6 @@ Ensuite, les mises à jour se font par le bouton.
 - **Courbe de séance mesurée** : le texte d'aide est placé juste sous la courbe, avant le tableau.
 - Non traité (à demander) : lignes de la liste des séances mesurées, lignes du Plan, tableaux défilants du Suivi et du Profil, étiquettes des tuiles, boutons à libellé long (« Période précédente »).
 - Compilation et tests existants OK. NON testé sur téléphone (rétrécissement du texte, zone tactile de la croix, confirmation « Sûr ? »).
+
+## Version 2.9.1
+- Toute croix ✕ de suppression demande maintenant une confirmation : un premier appui affiche « Supprimer ? » en rouge (4 s), un second appui, au moins 0,4 s plus tard, supprime. Concerne aussi les maxes, les entrées VO2max, les séries de force. Compilation OK, NON testé sur téléphone.
