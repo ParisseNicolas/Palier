@@ -22,7 +22,7 @@ final class Guided {
 
     static final class Acc {
         int n; double sum; List<Integer> win = new ArrayList<>(); Integer best, raw;
-        double zoneS, zoneTotalS, gapS; List<Integer> ser = new ArrayList<>(); int bi = -1; double bs; int bc;
+        double zoneS, zoneTotalS, gapS, planS; List<Integer> ser = new ArrayList<>(); int bi = -1; double bs; int bc;
     }
 
     static final class Stats { Integer avg, max, raw; int n, activeS, zoneS, zoneTotalS, gapS; }
@@ -81,6 +81,7 @@ final class Guided {
         }
         ev.add(new Ev(e, "Séance terminée.", false));
         end = e;
+        for (Ph q : ph) if (!q.z.isEmpty()) acc.planS += q.to - q.from;   /* « sur » du temps dans la zone : durée prévue des phases qui ont une zone */
         fired = new boolean[ev.size()];
     }
 
@@ -217,7 +218,7 @@ final class Guided {
         s.avg = a.n > 0 ? Integer.valueOf((int) Math.round(a.sum / a.n)) : null;
         s.max = a.best; s.raw = a.raw; s.n = a.n;
         s.activeS = (int) Math.max(0, Math.round(Math.min(T, end > 0 ? end : T) - PREP));
-        s.zoneS = (int) Math.round(a.zoneS); s.zoneTotalS = end > 0 ? (int) Math.round(end - PREP) : (int) Math.round(a.zoneTotalS);   /* « sur » = durée prévue */ s.gapS = (int) Math.round(a.gapS);
+        s.zoneS = (int) Math.round(a.zoneS); s.zoneTotalS = a.planS > 0 ? (int) Math.round(a.planS) : end > 0 ? (int) Math.round(end - PREP) : (int) Math.round(a.zoneTotalS);   /* « sur » = durée prévue des phases avec zone */ s.gapS = (int) Math.round(a.gapS);
         return s;
     }
 
@@ -289,7 +290,7 @@ final class Guided {
         Map<String, Object> ac = new LinkedHashMap<>();
         ac.put("n", (double) acc.n); ac.put("sum", acc.sum);
         ac.put("win", new ArrayList<Object>(acc.win)); ac.put("best", acc.best); ac.put("raw", acc.raw);
-        ac.put("zoneS", acc.zoneS); ac.put("zoneTotalS", acc.zoneTotalS); ac.put("gapS", acc.gapS);
+        ac.put("zoneS", acc.zoneS); ac.put("zoneTotalS", acc.zoneTotalS); ac.put("planS", acc.planS); ac.put("gapS", acc.gapS);
         ac.put("ser", new ArrayList<Object>(acc.ser)); ac.put("bi", (double) acc.bi); ac.put("bs", acc.bs); ac.put("bc", (double) acc.bc);
         m.put("acc", ac);
         return m;
@@ -311,7 +312,7 @@ final class Guided {
         a.n = (int) Rules.num(ac.get("n")); a.sum = Rules.num(ac.get("sum"));
         a.best = ac.get("best") == null ? null : Integer.valueOf((int) Rules.num(ac.get("best")));
         a.raw = ac.get("raw") == null ? null : Integer.valueOf((int) Rules.num(ac.get("raw")));
-        a.zoneS = Rules.num(ac.get("zoneS")); a.zoneTotalS = Rules.num(ac.get("zoneTotalS")); a.gapS = Rules.num(ac.get("gapS"));
+        a.zoneS = Rules.num(ac.get("zoneS")); a.zoneTotalS = Rules.num(ac.get("zoneTotalS")); a.planS = Rules.fin(Rules.num(ac.get("planS"))) ? Rules.num(ac.get("planS")) : 0; a.gapS = Rules.num(ac.get("gapS"));
         a.bi = (int) Rules.num(ac.get("bi")); a.bs = Rules.num(ac.get("bs")); a.bc = (int) Rules.num(ac.get("bc"));
         List<Object> sl = Rules.l(ac.get("ser"));
         if (sl != null) for (Object o : sl) a.ser.add(o instanceof Number ? Integer.valueOf((int) Math.round(((Number) o).doubleValue())) : null);

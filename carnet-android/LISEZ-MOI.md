@@ -290,3 +290,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Valeurs de départ : dernier coucher et dernier réveil notés, sinon 23:00 et 07:00.
 - Ensuite, la fenêtre « Poids du matin » apparaît au retour sur l'écran principal.
 - Testé (tests/SleepCheck.java, 28 vérifications, données fictives) : durée avec passage de minuit, formats, rotation des deux aiguilles (pas, sens, bouclage 23 h vers 02 h), enregistrement, valeurs de départ. Compilation OK. NON testé sur téléphone : dessin des horloges, geste au doigt, champs numériques synchronisés, centrage.
+
+## Version 3.2.1 : le « sur » du temps dans la zone
+- Correction : le « sur … » de la tuile « Temps dans la zone » est la durée prévue des seules phases qui ont une zone : 30:00 pour un cardio facile de 40 min (5 min d'échauffement et 5 min de retour au calme exclues), 16:00 pour un fractionné (4 intervalles de 4 min). La version 2.7.1 avait mis la durée totale de la séance par erreur de lecture de « le sur doit rester le temps prévu ».
+- Le numérateur compte toujours toutes les mesures de la séance dans la zone (version 2.7). Il peut donc dépasser le « sur » (exemple : 30:26 sur 30:00). Valeur non plafonnée.
+- Séances déjà enregistrées : inchangées. Un brouillon de séance en cours créé avant cette version garde l'ancien calcul.
+- Testé (GuidedPhasesCheck, 20 vérifications) : facile 45 min, sur 35:00 ; fractionné, sur 16:00 ; arrêt à 25 min, toujours sur 16:00. NON testé sur une vraie séance.

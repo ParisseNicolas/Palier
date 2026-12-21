@@ -49,14 +49,14 @@ public class GuidedPhasesCheck {
             for (int sec = 1; sec <= (int) z.end; sec++) { long now = t0 + sec * 1000L; z.onHr(now, cas[q], true); z.tick(now); }
             Guided.Stats ss = Guided.stats(z.acc, z.gsT(t0 + (long) z.end * 1000L), z.end);
             double total = z.end - 5;
-            if (q == 0 || q == 2) { eq(Math.abs(ss.zoneS - total) <= 2, true, "FC toujours dans la zone : tout compte (" + ss.zoneS + " sur " + ss.zoneTotalS + ")"); eq(Math.abs(ss.zoneTotalS - total) <= 2, true, "dénominateur = séance entière (" + ss.zoneTotalS + ")"); }
+            if (q == 0 || q == 2) { eq(Math.abs(ss.zoneS - total) <= 2, true, "FC toujours dans la zone : tout compte (" + ss.zoneS + " sur " + ss.zoneTotalS + ")"); eq(ss.zoneTotalS, q == 0 ? 960 : 2100, "dénominateur = durée prévue des phases avec zone (" + ss.zoneTotalS + ")"); }
             else eq(ss.zoneS, 0, "FC toujours hors zone : 0 (" + ss.zoneS + ")");
         }
         // séance arrêtée à mi-parcours : le « sur » reste la durée prévue
         Guided w = new Guided("frac", 50, easy, hard, true); w.start(1000);
         for (int sec = 1; sec <= 1500; sec++) { long now = 1000 + sec * 1000L; w.onHr(now, 170, true); w.tick(now); }
         Guided.Stats sw = Guided.stats(w.acc, w.gsT(1000 + 1500 * 1000L), w.end);
-        eq(sw.zoneTotalS, 3000, "arrêtée à 25 min : sur 50:00 prévues");
+        eq(sw.zoneTotalS, 960, "arrêtée à 25 min : sur 16:00 prévues (4 intervalles de 4 min)");
         eq(sw.zoneS > 1400 && sw.zoneS < 1500, true, "temps dans la zone mesuré (" + sw.zoneS + ")");
         System.out.println(bad == 0 ? "TOUT OK (" + ok + " vérifications)" : bad + " ECHEC(S)");
     }
