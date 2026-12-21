@@ -283,3 +283,10 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 3.1.1
 - Carte « Poids » alignée sur la FC de repos : même cadre de graphique (mêmes dimensions et même axe horizontal daté), mêmes réglages de période (30 j, 90 j, 1 an, Tout, période précédente et suivante) et même ligne « Du … au … · n pesées · moyenne ». La période est partagée : la changer dans une carte la change dans l'autre (rendu complet de l'écran). Moyenne 7 jours coupée après plus de 7 jours sans pesée. Compilation et WeightsCheck OK, NON testé sur téléphone.
+
+## Version 3.2 : résultat centré et écran de sommeil
+- **Résultat de la mesure du matin** : tous les éléments sont centrés, horizontalement et verticalement (la page remplit l'écran).
+- **Sommeil** : après « Enregistrer » (si aucun sommeil n'est déjà noté ce jour-là), un nouvel écran propose deux horloges, « Coucher » (bleu) et « Réveil » (orange). Sous chacune, l'heure en chiffres : on peut taper les heures et les minutes, ou tourner la petite aiguille (heures, un cran = 1 h, de 0 à 23) et la grande (minutes, un cran = 1 min, sans changer l'heure). Un toucher près du centre prend l'aiguille des heures, plus loin celle des minutes. La durée s'affiche en dessous (passage de minuit géré). « Enregistrer » écrit la durée dans « Sommeil (heures) » du jour et garde coucher et réveil ; « Passer » n'enregistre rien.
+- Valeurs de départ : dernier coucher et dernier réveil notés, sinon 23:00 et 07:00.
+- Ensuite, la fenêtre « Poids du matin » apparaît au retour sur l'écran principal.
+- Testé (tests/SleepCheck.java, 28 vérifications, données fictives) : durée avec passage de minuit, formats, rotation des deux aiguilles (pas, sens, bouclage 23 h vers 02 h), enregistrement, valeurs de départ. Compilation OK. NON testé sur téléphone : dessin des horloges, geste au doigt, champs numériques synchronisés, centrage.

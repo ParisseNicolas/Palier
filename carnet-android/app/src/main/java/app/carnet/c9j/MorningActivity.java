@@ -81,6 +81,7 @@ public class MorningActivity extends Activity {
         body = ui.vbox();
         body.setTag("panel");
         body.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(24));
+        sv.setFillViewport(true);
         sv.addView(body);
         setContentView(sv);
         show("intro");
@@ -111,13 +112,17 @@ public class MorningActivity extends Activity {
         mode = m;
         body.removeAllViews();
         vPhase = null; dial = null;
+        boolean centered = m.equals("result") || m.equals("sleep");
+        body.setGravity(centered ? Gravity.CENTER : Gravity.TOP);
         switch (m) {
+            case "sleep": buildSleep(); break;
             case "intro": buildIntro(); break;
             case "scan": buildScan(); break;
             case "connect": buildConnect(); break;
             case "measure": buildMeasure(); break;
             default: buildResult(); break;
         }
+        if (centered) for (int i = 0; i < body.getChildCount(); i++) if (body.getChildAt(i) instanceof TextView) ((TextView) body.getChildAt(i)).setGravity(Gravity.CENTER);
     }
 
     private int hour() { return Calendar.getInstance().get(Calendar.HOUR_OF_DAY); }
@@ -309,13 +314,102 @@ public class MorningActivity extends Activity {
                 app.act.saveMorning(result.date, result.hrv);
                 String e = app.save();
                 if (e != null) android.widget.Toast.makeText(this, e, android.widget.Toast.LENGTH_LONG).show();
-                dismiss();
+                Object sl = Rules.get(Rules.get(app.state.get("wellness"), result.date), "sleep");
+                if (sl == null || "".equals(sl)) show("sleep"); else dismiss();
             }));
             add(ui.button("Ne pas enregistrer", "plain", v -> dismiss()));
         } else {
             add(ui.muted("Essai hors créneau, non enregistré."));
             add(ui.button("Fermer", "primary", v -> dismiss()));
         }
+    }
+
+    /* ---------- sommeil : deux horloges ---------- */
+    private int bedMin, wakeMin;
+    private boolean syncing;
+    private TextView vDur;
+
+    private void buildSleep() {
+        int[] last = Sleep.lastTimes(Rules.m(app.state.get("wellness")));
+        bedMin = last != null ? last[0] : 23 * 60;
+        wakeMin = last != null ? last[1] : 7 * 60;
+        add(ui.text("Sommeil de la nuit", 24, ui.fg, true));
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER);
+        row.addView(clockColumn("Coucher", ui.cardio, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(clockColumn("Réveil", ui.force, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        add(row);
+        vDur = ui.p("");
+        add(vDur);
+        refreshDuration();
+        add(ui.button("Enregistrer", "primary", v -> {
+            if (Sleep.minutes(bedMin, wakeMin) == 0) { android.widget.Toast.makeText(this, "Coucher et réveil identiques", android.widget.Toast.LENGTH_SHORT).show(); return; }
+            app.act.saveSleep(result.date, bedMin, wakeMin);
+            String e = app.save();
+            if (e != null) android.widget.Toast.makeText(this, e, android.widget.Toast.LENGTH_LONG).show();
+            dismiss();
+        }));
+        add(ui.button("Passer", "plain", v -> dismiss()));
+    }
+
+    private void refreshDuration() {
+        int d = Sleep.minutes(bedMin, wakeMin);
+        vDur.setText(d == 0 ? "Durée : identique, à corriger" : "Durée : " + Sleep.fmt(d));
+    }
+
+    private LinearLayout clockColumn(String label, int accent, final boolean bed) {
+        LinearLayout col = ui.vbox();
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView t = ui.text(label, 16, ui.fg, true);
+        t.setGravity(Gravity.CENTER);
+        col.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        int init = bed ? bedMin : wakeMin;
+        final ClockView ck = new ClockView(this, ui, accent, init / 60, init % 60);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+        cl.gravity = Gravity.CENTER_HORIZONTAL;
+        cl.setMargins(0, ui.dp(8), 0, ui.dp(8));
+        col.addView(ck, cl);
+        final android.widget.EditText hh = digit(init / 60), mm = digit(init % 60);
+        LinearLayout dg = ui.hbox();
+        dg.setGravity(Gravity.CENTER);
+        TextView sep = ui.text(":", 22, ui.fg, true);
+        dg.addView(hh);
+        dg.addView(sep);
+        dg.addView(mm);
+        col.addView(dg);
+        ck.listener((h, m) -> {
+            syncing = true;
+            hh.setText(String.format("%02d", h)); mm.setText(String.format("%02d", m));
+            syncing = false;
+            if (bed) bedMin = h * 60 + m; else wakeMin = h * 60 + m;
+            refreshDuration();
+        });
+        android.text.TextWatcher tw = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                if (syncing) return;
+                int h = parseInt(hh.getText().toString()), m = parseInt(mm.getText().toString());
+                if (h < 0 || h > 23 || m < 0 || m > 59) return;   // saisie en cours ou invalide : on attend
+                ck.set(h, m);
+                if (bed) bedMin = h * 60 + m; else wakeMin = h * 60 + m;
+                refreshDuration();
+            }
+        };
+        hh.addTextChangedListener(tw);
+        mm.addTextChangedListener(tw);
+        return col;
+    }
+
+    private static int parseInt(String s) { try { return Integer.parseInt(s.trim()); } catch (RuntimeException e) { return -1; } }
+
+    private android.widget.EditText digit(int v) {
+        android.widget.EditText e = ui.editText(String.format("%02d", v), "", true, false, x -> null);
+        e.setGravity(Gravity.CENTER);
+        e.setTextSize(22);
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
+        e.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(64), -2));
+        return e;
     }
 
     private final class Dial extends View {

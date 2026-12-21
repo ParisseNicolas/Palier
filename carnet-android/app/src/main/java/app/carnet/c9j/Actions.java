@@ -389,6 +389,16 @@ final class Actions {
         R.baseInfo();
     }
 
+    /** Sommeil de la nuit qui se termine à la date donnée : durée en heures (clé « sleep », comme la saisie manuelle), plus coucher et réveil. */
+    void saveSleep(String date, int bed, int wake) {
+        Map<String, Object> w = obj("wellness");
+        if (!Rules.truthy(w.get(date))) w.put(date, new LinkedHashMap<String, Object>());
+        Map<String, Object> d = Rules.m(w.get(date));
+        d.put("sleep", Math.round(Sleep.minutes(bed, wake) / 60.0 * 100) / 100.0);
+        d.put("bed", Sleep.hhmm(bed));
+        d.put("wake", Sleep.hhmm(wake));
+    }
+
     /* ---------- interruption ---------- */
     private void archiveCycles(int from, String reason) {
         Map<String, Object> P = R.plan();
