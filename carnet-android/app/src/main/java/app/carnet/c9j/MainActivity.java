@@ -47,6 +47,7 @@ public class MainActivity extends Activity implements Host {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        App.morningLeft = false;
         ui = new Ui(this);
         App a = App.get();
         file = a.file;
@@ -162,40 +163,6 @@ public class MainActivity extends Activity implements Host {
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         stepsRefresh();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
-        maybeWeight();
-    }
-
-    private boolean weightAsking;
-
-    /** Poids du matin : proposé dès que la mesure de FC du jour est faite et qu'aucun poids n'est noté, tant que « Pas aujourd'hui » n'a pas été choisi. */
-    private void maybeWeight() {
-        if (rules == null || state == null || weightAsking || App.amOpen || isFinishing()) return;
-        final String today = rules.today();
-        if (!Morning.doneToday(rules) || Weights.of(state, today) != null || today.equals(App.get().weightSkipDay())) return;
-        weightAsking = true;
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        e.setHint("kg");
-        e.setSingleLine(true);
-        Double last = Weights.all(state).isEmpty() ? null : Weights.all(state).lastEntry().getValue();
-        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-            .setTitle("Poids du matin")
-            .setMessage(last == null ? "Note ton poids (kg)." : "Dernier poids noté : " + Rules.fmt(last) + " kg.")
-            .setView(e)
-            .setCancelable(false)
-            .setPositiveButton("Enregistrer", null)
-            .setNegativeButton("Pas aujourd'hui", (d, w) -> { App.get().weightSkip(today); weightAsking = false; })
-            .create();
-        dlg.setOnShowListener(x -> dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            double kg = Rules.num(e.getText().toString());
-            if (!Weights.plausible(kg)) { e.setError("Poids entre 20 et 300 kg"); return; }
-            Weights.put(state, today, kg);
-            changed();
-            weightAsking = false;
-            dlg.dismiss();
-            render();
-        }));
-        dlg.show();
     }
 
     /** Ouverture automatique de la mesure du matin (amAuto du site) : créneau, mesure du jour absente, pas écartée, rien d'autre en cours. */
@@ -203,7 +170,9 @@ public class MainActivity extends Activity implements Host {
         // seule une séance en cours ou préparée (ceinture occupée) bloque ; un résultat de séance resté affiché (S.over) ne bloque pas
         if (rules == null || state == null || SessionService.S.prepared) return;
         if (App.amOpen) return;
-        if (Morning.shouldAutoOpen(rules, App.get().amDismissedDay())) {
+        if (App.morningLeft) return;
+        App a = App.get();
+        if (!MorningChain.pending(rules, a.amDismissedDay(), a.weightSkipDay(), a.sleepSkipDay(), new java.util.HashSet<String>()).isEmpty()) {
             startActivity(new Intent(this, MorningActivity.class));
         }
     }

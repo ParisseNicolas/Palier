@@ -6,7 +6,7 @@ Nouveau : mesure du matin (FC de repos et HRV, RMSSD) à la ceinture, avec ouver
 Même clé de signature : s'installe par-dessus l'étape 3 (versionCode 4), sans perte de données. Aucune nouvelle permission sauf VIBRATE (vibration de fin de mesure).
 
 ## Utiliser
-- Mesure du matin : l'écran s'ouvre à chaque ouverture de l'application, à toute heure, tant que la mesure du jour n'existe pas. Il cesse de s'ouvrir dès que la mesure du jour est enregistrée, ou que tu touches « Pas de mesure aujourd'hui » (mémorisé jusqu'au lendemain, même si l'application est fermée puis rouverte). Retour, « Fermer » ou « Ne pas enregistrer » ne mémorisent rien : il se rouvrira à la prochaine ouverture. Le bouton « Mesurer avec la ceinture » du panneau Réveil (onglet Séance, jour courant) reste disponible. Choisis allongé ou assis et garde la même position chaque jour.
+- Mesure du matin : l'écran s'ouvre à chaque ouverture de l'application, à toute heure, tant que la mesure du jour n'existe pas. Il cesse de s'ouvrir dès que la mesure du jour est enregistrée, ou que tu touches « Pas aujourd'hui » (mémorisé jusqu'au lendemain, même si l'application est fermée puis rouverte). Retour, « Fermer » ou « Ne pas enregistrer » ne mémorisent rien : il se rouvrira à la prochaine ouverture. Le bouton « Mesurer avec la ceinture » du panneau Réveil (onglet Séance, jour courant) reste disponible. Choisis allongé ou assis et garde la même position chaque jour.
 - Pendant la mesure l'écran reste allumé ; le quitter ou le verrouiller l'interrompt (même règle que le site).
 - Reprise après interruption : onglet Plan, panneau « Interruption » : durée en jours (1 à 365), « Calculer la reprise », choix du type (un type est proposé selon la durée), aperçu, « Appliquer la reprise ». Aucune modification avant ce dernier bouton.
 
@@ -302,3 +302,11 @@ Ensuite, les mises à jour se font par le bouton.
 - Suivi : nouvelle carte « Sommeil » : une barre par nuit (heures, notée au jour du réveil), moyenne des 7 dernières nuits (coupée après plus de 7 jours sans nuit), ligne « Du … au … · n nuits · moyenne 7 h 30 ». Mêmes réglages de période que la FC de repos et le poids (30 j, 90 j, 1 an, Tout, précédente, suivante).
 - Conséquences : plus de saisie manuelle du sommeil ni de bouton de mesure manuelle ; la mesure du matin s'ouvre toujours seule à l'ouverture de l'application tant qu'elle manque, et le sommeil se note à l'écran qui la suit. Les nuits déjà saisies à la main restent affichées.
 - Testé (SleepCheck, 32 vérifications) : barres, moyenne coupée, cadre, liste vide. Compilation OK. NON testé sur téléphone.
+
+## Version 3.4 : enchaînement du matin
+- Trois cartes de même style se suivent à l'ouverture de l'application : FC de repos, poids du matin, sommeil. La fenêtre « Poids du matin » disparaît au profit d'un écran dans le style de celui du sommeil.
+- Chaque carte est indépendante : poids et sommeil sont proposés même si la FC de repos est enregistrée, écartée ou absente, à toute heure.
+- Chaque carte a « Enregistrer » et « Pas aujourd'hui » (mémorisé jusqu'au lendemain, application fermée comprise). Sans l'un ni l'autre, la carte revient au prochain lancement de l'application. Le retour arrière ferme l'enchaînement jusqu'au prochain lancement.
+- Le bouton « Passer » du sommeil devient « Pas aujourd'hui » ; « Pas de mesure aujourd'hui » devient « Pas aujourd'hui ».
+- Le sommeil est noté à la date du jour, plus à celle de la mesure de FC.
+- Testé (MorningChainCheck, 13 vérifications ; SleepCheck 32 et WeightsCheck 23 toujours OK) : choix des cartes à présenter selon l'état du jour. Compilation OK. NON testé sur téléphone : affichage, saisie du poids, enchaînement réel des écrans.

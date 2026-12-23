@@ -84,7 +84,7 @@ public class MorningActivity extends Activity {
         sv.setFillViewport(true);
         sv.addView(body);
         setContentView(sv);
-        show("intro");
+        next();
     }
 
     @Override protected void onResume() { super.onResume(); main.post(ticker); }
@@ -101,10 +101,28 @@ public class MorningActivity extends Activity {
     @Override public void onBackPressed() { if (mode.equals("measure") || mode.equals("connect")) fail("Mesure arrêtée."); else dismiss(); }
 
     /** Ferme l'écran sans rien mémoriser : il se rouvrira à la prochaine ouverture de l'appli. */
-    private void dismiss() { stopBelt(); finish(); }
+    private void dismiss() { stopBelt(); App.morningLeft = true; finish(); }
 
-    /** « Pas de mesure aujourd'hui » : plus d'ouverture automatique pour le reste de la journée. */
-    private void skipToday() { if (app.rules != null) app.amDismissToday(app.rules.today()); dismiss(); }
+    private final Set<String> handled = new HashSet<>();
+
+    /** Carte suivante : FC de repos, poids, sommeil, celles qui restent à faire aujourd'hui ; fin de l'enchaînement s'il n'en reste aucune. */
+    private void next() {
+        stopBelt(); M = null; note = "";
+        List<String> p = MorningChain.pending(app.rules, app.amDismissedDay(), app.weightSkipDay(), app.sleepSkipDay(), handled);
+        if (p.isEmpty()) { finish(); return; }
+        String c = p.get(0);
+        show(c.equals(MorningChain.HR) ? "intro" : c);
+    }
+
+    /** « Pas aujourd'hui » : la carte ne revient plus avant demain. */
+    private void skipToday(String card) {
+        String day = app.rules.today();
+        if (card.equals(MorningChain.HR)) app.amDismissToday(day);
+        else if (card.equals(MorningChain.WEIGHT)) app.weightSkip(day);
+        else app.sleepSkip(day);
+        handled.add(card);
+        next();
+    }
 
     private void add(View v) { ui.add(body, v); }
 
@@ -112,10 +130,11 @@ public class MorningActivity extends Activity {
         mode = m;
         body.removeAllViews();
         vPhase = null; dial = null;
-        boolean centered = m.equals("result") || m.equals("sleep");
+        boolean centered = m.equals("result") || m.equals("sleep") || m.equals("weight");
         body.setGravity(centered ? Gravity.CENTER : Gravity.TOP);
         switch (m) {
             case "sleep": buildSleep(); break;
+            case "weight": buildWeight(); break;
             case "intro": buildIntro(); break;
             case "scan": buildScan(); break;
             case "connect": buildConnect(); break;
@@ -141,7 +160,7 @@ public class MorningActivity extends Activity {
         add(seg);
         ui.info(body, "Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin.");
         add(ui.button("Commencer", "primary", v -> withPerms(app.beltAddr() == null, this::begin)));
-        add(ui.button("Pas de mesure aujourd'hui", "plain", v -> skipToday()));
+        add(ui.button("Pas aujourd'hui", "plain", v -> skipToday(MorningChain.HR)));
     }
 
     /* ---------- permissions ---------- */
@@ -314,14 +333,40 @@ public class MorningActivity extends Activity {
                 app.act.saveMorning(result.date, result.hrv);
                 String e = app.save();
                 if (e != null) android.widget.Toast.makeText(this, e, android.widget.Toast.LENGTH_LONG).show();
-                Object sl = Rules.get(Rules.get(app.state.get("wellness"), result.date), "sleep");
-                if (sl == null || "".equals(sl)) show("sleep"); else dismiss();
+                handled.add(MorningChain.HR);
+                next();
             }));
-            add(ui.button("Ne pas enregistrer", "plain", v -> dismiss()));
+            add(ui.button("Ne pas enregistrer", "plain", v -> { handled.add(MorningChain.HR); next(); }));
         } else {
             add(ui.muted("Essai hors créneau, non enregistré."));
-            add(ui.button("Fermer", "primary", v -> dismiss()));
+            add(ui.button("Fermer", "primary", v -> { handled.add(MorningChain.HR); next(); }));
         }
+    }
+
+    /* ---------- poids du matin ---------- */
+    private void buildWeight() {
+        add(ui.text("Poids du matin", 24, ui.fg, true));
+        java.util.TreeMap<String, Double> all = Weights.all(app.state);
+        add(ui.p(all.isEmpty() ? "Note ton poids (kg)." : "Dernier poids noté : " + Rules.fmt(all.lastEntry().getValue()) + " kg."));
+        final android.widget.EditText e = ui.editText("", "kg", true, false, x -> null);
+        e.setGravity(Gravity.CENTER);
+        e.setTextSize(30);
+        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(160), -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(160), -2);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.setMargins(0, ui.dp(12), 0, ui.dp(12));
+        body.addView(e, lp);
+        add(ui.button("Enregistrer", "primary", v -> {
+            double kg = Rules.num(e.getText().toString());
+            if (!Weights.plausible(kg)) { e.setError("Poids entre 20 et 300 kg"); return; }
+            Weights.put(app.state, app.rules.today(), kg);
+            String er = app.save();
+            if (er != null) android.widget.Toast.makeText(this, er, android.widget.Toast.LENGTH_LONG).show();
+            handled.add(MorningChain.WEIGHT);
+            next();
+        }));
+        add(ui.button("Pas aujourd'hui", "plain", v -> skipToday(MorningChain.WEIGHT)));
     }
 
     /* ---------- sommeil : deux horloges ---------- */
@@ -344,12 +389,13 @@ public class MorningActivity extends Activity {
         refreshDuration();
         add(ui.button("Enregistrer", "primary", v -> {
             if (Sleep.minutes(bedMin, wakeMin) == 0) { android.widget.Toast.makeText(this, "Coucher et réveil identiques", android.widget.Toast.LENGTH_SHORT).show(); return; }
-            app.act.saveSleep(result.date, bedMin, wakeMin);
+            app.act.saveSleep(app.rules.today(), bedMin, wakeMin);
             String e = app.save();
             if (e != null) android.widget.Toast.makeText(this, e, android.widget.Toast.LENGTH_LONG).show();
-            dismiss();
+            handled.add(MorningChain.SLEEP);
+            next();
         }));
-        add(ui.button("Passer", "plain", v -> dismiss()));
+        add(ui.button("Pas aujourd'hui", "plain", v -> skipToday(MorningChain.SLEEP)));
     }
 
     private void refreshDuration() {
