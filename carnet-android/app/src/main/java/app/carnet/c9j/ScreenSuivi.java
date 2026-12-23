@@ -37,6 +37,7 @@ final class ScreenSuivi {
 
         root.addView(stepsPanel(h));
         root.addView(weightPanel(h));
+        root.addView(sleepPanel(h));
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Suivi", null);
             ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
@@ -169,6 +170,40 @@ final class ScreenSuivi {
             t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";
         }
         return day + " · " + t + " · " + (done ? "fait" : "non terminé");
+    }
+
+    /** Sommeil : une barre par nuit, moyenne 7 jours ; mêmes réglages de période que la FC de repos et le poids. */
+    private static View sleepPanel(final Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        LinearLayout p = ui.panel("Sommeil", null);
+        ui.info(p, "Une barre par nuit, notée le jour du réveil (écran de sommeil après la mesure du matin). Courbe orange : moyenne des 7 dernières nuits (coupée après plus de 7 jours sans nuit notée). Le coucher et le réveil sont gardés avec la durée. La période est la même que pour la FC de repos. Estimation de forme, pas un avis médical.");
+        java.util.TreeMap<String, Double> all = new java.util.TreeMap<>();
+        Object wl = h.state().get("wellness");
+        if (wl instanceof Map) for (Map.Entry<?, ?> e : ((Map<?, ?>) wl).entrySet()) {
+            double v = Rules.num(Rules.get(e.getValue(), "sleep"));
+            if (Rules.fin(v) && v > 0 && v <= 24) all.put(String.valueOf(e.getKey()), v);
+        }
+        if (all.isEmpty()) { ui.add(p, ui.muted("Aucune nuit notée.")); return p; }
+        String t = R.today(), first = all.firstKey(), from, to;
+        boolean allR = range == 0;
+        if (allR) { from = first; to = t; }
+        else { to = Rules.addDays(t, -off * range); from = Rules.addDays(to, -(range - 1)); }
+        List<double[]> pts = new ArrayList<>(), avg = new ArrayList<>();
+        List<Double> vv = new ArrayList<>();
+        for (Map.Entry<String, Double> e : all.entrySet()) {
+            if (e.getKey().compareTo(from) < 0 || e.getKey().compareTo(to) > 0) continue;
+            double x = Rules.diffDays(from, e.getKey());
+            pts.add(new double[]{x, e.getValue()});
+            vv.add(e.getValue());
+            double s = 0; int n = 0;
+            for (Map.Entry<String, Double> f : all.subMap(Rules.addDays(e.getKey(), -6), true, e.getKey(), true).entrySet()) { s += f.getValue(); n++; }
+            avg.add(new double[]{x, s / n});
+        }
+        if (pts.isEmpty()) { ui.add(p, ui.muted("Aucune nuit sur cette période.")); return p; }
+        ui.add(p, ui.muted("Du " + Rules.dshort(from) + " au " + Rules.dshort(to) + " · " + pts.size() + " nuit" + (pts.size() > 1 ? "s" : "") + " · moyenne " + Sleep.fmt((int) Math.round(Rules.mean(vv) * 60))));
+        ui.add(p, ui.chart(ChartPrims.sleep(pts, avg, Math.max(1, Rules.diffDays(from, to)), from, to)));
+        return p;
     }
 
     /** Poids du matin : mêmes réglages de période que la FC de repos (30 j, 90 j, 1 an, Tout, période précédente et suivante). */

@@ -296,3 +296,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Le numérateur compte toujours toutes les mesures de la séance dans la zone (version 2.7). Il peut donc dépasser le « sur » (exemple : 30:26 sur 30:00). Valeur non plafonnée.
 - Séances déjà enregistrées : inchangées. Un brouillon de séance en cours créé avant cette version garde l'ancien calcul.
 - Testé (GuidedPhasesCheck, 20 vérifications) : facile 45 min, sur 35:00 ; fractionné, sur 16:00 ; arrêt à 25 min, toujours sur 16:00. NON testé sur une vraie séance.
+
+## Version 3.3 : carte « Réveil » retirée, graphique du sommeil
+- Onglet Séance : la carte « Réveil du … » est supprimée (FC de repos du jour, champ « Sommeil (heures) », bouton « Mesurer avec la ceinture », ligne HRV).
+- Suivi : nouvelle carte « Sommeil » : une barre par nuit (heures, notée au jour du réveil), moyenne des 7 dernières nuits (coupée après plus de 7 jours sans nuit), ligne « Du … au … · n nuits · moyenne 7 h 30 ». Mêmes réglages de période que la FC de repos et le poids (30 j, 90 j, 1 an, Tout, précédente, suivante).
+- Conséquences : plus de saisie manuelle du sommeil ni de bouton de mesure manuelle ; la mesure du matin s'ouvre toujours seule à l'ouverture de l'application tant qu'elle manque, et le sommeil se note à l'écran qui la suit. Les nuits déjà saisies à la main restent affichées.
+- Testé (SleepCheck, 32 vérifications) : barres, moyenne coupée, cadre, liste vide. Compilation OK. NON testé sur téléphone.

@@ -188,6 +188,44 @@ final class ChartPrims {
         return c;
     }
 
+    /* ---------- sommeil : une barre par nuit (heures), moyenne 7 jours, repère de 8 h ---------- */
+    /** pts, avg : {jours depuis from, heures}. */
+    static Chart sleep(List<double[]> pts, List<double[]> avg, int spanDays, String from, String to) {
+        final double W = 560, H = 190, L = 40, B = 28, T = 12, R = 12, ih = H - T - B, iw = W - L - R;
+        final int span = Math.max(1, spanDays);
+        double mx = 9;
+        for (double[] q : pts) mx = Math.max(mx, Math.ceil(q[1]));
+        final double hi = mx;
+        java.util.function.DoubleUnaryOperator X = d -> L + iw * d / span;
+        java.util.function.DoubleUnaryOperator Y = v -> T + ih - ih * v / hi;
+        Chart c = new Chart(); c.w = W; c.h = H;
+        for (double t : new double[]{0, hi / 2, hi}) {
+            double y = Y.applyAsDouble(t);
+            c.p.add(prim("line", "axis", L, y, W - R, y));
+            c.p.add(text(L - 6, y + 4, "end", Rules.fmt(t, 1) + " h", "text"));
+        }
+        double bw = Math.max(1.5, Math.min(14, iw / (span + 1) * 0.7));
+        for (double[] q : pts) {
+            double h = Math.max(0, ih * q[1] / hi);
+            c.p.add(prim("rect", "line2", X.applyAsDouble(q[0]) - bw / 2, T + ih - h, bw, h));
+        }
+        List<List<double[]>> seg = new ArrayList<>();
+        List<double[]> cur = new ArrayList<>();
+        for (int i = 0; i < avg.size(); i++) {
+            if (i > 0 && avg.get(i)[0] - avg.get(i - 1)[0] > 7) { seg.add(cur); cur = new ArrayList<>(); }
+            cur.add(avg.get(i));
+        }
+        if (!cur.isEmpty()) seg.add(cur);
+        for (List<double[]> g : seg) if (g.size() > 1) {
+            double[] xy = new double[g.size() * 2];
+            for (int i = 0; i < g.size(); i++) { xy[2 * i] = X.applyAsDouble(g.get(i)[0]); xy[2 * i + 1] = Y.applyAsDouble(g.get(i)[1]); }
+            c.p.add(prim("polyline", "force", xy));
+        }
+        c.p.add(text(L, H - 9, "start", Rules.dshort(from), "text"));
+        c.p.add(text(W - R, H - 9, "end", Rules.dshort(to), "text"));
+        return c;
+    }
+
     /* ---------- poids : même cadre que la FC de repos ; points, moyenne 7 jours, objectif ---------- */
     /** pts, avg : {jours depuis from, kg}. */
     static Chart weight(List<double[]> pts, List<double[]> avg, int spanDays, String from, String to, Double goal) {

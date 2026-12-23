@@ -46,6 +46,14 @@ public class SleepCheck {
     int[] last = Sleep.lastTimes(Rules.m(st.get("wellness")));
     eq(last[0], 23 * 60 + 30, "valeurs de départ : dernier coucher"); eq(last[1], 420, "valeurs de départ : dernier réveil");
     eq(Sleep.lastTimes(new HashMap<>()), null, "aucune donnée : null");
+    // graphique : une barre par nuit, moyenne coupée après 7 jours sans nuit
+    List<double[]> sp = new ArrayList<>(); sp.add(new double[]{0, 7.5}); sp.add(new double[]{1, 8}); sp.add(new double[]{2, 6.25}); sp.add(new double[]{20, 7});
+    List<double[]> sa = new ArrayList<>(); sa.add(new double[]{0, 7.5}); sa.add(new double[]{1, 7.75}); sa.add(new double[]{2, 7.25}); sa.add(new double[]{20, 7});
+    ChartPrims.Chart sc = ChartPrims.sleep(sp, sa, 30, "2030-01-01", "2030-01-31");
+    eq(sc.p.stream().filter(p -> p.type.equals("rect")).count(), 4L, "4 nuits, 4 barres");
+    eq(sc.p.stream().filter(p -> p.type.equals("polyline")).count(), 1L, "moyenne coupée : un seul segment de plus d'un point");
+    eq(sc.p.stream().filter(p -> p.type.equals("rect")).allMatch(p -> p.n[1] >= 0 && p.n[1] + p.n[3] <= sc.h), true, "barres dans le cadre");
+    eq(ChartPrims.sleep(new ArrayList<>(), new ArrayList<>(), 1, "2030-01-01", "2030-01-01").p.stream().filter(p -> p.type.equals("rect")).count(), 0L, "vide sans erreur");
     System.out.println(bad == 0 ? "TOUT OK (" + ok + " vérifications)" : "ECHECS : " + bad);
   }
 }

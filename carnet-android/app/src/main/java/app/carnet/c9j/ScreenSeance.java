@@ -83,21 +83,6 @@ final class ScreenSeance {
         View dp = draftPanel(h);
         if (dp != null) root.addView(dp);
 
-        /* Réveil */
-        Rules.Rest r = R.restFor(date);
-        Map<String, Object> w = Rules.m(Rules.get(st.get("wellness"), date));
-        LinearLayout pw = ui.panel("Réveil du " + Rules.dshort(date), "Alimente l'alerte de surcharge dans Suivi");
-        ui.add(pw, ui.tile("FC de repos au réveil", r != null ? Rules.fmt(r.v, "matin".equals(r.src) ? 0 : 1) + " bpm" : "—", Rules.restLabel(r)));
-        ui.add(pw, ui.field("Sommeil (heures)", w == null ? "" : Actions.show(w.get("sleep")), null, true, false, v -> { A.setWell(date, "sleep", v); h.changed(); return null; }));
-        if (date.equals(R.today()))
-            ui.add(pw, ui.button("Mesurer avec la ceinture", "small", v -> ui.cx.startActivity(new Intent(ui.cx, MorningActivity.class))));
-        Object hrv = w == null ? null : w.get("hrv");
-        if (Rules.truthy(hrv)) {
-            Object pp = Rules.get(hrv, "pos");
-            ui.add(pw, ui.muted("HRV à la ceinture : RMSSD " + Rules.fmt(Rules.num(Rules.get(hrv, "rmssd"))) + " ms (ln " + Rules.fmt(Rules.num(Rules.get(hrv, "ln")), 2) + "), "
-                + ("assis".equals(pp) ? "assis" : "allongé") + ", FC " + Rules.fmt(Rules.num(Rules.get(hrv, "hr"))) + " bpm"));
-        }
-
         /* Sélecteur */
         LinearLayout ph = ui.panel(R.cname(c) + " · " + d, Rules.dlong(date));
         List<Object> ord = R.order();
@@ -108,7 +93,6 @@ final class ScreenSeance {
         ui.add(ph, ui.row(sc, sd));
         if (pos != null && !pos.before && !pos.after) ui.add(ph, ui.button("Aujourd'hui", "small", v -> { h.select(pos.c, pos.d); h.render(); }));
         root.addView(ph);
-        root.addView(pw);
 
         if (lid == null && ("rien".equals(cp.type) || cp.min <= 0)) {
             LinearLayout p = ui.panel(null, null);
