@@ -86,15 +86,45 @@ final class ScreenSeance {
         View dp = draftPanel(h);
         if (dp != null) root.addView(dp);
 
-        /* Sélecteur */
-        LinearLayout ph = ui.panel(R.cname(c) + " · " + d, Rules.dlong(date));
-        List<Object> ord = R.order();
-        String[] cn = new String[ord.size()];
-        for (int i = 0; i < cn.length; i++) cn[i] = R.cname(i);
-        View sc = ui.select(cn, c, i -> { h.select(i, di); h.render(); });
-        View sd = ui.select(Rules.DAYS, di, i -> { h.select(c, i); h.render(); });
-        ui.add(ph, ui.row(sc, sd));
-        if (pos != null && !pos.before && !pos.after) ui.add(ph, ui.button("Aujourd'hui", "small", v -> { h.select(pos.c, pos.d); h.render(); }));
+        /* Navigation : flèches de cycle, frise des 9 jours (point = aujourd'hui, plein = jour affiché) */
+        final int nCyc = R.order().size();
+        LinearLayout ph = ui.panel(null, null);
+        View prevC = ui.button("◀", "small", v -> { h.select(c - 1, di); h.render(); });
+        View nextC = ui.button("▶", "small", v -> { h.select(c + 1, di); h.render(); });
+        prevC.setEnabled(c > 0);
+        nextC.setEnabled(c < nCyc - 1);
+        TextView cyTitle = ui.text(R.cname(c), 18, ui.fg, true);
+        cyTitle.setGravity(android.view.Gravity.CENTER);
+        LinearLayout cyNav = ui.hbox();
+        cyNav.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        cyNav.addView(prevC, new LinearLayout.LayoutParams(ui.dp(56), -2));
+        cyNav.addView(cyTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        cyNav.addView(nextC, new LinearLayout.LayoutParams(ui.dp(56), -2));
+        ph.addView(cyNav);
+        TextView dl = ui.muted(Rules.dlong(date));
+        dl.setGravity(android.view.Gravity.CENTER);
+        ui.add(ph, dl);
+        LinearLayout strip = ui.hbox();
+        for (int i = 0; i < Rules.DAYS.length; i++) {
+            final int ix = i;
+            boolean sel = i == di, isToday = pos != null && !pos.before && !pos.after && pos.c == c && pos.d == i;
+            LinearLayout cell = ui.vbox();
+            cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            TextView t = ui.text(Rules.DAYS[i], 14, sel ? ui.bg : ui.fg, true);
+            t.setGravity(android.view.Gravity.CENTER);
+            t.setBackground(sel ? ui.box(ui.force, ui.force, 8) : ui.box(ui.surface2, ui.line2, 8));
+            t.setSingleLine(true);
+            t.setOnClickListener(v -> { h.select(c, ix); h.render(); });
+            cell.addView(t, new LinearLayout.LayoutParams(-1, ui.dp(40)));
+            TextView dot = ui.text(isToday ? "•" : " ", 14, ui.force, true);
+            dot.setGravity(android.view.Gravity.CENTER);
+            cell.addView(dot, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams cp2 = new LinearLayout.LayoutParams(0, -2, 1f);
+            cp2.setMargins(ui.dp(2), ui.dp(6), ui.dp(2), 0);
+            strip.addView(cell, cp2);
+        }
+        ph.addView(strip);
+        if (pos != null && !pos.before && !pos.after && (pos.c != c || pos.d != di)) ui.add(ph, ui.button("Aujourd'hui", "small", v -> { h.select(pos.c, pos.d); h.render(); }));
         root.addView(ph);
 
         if (lid == null && ("rien".equals(cp.type) || cp.min <= 0)) {

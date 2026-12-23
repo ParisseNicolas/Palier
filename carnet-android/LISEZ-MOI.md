@@ -318,3 +318,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Ajustement automatique : l'heure de validation de chaque séance du jour est mémorisée ; dès 3 validations, la plage devient la médiane de ces heures, plus ou moins 1 h. Un réglage manuel arrête l'ajustement pour cette carte ; le bouton « Rétablir l'ajustement automatique » le relance.
 - Limites : sans notification, la carte n'apparaît que si l'application est ouverte dans sa plage. Après le choix Guidé ou Manuel, les cartes suivantes (le cardio après la force) ne réapparaissent qu'au prochain lancement de l'application. Les heures mémorisées sont dans la sauvegarde (clé « slots »).
 - Testé (MorningChainCheck, 49 vérifications ; SleepCheck 32, WeightsCheck 23, GuidedPhasesCheck 20, SeriesSupprimeeCheck 11 OK) : choix des cartes selon l'heure et l'état, mémorisation des heures, ajustement, réglage manuel, relecture du fichier. Compilation OK. NON testé sur téléphone : affichage des cartes, lancement du suivi guidé depuis une carte, saisie des heures dans le Profil.
+
+## Version 3.6 : navigation cycle et jour de l'onglet Séance
+- Les deux listes déroulantes (cycle, jour) sont remplacées par des flèches ◀ ▶ de part et d'autre du nom du cycle, la date en dessous, et une frise de 9 pastilles J1 à J9 : pastille pleine orange = jour affiché, point orange sous une pastille = aujourd'hui (dans le cycle affiché). Un toucher sur une pastille ouvre ce jour ; les flèches changent de cycle en gardant le même numéro de jour.
+- Le bouton « Aujourd'hui » n'apparaît plus que si le jour affiché n'est pas aujourd'hui.
+- Compilation OK. NON testé sur téléphone : largeur des 9 pastilles, lisibilité du point, toucher des flèches. Aucune règle d'entraînement modifiée.
