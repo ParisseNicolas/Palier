@@ -248,7 +248,7 @@ final class ScreenSeance {
                 ui.add(p, ui.field("Notes", cl == null || cl.get("note") == null ? "" : String.valueOf(cl.get("note")), null, false, true, v -> { A.setCardioLog(c, d, "note", v); h.changed(); return null; }));
                 ui.add(p, ui.button("✔ Valider", "primary", v -> { A.finishCardio(c, d); editC = ""; h.changed(); h.render(); }));
             } else {
-                ui.add(p, ui.p(R.cardioText(cp.type, asOf)));
+                ui.info(p, R.cardioText(cp.type, asOf));
                 if (rg == null) ui.add(p, ui.banner("info", "Aucune FC max enregistrée : renseigne-la dans le Profil pour obtenir ta zone cible en bpm."));
                 else ui.add(p, ui.tile("Zone cible", rg[0] + " à " + rg[1] + " bpm", "Estimation : " + ("frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"))));
                 ui.info(p, "FC max de référence : " + (z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—") + ". FC de repos de référence : " + (z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—") + ". Ces valeurs sont mesurées, pas saisies.");

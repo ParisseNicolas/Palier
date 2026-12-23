@@ -326,3 +326,6 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 3.6.1 : espace entre les tuiles du cardio
 - Correction : les tuiles « FC moyenne », « FC max de la séance » et « Temps dans la zone » d'une séance de cardio (états Fait et Modifier) étaient collées. Elles reçoivent le même espacement que les autres éléments des cartes. Compilation OK. NON testé sur téléphone.
+
+## Version 3.6.2 : détail du cardio masqué
+- Le texte de description du cardio (échauffement, intervalles, allure, bpm) de l'état « À faire » est masqué par défaut et s'affiche avec l'icône ⓘ de la carte, comme les autres textes d'aide. Compilation OK. NON testé sur téléphone.
