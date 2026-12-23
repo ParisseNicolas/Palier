@@ -60,6 +60,25 @@ public class App extends Application {
     void sleepSkip(String day) { prefs().edit().putString("sleepSkipDay", day == null ? "" : day).apply(); }
     /** Vrai quand l'enchaînement du matin a été fermé sans tout traiter : il ne se rouvre pas avant le prochain lancement de l'appli. */
     static boolean morningLeft = false;
+    /** Jour où « Pas aujourd'hui » a été touché pour une carte du matin ou du jour (hr, weight, sleep, force, cardio). */
+    String skipDay(String card) {
+        switch (card) {
+            case "hr": return amDismissedDay();
+            case "weight": return weightSkipDay();
+            case "sleep": return sleepSkipDay();
+            default: return prefs().getString("skip_" + card, "");
+        }
+    }
+    void skip(String card, String day) {
+        switch (card) {
+            case "hr": amDismissToday(day); break;
+            case "weight": weightSkip(day); break;
+            case "sleep": sleepSkip(day); break;
+            default: prefs().edit().putString("skip_" + card, day).apply();
+        }
+    }
+    /** Action demandée par une carte du matin et exécutée par l'écran principal à son retour : force-guided, force-manual, cardio-manual. */
+    static String pendingKind = null;
     String amDismissedDay() { return prefs().getString("amDismissedDay", ""); }
     void amDismissToday(String day) { prefs().edit().putString("amDismissedDay", day == null ? "" : day).apply(); }
     /** Vrai tant que l'écran de mesure du matin existe : évite de le rouvrir pendant qu'il est déjà là. */

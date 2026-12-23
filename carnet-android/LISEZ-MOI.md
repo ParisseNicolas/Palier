@@ -310,3 +310,11 @@ Ensuite, les mises à jour se font par le bouton.
 - Le bouton « Passer » du sommeil devient « Pas aujourd'hui » ; « Pas de mesure aujourd'hui » devient « Pas aujourd'hui ».
 - Le sommeil est noté à la date du jour, plus à celle de la mesure de FC.
 - Testé (MorningChainCheck, 13 vérifications ; SleepCheck 32 et WeightsCheck 23 toujours OK) : choix des cartes à présenter selon l'état du jour. Compilation OK. NON testé sur téléphone : affichage, saisie du poids, enchaînement réel des écrans.
+
+## Version 3.5 : cartes Force et Cardio du jour, avec plages d'heures
+- À la suite des trois cartes du matin, la carte Force (toujours en premier) puis la carte Cardio du jour apparaissent à l'ouverture de l'application, si c'est un jour de séance, si la séance n'est pas faite, si « Pas aujourd'hui » n'a pas été touché et si l'heure est dans la plage de la carte.
+- Chaque carte propose « Guidé », « Manuel » et « Pas aujourd'hui ». Guidé lance le suivi guidé, Manuel ouvre la saisie dans l'onglet Séance.
+- Profil, carte « Heures des séances » : plage de début et de fin pour la force et pour le cardio (HH:mm, au moins 30 min). Valeurs de départ : force 17:00 à 20:00, cardio 18:00 à 21:00 (choix de l'assistant).
+- Ajustement automatique : l'heure de validation de chaque séance du jour est mémorisée ; dès 3 validations, la plage devient la médiane de ces heures, plus ou moins 1 h. Un réglage manuel arrête l'ajustement pour cette carte ; le bouton « Rétablir l'ajustement automatique » le relance.
+- Limites : sans notification, la carte n'apparaît que si l'application est ouverte dans sa plage. Après le choix Guidé ou Manuel, les cartes suivantes (le cardio après la force) ne réapparaissent qu'au prochain lancement de l'application. Les heures mémorisées sont dans la sauvegarde (clé « slots »).
+- Testé (MorningChainCheck, 49 vérifications ; SleepCheck 32, WeightsCheck 23, GuidedPhasesCheck 20, SeriesSupprimeeCheck 11 OK) : choix des cartes selon l'heure et l'état, mémorisation des heures, ajustement, réglage manuel, relecture du fichier. Compilation OK. NON testé sur téléphone : affichage des cartes, lancement du suivi guidé depuis une carte, saisie des heures dans le Profil.

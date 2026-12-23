@@ -205,6 +205,7 @@ final class Actions {
 
     void asPlannedForce(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "f");
+        noteDone("f", c, d, lg);
         List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
         List<Object> sets = new ArrayList<>();
         Object old = lg.get("sets");
@@ -222,8 +223,18 @@ final class Actions {
     private static boolean filled(Object v) { return v != null && !String.valueOf(v).isEmpty(); }
 
     /** « Terminer la séance » de force : les valeurs saisies sont conservées, les champs vides prennent la valeur prévue, la séance est marquée faite. */
+    /** Heure locale courante en minutes depuis minuit ; remplaçable par les tests. */
+    static java.util.function.IntSupplier nowMin = () -> { java.time.LocalTime t = java.time.LocalTime.now(); return t.getHour() * 60 + t.getMinute(); };
+
+    /** Mémorise l'heure de validation d'une séance du jour, qui sert à ajuster la plage d'affichage de sa carte. */
+    private void noteDone(String kind, int c, String d, Map<String, Object> lg) {
+        if (Rules.truthy(lg.get("done")) || !R.dayDate(c, d).equals(today())) return;
+        Slots.record(st, kind, nowMin.getAsInt());
+    }
+
     void finishForce(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "f");
+        noteDone("f", c, d, lg);
         List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
         List<Object> sets = new ArrayList<>();
         Object old = lg.get("sets");
@@ -243,6 +254,7 @@ final class Actions {
     /** « Terminer la séance » de cardio : minutes saisies conservées, sinon la durée prévue ; séance marquée faite. */
     void finishCardio(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "c");
+        noteDone("c", c, d, lg);
         if (!filled(lg.get("minutes"))) lg.put("minutes", R.cardioFor(c, d).min);
         lg.put("done", true);
         lg.put("date", today());
@@ -250,6 +262,7 @@ final class Actions {
 
     void asPlannedCardio(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "c");
+        noteDone("c", c, d, lg);
         lg.put("minutes", R.cardioFor(c, d).min);
         lg.put("done", true);
         lg.put("date", today());

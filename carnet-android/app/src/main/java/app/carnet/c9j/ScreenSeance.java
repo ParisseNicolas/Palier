@@ -60,6 +60,9 @@ final class ScreenSeance {
         if (v instanceof android.view.ViewGroup) { android.view.ViewGroup g = (android.view.ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) lock(g.getChildAt(i)); }
     }
 
+    /** Ouvre l'état « Modifier » de la force ou du cardio d'un jour (carte du matin, bouton Manuel). */
+    static void openEdit(boolean force, String date, String lid) { if (force) editF = date + "/" + lid; else editC = date; }
+
     static View build(Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();

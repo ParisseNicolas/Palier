@@ -108,7 +108,7 @@ public class MorningActivity extends Activity {
     /** Carte suivante : FC de repos, poids, sommeil, celles qui restent à faire aujourd'hui ; fin de l'enchaînement s'il n'en reste aucune. */
     private void next() {
         stopBelt(); M = null; note = "";
-        List<String> p = MorningChain.pending(app.rules, app.amDismissedDay(), app.weightSkipDay(), app.sleepSkipDay(), handled);
+        List<String> p = MorningChain.pending(app.rules, app::skipDay, Actions.nowMin.getAsInt(), handled);
         if (p.isEmpty()) { finish(); return; }
         String c = p.get(0);
         show(c.equals(MorningChain.HR) ? "intro" : c);
@@ -117,9 +117,7 @@ public class MorningActivity extends Activity {
     /** « Pas aujourd'hui » : la carte ne revient plus avant demain. */
     private void skipToday(String card) {
         String day = app.rules.today();
-        if (card.equals(MorningChain.HR)) app.amDismissToday(day);
-        else if (card.equals(MorningChain.WEIGHT)) app.weightSkip(day);
-        else app.sleepSkip(day);
+        app.skip(card, day);
         handled.add(card);
         next();
     }
@@ -130,11 +128,13 @@ public class MorningActivity extends Activity {
         mode = m;
         body.removeAllViews();
         vPhase = null; dial = null;
-        boolean centered = m.equals("result") || m.equals("sleep") || m.equals("weight");
+        boolean centered = m.equals("result") || m.equals("sleep") || m.equals("weight") || m.equals("force") || m.equals("cardio");
         body.setGravity(centered ? Gravity.CENTER : Gravity.TOP);
         switch (m) {
             case "sleep": buildSleep(); break;
             case "weight": buildWeight(); break;
+            case "force": buildSession(true); break;
+            case "cardio": buildSession(false); break;
             case "intro": buildIntro(); break;
             case "scan": buildScan(); break;
             case "connect": buildConnect(); break;
@@ -341,6 +341,43 @@ public class MorningActivity extends Activity {
             add(ui.muted("Essai hors créneau, non enregistré."));
             add(ui.button("Fermer", "primary", v -> { handled.add(MorningChain.HR); next(); }));
         }
+    }
+
+    /* ---------- séances du jour : force puis cardio ---------- */
+    private void buildSession(final boolean force) {
+        final Rules R = app.rules;
+        final Rules.Pos pos = R.posOf(R.today());
+        final String d = Rules.DAYS[pos.d], lid = Rules.liftByDay(d), date = R.dayDate(pos.c, d);
+        final String card = force ? MorningChain.FORCE : MorningChain.CARDIO;
+        if (force) {
+            String nm = "";
+            for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
+            add(ui.text("Force · " + nm, 24, ui.fg, true));
+            List<Rules.PSet> pr = R.prescription(pos.c, lid);
+            for (int i = 0; i < pr.size(); i++) {
+                Rules.PSet x = pr.get(i);
+                add(ui.p1("Série " + (i + 1) + " : " + Rules.fmt(x.reps) + (i == pr.size() - 1 ? "+" : "") + " reps à " + Rules.fmt(x.pct) + " %"
+                    + (Double.isNaN(x.kg) ? "" : " = " + R.liftLabel(lid, x.kg))));
+            }
+            final boolean progress = app.seqKey().equals(Seq.key(date, lid)) && app.seqOn();
+            add(ui.button(progress ? "🚀 Reprendre" : "🚀 Guidé", "primary", v -> { App.pendingKind = "force-guided"; dismiss(); }));
+            add(ui.button("✍ Manuel", "plain", v -> { App.pendingKind = "force-manual"; dismiss(); }));
+        } else {
+            Rules.Cardio cp = R.cardioFor(pos.c, d);
+            add(ui.text("Cardio · " + ScreenPlan.ctype(cp.type) + " · " + Rules.fmt(cp.min) + " min", 24, ui.fg, true));
+            add(ui.p(R.cardioText(cp.type, R.today())));
+            Rules.Zones z = R.zones(R.today());
+            int[] rg = "frac".equals(cp.type) ? z.hard : z.easy;
+            add(ui.p(rg == null ? "Aucune FC max enregistrée : zone cible indisponible." : "Zone cible : " + rg[0] + " à " + rg[1] + " bpm"));
+            final int di = pos.d, cc = pos.c;
+            add(ui.button("🚀 Guidé", "primary", v -> {
+                if (SessionService.S.prepared || SessionService.S.over) startActivity(new android.content.Intent(this, SessionActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                else startActivity(new android.content.Intent(this, SessionActivity.class).putExtra("mode", "guided").putExtra("c", cc).putExtra("d", di));
+                dismiss();
+            }));
+            add(ui.button("✍ Manuel", "plain", v -> { App.pendingKind = "cardio-manual"; dismiss(); }));
+        }
+        add(ui.button("Pas aujourd'hui", "plain", v -> skipToday(card)));
     }
 
     /* ---------- poids du matin ---------- */

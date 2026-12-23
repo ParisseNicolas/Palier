@@ -13,6 +13,33 @@ import java.util.Map;
 final class ScreenProfil {
     private ScreenProfil() {}
 
+    private static void slotRows(final Ui ui, final Host h, final Map<String, Object> st, LinearLayout box, final String kind, String label) {
+        ui.add(box, ui.bold(label));
+        final TextView info = ui.muted("");
+        final android.widget.Button[] back = new android.widget.Button[1];
+        final Runnable refresh = () -> {
+            int n = Slots.times(st, kind).size();
+            info.setText(Slots.auto(st, kind)
+                ? "Ajustement automatique actif · " + (n < Slots.MIN_SAMPLES ? n + " validation(s) sur " + Slots.MIN_SAMPLES + " nécessaires" : "calé sur tes " + n + " dernières validations")
+                : "Réglage manuel : ajustement automatique arrêté");
+            if (back[0] != null) back[0].setVisibility(Slots.auto(st, kind) ? android.view.View.GONE : android.view.View.VISIBLE);
+        };
+        final android.widget.EditText[] ef = new android.widget.EditText[2];
+        ui.add(box, ui.row(
+            ui.field("De (HH:mm)", Sleep.hhmm(Slots.from(st, kind)), "HH:mm", false, false, v -> {
+                int a = Sleep.parse(v.trim());
+                if (a < 0 || !Slots.setManual(st, kind, a, Slots.to(st, kind))) return Sleep.hhmm(Slots.from(st, kind));
+                h.changed(); refresh.run(); return null; }),
+            ui.field("À (HH:mm)", Sleep.hhmm(Slots.to(st, kind)), "HH:mm", false, false, v -> {
+                int b = Sleep.parse(v.trim());
+                if (b < 0 || !Slots.setManual(st, kind, Slots.from(st, kind), b)) return Sleep.hhmm(Slots.to(st, kind));
+                h.changed(); refresh.run(); return null; })));
+        ui.add(box, info);
+        back[0] = ui.button("Rétablir l'ajustement automatique", "small", v -> { Slots.restoreAuto(st, kind); h.changed(); h.render(); });
+        ui.add(box, back[0]);
+        refresh.run();
+    }
+
     static View build(Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
@@ -56,6 +83,13 @@ final class ScreenProfil {
             h.render();
         }));
         root.addView(pw);
+
+        /* Heures des cartes Force et Cardio */
+        final LinearLayout ps = ui.panel("Heures des séances", null);
+        ui.info(ps, "À l'ouverture de l'application, la carte Force puis la carte Cardio du jour apparaissent seulement dans leur plage d'heures. Les plages se recalent seules sur la médiane de tes dernières heures de validation (3 validations au moins), plus ou moins 1 h. Si tu les modifies à la main, le recalage s'arrête pour cette carte jusqu'à ce que tu le rétablisses. Valeurs de départ choisies par l'assistant (JUGEMENT).");
+        slotRows(ui, h, st, ps, "f", "Force");
+        slotRows(ui, h, st, ps, "c", "Cardio");
+        root.addView(ps);
 
         /* Aide */
         LinearLayout pa = ui.panel("Aide", null);

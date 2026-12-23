@@ -162,7 +162,23 @@ public class MainActivity extends Activity implements Host {
         App.onSeqChanged = () -> render();
         if (rules != null && scroll != null && content != null && content.getChildCount() > 0) render();
         stepsRefresh();
+        runPending();
         maybeMorning();   // retour d'une séance : les journaux ont pu changer
+    }
+
+    /** Action choisie sur une carte Force ou Cardio du matin : ouvre la séance du jour, en suivi guidé ou en saisie manuelle. */
+    private void runPending() {
+        String k = App.pendingKind;
+        if (k == null) return;
+        App.pendingKind = null;
+        if (rules == null || state == null || rules.plan() == null) return;
+        Rules.Pos pos = rules.posOf(rules.today());
+        if (pos == null || pos.before || pos.after) return;
+        select(pos.c, pos.d);
+        String d = Rules.DAYS[pos.d];
+        if (k.equals("force-guided")) { go("seance"); chronoGoClicked(); return; }
+        ScreenSeance.openEdit(k.equals("force-manual"), rules.dayDate(pos.c, d), Rules.liftByDay(d));
+        go("seance");
     }
 
     /** Ouverture automatique de la mesure du matin (amAuto du site) : créneau, mesure du jour absente, pas écartée, rien d'autre en cours. */
@@ -172,7 +188,7 @@ public class MainActivity extends Activity implements Host {
         if (App.amOpen) return;
         if (App.morningLeft) return;
         App a = App.get();
-        if (!MorningChain.pending(rules, a.amDismissedDay(), a.weightSkipDay(), a.sleepSkipDay(), new java.util.HashSet<String>()).isEmpty()) {
+        if (!MorningChain.pending(rules, a::skipDay, Actions.nowMin.getAsInt(), new java.util.HashSet<String>()).isEmpty()) {
             startActivity(new Intent(this, MorningActivity.class));
         }
     }
