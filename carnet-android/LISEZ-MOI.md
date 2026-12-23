@@ -323,3 +323,6 @@ Ensuite, les mises à jour se font par le bouton.
 - Les deux listes déroulantes (cycle, jour) sont remplacées par des flèches ◀ ▶ de part et d'autre du nom du cycle, la date en dessous, et une frise de 9 pastilles J1 à J9 : pastille pleine orange = jour affiché, point orange sous une pastille = aujourd'hui (dans le cycle affiché). Un toucher sur une pastille ouvre ce jour ; les flèches changent de cycle en gardant le même numéro de jour.
 - Le bouton « Aujourd'hui » n'apparaît plus que si le jour affiché n'est pas aujourd'hui.
 - Compilation OK. NON testé sur téléphone : largeur des 9 pastilles, lisibilité du point, toucher des flèches. Aucune règle d'entraînement modifiée.
+
+## Version 3.6.1 : espace entre les tuiles du cardio
+- Correction : les tuiles « FC moyenne », « FC max de la séance » et « Temps dans la zone » d'une séance de cardio (états Fait et Modifier) étaient collées. Elles reçoivent le même espacement que les autres éléments des cartes. Compilation OK. NON testé sur téléphone.
