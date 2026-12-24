@@ -108,10 +108,19 @@ public class MorningActivity extends Activity {
     /** Carte suivante : FC de repos, poids, sommeil, celles qui restent à faire aujourd'hui ; fin de l'enchaînement s'il n'en reste aucune. */
     private void next() {
         stopBelt(); M = null; note = "";
-        List<String> p = MorningChain.pending(app.rules, app::skipDay, Actions.nowMin.getAsInt(), handled);
-        if (p.isEmpty()) { finish(); return; }
-        String c = p.get(0);
-        show(c.equals(MorningChain.HR) ? "intro" : c);
+        try {
+            List<String> p = MorningChain.pending(app.rules, app::skipDay, Actions.nowMin.getAsInt(), handled);
+            if (p.isEmpty()) { finish(); return; }
+            String c = p.get(0);
+            show(c.equals(MorningChain.HR) ? "intro" : c);
+        } catch (RuntimeException e) {
+            // une erreur ne doit pas fermer l'écran sans rien dire : le message est affiché pour pouvoir être signalé
+            body.removeAllViews();
+            body.setGravity(Gravity.CENTER);
+            add(ui.text("Erreur dans l'enchaînement du matin", 20, ui.fg, true));
+            add(ui.p(String.valueOf(e)));
+            add(ui.button("Fermer", "primary", v -> dismiss()));
+        }
     }
 
     /** « Pas aujourd'hui » : la carte ne revient plus avant demain. */

@@ -329,3 +329,9 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 3.6.2 : détail du cardio masqué
 - Le texte de description du cardio (échauffement, intervalles, allure, bpm) de l'état « À faire » est masqué par défaut et s'affiche avec l'icône ⓘ de la carte, comme les autres textes d'aide. Compilation OK. NON testé sur téléphone.
+
+## Version 3.7 : le sommeil en premier
+- Ordre des cartes du matin : sommeil, FC de repos, poids (puis force et cardio dans leur plage d'heures).
+- Une erreur dans l'enchaînement n'est plus silencieuse : l'écran affiche « Erreur dans l'enchaînement du matin » avec le message, à me signaler.
+- CAUSE NON TROUVÉE : le 24 décembre, après « Pas aujourd'hui » sur le poids, la carte de sommeil ne s'est pas affichée. Le calcul des cartes à présenter, rejoué sur une sauvegarde réelle (ancienne, avec sommeil, FC et plan) donne bien « sommeil » après FC et poids passés. Hypothèses : durée de sommeil déjà présente pour le jour, ou erreur d'affichage de l'écran de sommeil (le message ci-dessus la montrera).
+- Testé (MorningChainCheck, 49 vérifications). Compilation OK. NON testé sur téléphone.

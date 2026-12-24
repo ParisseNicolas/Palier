@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 52
-        versionName '3.6.2-detail-cardio-masque'
+        versionCode 53
+        versionName '3.7-sommeil-en-premier'
     }
 
     // Signature : clé privée fournie par l'environnement (secrets GitHub). Aucune clé n'est dans le dépôt.

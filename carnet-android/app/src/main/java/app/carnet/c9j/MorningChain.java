@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
-/** Les trois cartes du matin, dans l'ordre : FC de repos, poids, sommeil. Une carte reste à faire tant que la valeur du jour manque et que « Pas aujourd'hui » n'a pas été touché. */
+/** Les cartes du matin, dans l'ordre : sommeil, FC de repos, poids ; puis force et cardio. Une carte reste à faire tant que la valeur du jour manque et que « Pas aujourd'hui » n'a pas été touché. */
 final class MorningChain {
     static final String HR = "hr", WEIGHT = "weight", SLEEP = "sleep", FORCE = "force", CARDIO = "cardio";
 
@@ -26,9 +26,9 @@ final class MorningChain {
         List<String> out = new ArrayList<>();
         if (R == null || R.st == null || Data.isEmpty(R.st)) return out;
         String today = R.today();
+        if (!handled.contains(SLEEP) && !sleepDone(R) && !today.equals(skip.apply(SLEEP))) out.add(SLEEP);
         if (!handled.contains(HR) && Morning.shouldAutoOpen(R, skip.apply(HR))) out.add(HR);
         if (!handled.contains(WEIGHT) && !weightDone(R) && !today.equals(skip.apply(WEIGHT))) out.add(WEIGHT);
-        if (!handled.contains(SLEEP) && !sleepDone(R) && !today.equals(skip.apply(SLEEP))) out.add(SLEEP);
         Rules.Pos pos = R.plan() == null ? null : R.posOf(today);
         if (pos != null && !pos.before && !pos.after) {
             String d = Rules.DAYS[pos.d];
