@@ -29,7 +29,7 @@ public class App extends Application {
 
     void setState(Map<String, Object> s) {
         state = s;
-        if (s != null) { rules = new Rules(s, LocalDate::now); act = new Actions(s, rules, System::currentTimeMillis); }
+        if (s != null) { rules = new Rules(s, LocalDate::now); act = new Actions(s, rules, System::currentTimeMillis); act.sportForDate = this::sportFor; }
         else { rules = null; act = null; }
     }
 
@@ -56,6 +56,9 @@ public class App extends Application {
     /** Jour (AAAA-MM-JJ) où l'utilisateur a touché « Pas de mesure aujourd'hui » ; conservé entre deux démarrages. */
     String weightSkipDay() { return prefs().getString("weightSkipDay", ""); }
     void weightSkip(String day) { prefs().edit().putString("weightSkipDay", day == null ? "" : day).apply(); }
+    /** Type de cardio choisi pour une date ; sinon le dernier choisi ; sinon le vélo. */
+    String sportFor(String date) { return Sports.norm(prefs().getString("sport_" + date, prefs().getString("sportLast", Sports.VELO))); }
+    void setSportFor(String date, String sport) { prefs().edit().putString("sport_" + date, Sports.norm(sport)).putString("sportLast", Sports.norm(sport)).apply(); }
     String sleepSkipDay() { return prefs().getString("sleepSkipDay", ""); }
     void sleepSkip(String day) { prefs().edit().putString("sleepSkipDay", day == null ? "" : day).apply(); }
     /** Vrai quand l'enchaînement du matin a été fermé sans tout traiter : il ne se rouvre pas avant le prochain lancement de l'appli. */

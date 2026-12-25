@@ -40,6 +40,8 @@ final class ScreenProfil {
         refresh.run();
     }
 
+    private static String zoneSport = Sports.VELO;
+
     static View build(Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
@@ -129,12 +131,14 @@ final class ScreenProfil {
         /* Cardio */
         LinearLayout pc = ui.panel("Cardio", null);
         ui.info(pc, "FC mesurées, non modifiables (sauf la FC max, plus bas)");
+        ui.add(pc, labeled(ui, "Zones et FC max pour", ui.select(Sports.NAMES, java.util.Arrays.asList(Sports.IDS).indexOf(zoneSport), i -> { zoneSport = Sports.IDS[i]; h.render(); })));
+        final Rules.Fm Fz = R.fcmaxEff(today, zoneSport);
         ui.add(pc, ui.row(
-            ui.tile("FC max", F != null ? Rules.fmt(F.v) + " bpm" : "—", F != null ? Rules.fcmaxLabel(F) + " · la plus haute des 12 derniers mois" : "Aucune FC max enregistrée"),
+            ui.tile("FC max (" + Sports.shortName(zoneSport).toLowerCase() + ")", Fz != null ? ("moyenne".equals(Fz.src) ? "≈ " : "") + Rules.fmt(Fz.v) + " bpm" : "—", Fz != null ? Rules.fcmaxLabel(Fz) + ("moyenne".equals(Fz.src) ? "" : " · la plus haute des 12 derniers mois") : "Aucune FC max enregistrée"),
             ui.tile("FC de repos", Rp != null ? Rules.fmt(Rp.v, 1) + " bpm" : "—", Rp != null ? "Moyenne de " + Rp.n + " mesure" + (Rp.n > 1 ? "s" : "") + " du matin sur 30 jours" : "Aucune mesure du matin sur 30 jours")));
         Rules.Dv V = R.latest("vo2max");
         ui.add(pc, ui.field("VO2max (ml/kg/min)", V != null ? Actions.show(V.v) : "", null, true, false, v -> { String r = A.setCardioField("vo2max", v); h.changed(); return r; }));
-        Rules.Zones z = R.zones(null);
+        Rules.Zones z = R.zones(null, zoneSport);
         if (z.easy != null) {
             ui.add(pc, ui.row(
                 ui.tile("Cardio facile", z.easy[0] + " à " + z.easy[1] + " bpm", "Estimation : " + (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max")),
@@ -186,8 +190,15 @@ final class ScreenProfil {
         }
 
         /* FC max */
-        LinearLayout pf = ui.panel("FC max", null);
-        ui.info(pf, "Seule FC saisissable à la main");
+        LinearLayout pf = ui.panel("FC max par type", null);
+        ui.info(pf, "Une FC max par type de cardio : les zones d'une séance utilisent celle de son type. Sans FC max mesurée pour un type, l'application prend la moyenne des FC max mesurées des autres types, marquée « estimation ». Les valeurs saisies avant la version 4.0, sans type, comptent pour le vélo.");
+        for (String id : Sports.IDS) {
+            Rules.Fm own = R.fcmaxAsOf(today, id), eff = R.fcmaxEff(today, id);
+            ui.add(pf, ui.tile(Sports.name(id), own != null ? Rules.fmt(own.v) + " bpm" : eff != null ? "≈ " + Rules.fmt(eff.v) + " bpm (estimation)" : "—",
+                own != null ? Rules.fcmaxLabel(own) : eff != null ? Rules.fcmaxLabel(eff) : "Aucune FC max mesurée"));
+        }
+        final String[] fcSport = {Sports.VELO};
+        ui.add(pf, labeled(ui, "Type de la FC max saisie", ui.select(Sports.NAMES, 0, i -> fcSport[0] = Sports.IDS[i])));
         final String[] date = {today};
         final String[] val = {""};
         final TextView msg = ui.muted("");
@@ -195,7 +206,7 @@ final class ScreenProfil {
         ui.add(pf, ui.muted("Date"));
         ui.add(pf, ui.dateButton(date, today, null));
         ui.add(pf, ui.button("Enregistrer", "primary", v -> {
-            String err = A.addFcmax(val[0], date[0]);
+            String err = A.addFcmax(val[0], date[0], fcSport[0]);
             if (err != null) { msg.setText(err); return; }
             h.changed(); h.render();
         }));
@@ -215,7 +226,7 @@ final class ScreenProfil {
                 Object e = fl.get(i);
                 Object src = Rules.get(e, "src");
                 LinearLayout line = ui.hbox();
-                TextView t = ui.p1(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
+                TextView t = ui.p1(Rules.dnum(String.valueOf(Rules.get(e, "date"))) + " · " + Rules.fmt(Rules.num(Rules.get(e, "value"))) + " bpm · " + Sports.shortName(String.valueOf(Rules.get(e, "sport"))) + " · " + ("test".equals(src) ? "Test" : "seance".equals(src) ? "Séance" : "Saisie"));
                 t.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
                 line.addView(t);
                 line.addView(ui.delX(null, () -> { A.delFcmax(ix); h.changed(); h.render(); }));

@@ -252,9 +252,13 @@ final class Actions {
     }
 
     /** « Terminer la séance » de cardio : minutes saisies conservées, sinon la durée prévue ; séance marquée faite. */
+    /** Type de cardio choisi pour une date (renseigné par l'application) ; vélo par défaut. */
+    java.util.function.Function<String, String> sportForDate = x -> Sports.VELO;
+
     void finishCardio(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "c");
         noteDone("c", c, d, lg);
+        if (lg.get("sport") == null) lg.put("sport", Sports.norm(sportForDate.apply(R.dayDate(c, d))));
         if (!filled(lg.get("minutes"))) lg.put("minutes", R.cardioFor(c, d).min);
         lg.put("done", true);
         lg.put("date", today());
@@ -300,12 +304,14 @@ final class Actions {
 
     /* ---------- FC max, historiques ---------- */
     /** Renvoie un message d'erreur, ou null si l'ajout a réussi. */
-    String addFcmax(String val, String date) {
+    String addFcmax(String val, String date) { return addFcmax(val, date, Sports.VELO); }
+
+    String addFcmax(String val, String date, String sport) {
         double fv = Rules.num(val);
         String fd = date == null || date.isEmpty() ? today() : date;
         if (!Rules.fin(fv) || fv != Math.rint(fv) || fv < 100 || fv > 230) return "Saisis un nombre entier de battements par minute entre 100 et 230.";
         if (!fd.matches("^\\d{4}-\\d{2}-\\d{2}$") || fd.compareTo(today()) > 0) return "La date doit être aujourd'hui ou dans le passé.";
-        list("fcmaxHist").add(o("date", fd, "value", fv, "src", "saisie"));
+        list("fcmaxHist").add(o("date", fd, "value", fv, "src", "saisie", "sport", Sports.norm(sport)));
         return null;
     }
 
@@ -340,8 +346,9 @@ final class Actions {
 
     /** gsWrite. zone : {easy, hard} de la séance (peut être null). */
     void writeGuided(int c, String dday, Guided.Stats s, boolean belt, List<Integer> ser, List<Guided.Rec> rec, Map<String, Object> zone,
-                     String kind, String date, String planId, boolean stopped) {
+                     String kind, String date, String planId, boolean stopped, String sport) {
         Map<String, Object> cl = ensureLog(c, dday, "c");
+        cl.put("sport", Sports.norm(sport));
         if (belt && s.avg != null && ser != null && ser.size() > 1) {
             Map<String, Object> zn = new LinkedHashMap<>();
             if (zone != null) for (String k : new String[]{"easy", "hard"}) if (zone.get(k) != null) zn.put(k, zone.get(k));
@@ -351,7 +358,7 @@ final class Actions {
                 row.add((double) Math.round(r.t0)); row.add((double) Math.round(r.t1 == null ? s.activeS : r.t1)); row.add(r.name); row.add(r.z == null ? "" : r.z);
                 ph.add(row);
             }
-            mesAdd(o("kind", "guided", "date", date, "label", kind.equals("frac") ? "Vélo fractionné" : "Vélo facile", "c", (double) c, "d", dday, "planId", planId,
+            mesAdd(o("kind", "guided", "date", date, "label", Sports.sessionLabel(sport, kind), "sport", Sports.norm(sport), "c", (double) c, "d", dday, "planId", planId,
                      "dur", (double) s.activeS, "avg", d(s.avg), "max", d(s.max), "zoneS", (double) s.zoneS, "zoneTotalS", (double) s.zoneTotalS, "gapS", (double) s.gapS,
                      "stopped", stopped, "zone", zn, "s", ints(ser), "ph", ph));
         }
@@ -364,7 +371,7 @@ final class Actions {
     }
 
     /** gs-fcmax : valide le maximum d'une séance comme FC max. */
-    void addFcmaxSeance(int value) { list("fcmaxHist").add(o("date", today(), "value", (double) value, "src", "seance")); }
+    void addFcmaxSeance(int value, String sport) { list("fcmaxHist").add(o("date", today(), "value", (double) value, "src", "seance", "sport", Sports.norm(sport))); }
 
     /** rt-save : FC max du test et courbe détaillée. */
     void saveRamp(Ramp.Result r) {

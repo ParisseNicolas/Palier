@@ -335,3 +335,12 @@ Ensuite, les mises à jour se font par le bouton.
 - Une erreur dans l'enchaînement n'est plus silencieuse : l'écran affiche « Erreur dans l'enchaînement du matin » avec le message, à me signaler.
 - CAUSE NON TROUVÉE : le 24 décembre, après « Pas aujourd'hui » sur le poids, la carte de sommeil ne s'est pas affichée. Le calcul des cartes à présenter, rejoué sur une sauvegarde réelle (ancienne, avec sommeil, FC et plan) donne bien « sommeil » après FC et poids passés. Hypothèses : durée de sommeil déjà présente pour le jour, ou erreur d'affichage de l'écran de sommeil (le message ci-dessus la montrera).
 - Testé (MorningChainCheck, 49 vérifications). Compilation OK. NON testé sur téléphone.
+
+## Version 4.0 : types de cardio et FC max par type (étape 1 sur 3)
+- Séance de cardio : boutons « Vélo, Rameur, Course, Natation » sur la carte de l'onglet Séance et sur la carte du jour (écran du matin). Le dernier choix est proposé par défaut, le vélo au départ. Titres et séances mesurées portent le type (« Course fractionnée »).
+- FC max par type : la zone d'une séance utilise la FC max de son type. Sans FC max mesurée pour ce type, moyenne des FC max mesurées des autres types, affichée « ≈ » et marquée estimation ; sans aucune mesure, pas de zone.
+- Profil : carte « FC max par type » (une ligne par type, saisie avec choix du type, historique avec type) ; carte « Cardio » avec un choix « Zones et FC max pour ». Les FC max déjà saisies, sans type, comptent pour le vélo.
+- Natation : pas de séance guidée (la ceinture Bluetooth ne transmet pas dans l'eau), saisie manuelle seulement.
+- Séance guidée : le type est transmis ; le maximum atteint se propose comme FC max du type de la séance.
+- Pas encore là (étapes 2 et 3) : choix du type pour le test de FC max, test de navette 30-15 IFT pour la course, progression du volume par macro-cycle.
+- Testé (SportsCheck, 39 vérifications ; MorningChainCheck 49, GuidedPhasesCheck 20, SeriesSupprimeeCheck 11, SleepCheck 32, WeightsCheck 23, StepsCheck 27, HrvCheck 15 OK) : FC max par type, moyenne de repli, zones, libellés, relecture du fichier, propositions de FC max. Compilation OK. NON testé sur téléphone : boutons de type, carte Profil, séance guidée en course ou au rameur.

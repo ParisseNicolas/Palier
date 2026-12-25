@@ -233,8 +233,9 @@ final class ScreenSeance {
             final boolean done = cl != null && Rules.truthy(cl.get("done"));
             String asOf = date.compareTo(R.today()) < 0 ? date : R.today();
             final boolean editing = !done && date.equals(editC);
-            LinearLayout p = ui.panel("Cardio · " + ScreenPlan.ctype(cp.type) + " · " + Rules.fmt(cp.min) + " min", done ? "Séance faite" : editing ? "Mode édition" : null);
-            Rules.Zones z = R.zones(asOf);
+            final String sp = done && cl != null && cl.get("sport") != null ? Sports.norm(cl.get("sport")) : App.get().sportFor(date);
+            LinearLayout p = ui.panel("Cardio · " + ("rien".equals(cp.type) ? ScreenPlan.ctype(cp.type) : Sports.sessionLabel(sp, cp.type)) + " · " + Rules.fmt(cp.min) + " min", done ? "Séance faite" : editing ? "Mode édition" : null);
+            Rules.Zones z = R.zones(asOf, sp);
             int[] rg = "frac".equals(cp.type) ? z.hard : z.easy;
             if (done) {
                 String mn = cl == null ? "" : Actions.show(cl.get("minutes")), rpe = cl == null ? "" : Actions.show(cl.get("rpe"));
@@ -249,14 +250,19 @@ final class ScreenSeance {
                 ui.add(p, ui.button("✔ Valider", "primary", v -> { A.finishCardio(c, d); editC = ""; h.changed(); h.render(); }));
             } else {
                 ui.info(p, R.cardioText(cp.type, asOf));
+                ui.add(p, SportUi.chips(ui, sp, id -> { App.get().setSportFor(date, id); h.render(); }));
                 if (rg == null) ui.add(p, ui.banner("info", "Aucune FC max enregistrée : renseigne-la dans le Profil pour obtenir ta zone cible en bpm."));
-                else ui.add(p, ui.tile("Zone cible", rg[0] + " à " + rg[1] + " bpm", "Estimation : " + ("frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"))));
+                else ui.add(p, ui.tile("Zone cible", rg[0] + " à " + rg[1] + " bpm", "Estimation : " + ("frac".equals(cp.type) ? "90 à 95 % de la FC max" : (z.frest != null ? "60 à 70 % de la réserve cardiaque" : "65 à 75 % de la FC max"))
+                    + ("moyenne".equals(z.fmax.src) ? ". FC max de ce type non mesurée : " + Rules.fcmaxLabel(z.fmax).toLowerCase() + "." : "")));
                 ui.info(p, "FC max de référence : " + (z.fmax != null ? Rules.fmt(z.fmax.v) + " bpm" : "—") + ". FC de repos de référence : " + (z.frest != null ? Rules.fmt(z.frest.v, 1) + " bpm" : "—") + ". Ces valeurs sont mesurées, pas saisies.");
                 ui.info(p, (lid != null ? "À faire après la séance de force. " : "") + (cp.adj ? "Fractionné remplacé par du cardio facile après l'interruption." : ""));
-                ui.add(p, ui.row(
+                if (!Sports.beltWorks(sp)) {
+                    ui.add(p, ui.muted("Natation : la ceinture Bluetooth ne transmet pas dans l'eau, pas de séance guidée. Saisie manuelle."));
+                    ui.add(p, ui.button("✍ Manuel", "primary", v -> { editC = date; h.render(); }));
+                } else ui.add(p, ui.row(
                     ui.button("🚀 Guidé", "primary", v -> {
                         if (SessionService.S.prepared || SessionService.S.over) { ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); return; }
-                        ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di));
+                        ui.cx.startActivity(new Intent(ui.cx, SessionActivity.class).putExtra("mode", "guided").putExtra("c", c).putExtra("d", di).putExtra("sport", sp));
                     }),
                     ui.button("✍ Manuel", "plain", v -> { editC = date; h.render(); })));
                 /* Séance guidée terminée et enregistrée, pas encore validée */
@@ -311,7 +317,7 @@ final class ScreenSeance {
                 Map<String, Object> plan = h.rules().plan();
                 if (plan != null && String.valueOf(plan.get("id")).equals(String.valueOf(d.get("planId")))) {
                     h.act().writeGuided((int) Rules.num(d.get("c")), String.valueOf(d.get("d")), r.st, Boolean.TRUE.equals(d.get("belt")), r.ser, r.rec, r.zone,
-                        String.valueOf(d.get("kind")), date, String.valueOf(d.get("planId")), true);
+                        String.valueOf(d.get("kind")), date, String.valueOf(d.get("planId")), true, Sports.norm(d.get("sport")));
                     h.changed();
                 }
                 f.delete(); h.render();

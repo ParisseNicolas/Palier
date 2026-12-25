@@ -37,7 +37,7 @@ public class SessionService extends Service {
         static boolean prepared, running, over, belt, link, subscribed;
         static Guided g; static Ramp r;
         static Guided.Result gres; static Ramp.Result rres;
-        static int c, min; static String d, planId, date, kind;
+        static int c, min; static String d, planId, date, kind, sport = Sports.VELO;
         static Map<String, Object> zone;
         static String beltAddr;
         static long goAt;
@@ -92,7 +92,7 @@ public class SessionService extends Service {
             S.r = new Ramp(p);
         } else {
             S.c = in.getIntExtra("c", 0); S.d = in.getStringExtra("d"); S.planId = in.getStringExtra("planId"); S.date = in.getStringExtra("date");
-            S.kind = in.getStringExtra("kind"); S.min = in.getIntExtra("min", 0);
+            S.kind = in.getStringExtra("kind"); S.min = in.getIntExtra("min", 0); S.sport = Sports.norm(in.getStringExtra("sport"));
             int[] easy = in.getIntArrayExtra("easy"), hard = in.getIntArrayExtra("hard");
             if (easy != null && easy.length != 2) easy = null;
             if (hard != null && hard.length != 2) hard = null;
@@ -145,6 +145,7 @@ public class SessionService extends Service {
     private void writeDraft(long now) {
         try {
             Map<String, Object> d = S.g.draft(S.g.gsT(now), S.planId, S.date, S.c, S.d);
+            d.put("sport", S.sport);
             File f = App.get().draftFile(), t = new File(f.getPath() + ".tmp");
             try (FileOutputStream o = new FileOutputStream(t)) { o.write(Json.stringify(d).getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); }
             if (!t.renameTo(f)) { f.delete(); t.renameTo(f); }

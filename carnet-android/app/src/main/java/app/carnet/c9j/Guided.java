@@ -332,8 +332,11 @@ final class Guided {
     }
 
     /** Proposition de valider le maximum de la séance comme FC max (gsResult : up). */
-    static Integer proposeFcmax(Rules r, Stats st, boolean belt) {
-        Rules.Fm cur = r.fcmaxAsOf(r.today());
-        return belt && st.max != null && st.max <= 230 && st.max >= 100 && cur != null && st.max > cur.v ? st.max : null;
+    static Integer proposeFcmax(Rules r, Stats st, boolean belt, String sport) {
+        Rules.Fm cur = r.fcmaxAsOf(r.today(), sport);
+        Rules.Fm eff = r.fcmaxEff(r.today(), sport);
+        // sans FC max mesurée pour ce type, un maximum de séance se propose s'il dépasse l'estimation ; avec aucune FC max connue, rien n'est proposé (donnée absente)
+        Rules.Fm ref = cur != null ? cur : eff;
+        return belt && st.max != null && st.max <= 230 && st.max >= 100 && ref != null && st.max > ref.v ? st.max : null;
     }
 }

@@ -373,18 +373,21 @@ public class MorningActivity extends Activity {
             add(ui.button("✍ Manuel", "plain", v -> { App.pendingKind = "force-manual"; dismiss(); }));
         } else {
             Rules.Cardio cp = R.cardioFor(pos.c, d);
-            add(ui.text("Cardio · " + ScreenPlan.ctype(cp.type) + " · " + Rules.fmt(cp.min) + " min", 24, ui.fg, true));
+            final String sp = app.sportFor(date);
+            add(ui.text("Cardio · " + Sports.sessionLabel(sp, cp.type) + " · " + Rules.fmt(cp.min) + " min", 24, ui.fg, true));
+            add(SportUi.chips(ui, sp, id -> { app.setSportFor(date, id); show("cardio"); }));
             add(ui.p(R.cardioText(cp.type, R.today())));
-            Rules.Zones z = R.zones(R.today());
+            Rules.Zones z = R.zones(R.today(), sp);
             int[] rg = "frac".equals(cp.type) ? z.hard : z.easy;
             add(ui.p(rg == null ? "Aucune FC max enregistrée : zone cible indisponible." : "Zone cible : " + rg[0] + " à " + rg[1] + " bpm"));
             final int di = pos.d, cc = pos.c;
-            add(ui.button("🚀 Guidé", "primary", v -> {
+            if (!Sports.beltWorks(sp)) add(ui.muted("Natation : la ceinture Bluetooth ne transmet pas dans l'eau, pas de séance guidée."));
+            else add(ui.button("🚀 Guidé", "primary", v -> {
                 if (SessionService.S.prepared || SessionService.S.over) startActivity(new android.content.Intent(this, SessionActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
-                else startActivity(new android.content.Intent(this, SessionActivity.class).putExtra("mode", "guided").putExtra("c", cc).putExtra("d", di));
+                else startActivity(new android.content.Intent(this, SessionActivity.class).putExtra("mode", "guided").putExtra("c", cc).putExtra("d", di).putExtra("sport", sp));
                 dismiss();
             }));
-            add(ui.button("✍ Manuel", "plain", v -> { App.pendingKind = "cardio-manual"; dismiss(); }));
+            add(ui.button("✍ Manuel", Sports.beltWorks(sp) ? "plain" : "primary", v -> { App.pendingKind = "cardio-manual"; dismiss(); }));
         }
         add(ui.button("Pas aujourd'hui", "plain", v -> skipToday(card)));
     }

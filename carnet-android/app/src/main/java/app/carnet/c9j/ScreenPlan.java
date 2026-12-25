@@ -117,7 +117,7 @@ final class ScreenPlan {
         if (!"rien".equals(cp.type) && cp.min > 0) {
             any = true;
             t.addView(ui.text("Cardio · " + ctype(cp.type) + " " + Rules.fmt(cp.min) + " min" + (cp.adj ? " (adapté)" : "") + (cl != null && Rules.truthy(cl.get("done")) ? " ✓" : ""), 13, ui.cardio, true));
-            Rules.Zones z = R.zones(date.compareTo(today) < 0 ? date : today);
+            Rules.Zones z = R.zones(date.compareTo(today) < 0 ? date : today, cl != null && cl.get("sport") != null ? Sports.norm(cl.get("sport")) : App.get().sportFor(date));
             int[] r = "frac".equals(cp.type) ? z.hard : "facile".equals(cp.type) ? z.easy : null;
             if (r != null) t.addView(ui.muted(r[0] + " à " + r[1] + " bpm"));
         }

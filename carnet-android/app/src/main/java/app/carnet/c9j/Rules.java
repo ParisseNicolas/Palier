@@ -109,7 +109,7 @@ final class Rules {
     static final class Meas { String date; double hr; String pos; Double ln; }
     static final class Mean { double v; int n; }
     static final class Rest { double v; String src; int n; }
-    static final class Fm { double v; String date; String src; }
+    static final class Fm { double v; String date; String src; int n; }
     static final class Zones { int[] easy, hard; Double uth; Fm fmax; Rest frest; }
 
     Dv latestAsOf(String f, String date) {
@@ -173,8 +173,11 @@ final class Rules {
         return r;
     }
 
-    /** FC max retenue : la plus haute des 12 derniers mois. */
-    Fm fcmaxAsOf(String a) {
+    /** FC max retenue, tous types confondus : la plus haute des 12 derniers mois. */
+    Fm fcmaxAsOf(String a) { return fcmaxAsOf(a, null); }
+
+    /** FC max mesurée d'un type (null : tous types) : la plus haute des 12 derniers mois. Une entrée sans type compte pour le vélo. */
+    Fm fcmaxAsOf(String a, String sport) {
         String from = addDays(a, -365);
         Fm best = null;
         List<Object> hist = l(st.get("fcmaxHist"));
@@ -182,6 +185,7 @@ final class Rules {
         for (Object e : hist) {
             double v = num(get(e, "value"));
             Object d = get(e, "date");
+            if (sport != null && !Sports.norm(get(e, "sport")).equals(Sports.norm(sport))) continue;
             if (fin(v) && d instanceof String && ((String) d).compareTo(a) <= 0 && ((String) d).compareTo(from) > 0
                     && (best == null || v > best.v || (v == best.v && ((String) d).compareTo(best.date) > 0))) {
                 best = new Fm(); best.v = v; best.date = (String) d;
@@ -191,10 +195,29 @@ final class Rules {
         return best;
     }
 
-    Zones zones(String asOf) {
+    /** FC max utilisée pour les zones d'un type : la sienne si elle est mesurée, sinon la moyenne des FC max mesurées des autres types (src « moyenne »), sinon aucune. */
+    Fm fcmaxEff(String a, String sport) {
+        Fm own = fcmaxAsOf(a, sport);
+        if (own != null) return own;
+        double sum = 0; int n = 0;
+        for (String id : Sports.IDS) {
+            if (id.equals(Sports.norm(sport))) continue;
+            Fm f = fcmaxAsOf(a, id);
+            if (f != null) { sum += f.v; n++; }
+        }
+        if (n == 0) return null;
+        Fm e = new Fm();
+        e.v = Math.rint(sum / n); e.date = a; e.src = "moyenne"; e.n = n;
+        return e;
+    }
+
+    Zones zones(String asOf) { return zones(asOf, Sports.VELO); }
+
+    Zones zones(String asOf, String sport) {
         boolean has = asOf != null && !asOf.isEmpty();
         String a = has ? asOf : today();
-        Fm fm = fcmaxAsOf(a);
+        Fm fm = fcmaxEff(a, sport);
+        Fm top = fcmaxAsOf(a);
         Rest rm = has ? restFor(a) : restProfile();
         double F = fm != null ? fm.v : 0, R = rm != null ? rm.v : 0;
         Zones z = new Zones();
@@ -204,7 +227,7 @@ final class Rules {
             z.easy = (rm != null && R != 0)
                 ? new int[]{(int) Math.round(R + 0.60 * (F - R)), (int) Math.round(R + 0.70 * (F - R))}
                 : new int[]{(int) Math.round(F * 0.65), (int) Math.round(F * 0.75)};
-            if (rm != null && R != 0) z.uth = 15.3 * F / R;
+            if (rm != null && R != 0 && top != null) z.uth = 15.3 * top.v / R;
         }
         return z;
     }
@@ -217,6 +240,7 @@ final class Rules {
 
     static String fcmaxLabel(Fm f) {
         if (f == null) return "Aucune FC max enregistrée";
+        if ("moyenne".equals(f.src)) return "Estimation : moyenne des FC max mesurées de " + f.n + " autre" + (f.n > 1 ? "s" : "") + " type" + (f.n > 1 ? "s" : "");
         return ("test".equals(f.src) ? "Test du " : "seance".equals(f.src) ? "Séance du " : "Saisie du ") + dnum(f.date);
     }
 

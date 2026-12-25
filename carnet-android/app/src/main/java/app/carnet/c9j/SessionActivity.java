@@ -51,6 +51,7 @@ public class SessionActivity extends Activity {
     private String d;
     // paramètres de la séance guidée, calculés comme gsOpen du site
     private String kind, date, planId;
+    private String sport = Sports.VELO;
     private int min;
     private int[] easy, hard;
 
@@ -95,7 +96,8 @@ public class SessionActivity extends Activity {
             date = R.dayDate(c, d);
             planId = String.valueOf(R.plan().get("id"));
             String asOf = date.compareTo(R.today()) < 0 ? date : R.today();
-            Rules.Zones z = R.zones(asOf);
+            sport = Sports.norm(getIntent().getStringExtra("sport") != null ? getIntent().getStringExtra("sport") : app.sportFor(date));
+            Rules.Zones z = R.zones(asOf, sport);
             easy = z.easy; hard = z.hard;
         }
         // une séance déjà en cours (retour par la notification) garde son propre mode
@@ -176,7 +178,7 @@ public class SessionActivity extends Activity {
                 return;
         }
         int[] zr = "frac".equals(kind) ? hard : easy;
-        body.addView(title("frac".equals(kind) ? "Vélo fractionné" : "Vélo facile"));
+        body.addView(title(Sports.sessionLabel(sport, kind)));
         if (!note.isEmpty()) add(ui.banner("bad", note));
         Guided g0 = new Guided(kind, min, easy, hard, true);
         add(ui.p(("frac".equals(kind) ? "Échauffement 15 min, 4 intervalles de 4 min, 3 récupérations de 3 min, retour au calme 10 min." : min >= 20 ? "Échauffement 5 min, allure calme " + (min - 10) + " min, retour au calme 5 min." : min + " min à allure calme.") + " Durée : " + Math.round((g0.end - Guided.PREP) / 60) + " min."));
@@ -289,7 +291,7 @@ public class SessionActivity extends Activity {
         Intent i = new Intent(this, SessionService.class).setAction(SessionService.ACT_PREPARE);
         i.putExtra("mode", ramp ? "ramp" : "guided").putExtra("belt", addr != null).putExtra("addr", addr).putExtra("name", name);
         if (!ramp) {
-            i.putExtra("c", c).putExtra("d", d).putExtra("planId", planId).putExtra("date", date).putExtra("kind", kind).putExtra("min", min);
+            i.putExtra("c", c).putExtra("d", d).putExtra("planId", planId).putExtra("date", date).putExtra("kind", kind).putExtra("min", min).putExtra("sport", sport);
             if (easy != null) i.putExtra("easy", easy);
             if (hard != null) i.putExtra("hard", hard);
         }
@@ -444,15 +446,15 @@ public class SessionActivity extends Activity {
             add(ui.chart(guidedChart(ser, r.rec, SessionService.S.g.easy, SessionService.S.g.hard, Math.max(st.activeS, r.ser.size() * Series.BIN), st.activeS, 110)));
         }
         ui.info(body, "La moyenne porte sur toute la séance, échauffement compris, hors pauses.");
-        final Integer up = Guided.proposeFcmax(app.rules, st, belt);
+        final Integer up = Guided.proposeFcmax(app.rules, st, belt, SessionService.S.sport);
         if (up != null) {
-            add(ui.muted("Ce maximum dépasse ta FC max retenue. Tu peux le valider comme nouvelle FC max."));
+            add(ui.muted("Ce maximum dépasse ta FC max retenue pour " + Sports.name(SessionService.S.sport).toLowerCase() + ". Tu peux le valider comme nouvelle FC max de ce type."));
             final Button[] bb = new Button[1];
-            bb[0] = ui.button("Valider " + up + " bpm comme FC max", "plain", v -> { app.act.addFcmaxSeance(up); persist(); bb[0].setEnabled(false); bb[0].setText("FC max enregistrée."); });
+            bb[0] = ui.button("Valider " + up + " bpm comme FC max", "plain", v -> { app.act.addFcmaxSeance(up, SessionService.S.sport); persist(); bb[0].setEnabled(false); bb[0].setText("FC max enregistrée."); });
             add(bb[0]);
         }
         add(ui.button("Enregistrer dans la séance", "primary", v -> {
-            app.act.writeGuided(SessionService.S.c, SessionService.S.d, st, belt, r.ser, r.rec, SessionService.S.zone, SessionService.S.kind, SessionService.S.date, SessionService.S.planId, r.stopped);
+            app.act.writeGuided(SessionService.S.c, SessionService.S.d, st, belt, r.ser, r.rec, SessionService.S.zone, SessionService.S.kind, SessionService.S.date, SessionService.S.planId, r.stopped, SessionService.S.sport);
             persist(); close();
         }));
         add(ui.button("Rejeter", "plain", v -> close()));
