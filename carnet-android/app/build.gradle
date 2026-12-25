@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 54
-        versionName '4.0-types-de-cardio'
+        versionCode 55
+        versionName '4.0.1-titre-mesure-fc'
     }
 
     // Signature : clé privée fournie par l'environnement (secrets GitHub). Aucune clé n'est dans le dépôt.

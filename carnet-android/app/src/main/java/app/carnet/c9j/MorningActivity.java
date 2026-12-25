@@ -157,7 +157,7 @@ public class MorningActivity extends Activity {
 
     /* ---------- introduction ---------- */
     private void buildIntro() {
-        body.addView(ui.text("Bonjour", 24, ui.fg, true));
+        body.addView(ui.text("Mesure de FC de repos", 24, ui.fg, true));
         if (!note.isEmpty()) add(ui.banner("bad", note));
         ui.info(body, "Au réveil, après être passé aux toilettes. Avant café et petit-déjeuner. Ceinture humidifiée, au calme. Immobile, sans parler, respiration naturelle.");
         final String pos = app.amPos();

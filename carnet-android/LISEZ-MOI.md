@@ -344,3 +344,6 @@ Ensuite, les mises à jour se font par le bouton.
 - Séance guidée : le type est transmis ; le maximum atteint se propose comme FC max du type de la séance.
 - Pas encore là (étapes 2 et 3) : choix du type pour le test de FC max, test de navette 30-15 IFT pour la course, progression du volume par macro-cycle.
 - Testé (SportsCheck, 39 vérifications ; MorningChainCheck 49, GuidedPhasesCheck 20, SeriesSupprimeeCheck 11, SleepCheck 32, WeightsCheck 23, StepsCheck 27, HrvCheck 15 OK) : FC max par type, moyenne de repli, zones, libellés, relecture du fichier, propositions de FC max. Compilation OK. NON testé sur téléphone : boutons de type, carte Profil, séance guidée en course ou au rameur.
+
+## Version 4.0.1 : titre de la mesure de FC de repos
+- L'écran de départ de la mesure du matin s'intitule « Mesure de FC de repos » au lieu de « Bonjour », puisqu'il n'est plus le premier écran du matin. Compilation OK. NON testé sur téléphone.
