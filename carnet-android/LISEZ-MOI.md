@@ -347,3 +347,6 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 4.0.1 : titre de la mesure de FC de repos
 - L'écran de départ de la mesure du matin s'intitule « Mesure de FC de repos » au lieu de « Bonjour », puisqu'il n'est plus le premier écran du matin. Compilation OK. NON testé sur téléphone.
+
+## Version 4.0.2 : boutons de type de cardio sur une ligne
+- Les quatre boutons Vélo, Rameur, Course, Natation tiennent chacun sur une seule ligne (texte réduit si besoin, marges latérales réduites). Compilation OK. NON testé sur téléphone.

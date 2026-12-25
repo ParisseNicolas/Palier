@@ -14,6 +14,8 @@ final class SportUi {
         for (int i = 0; i < bs.length; i++) {
             final String id = Sports.IDS[i];
             bs[i] = ui.button((id.equals(Sports.norm(current)) ? "● " : "") + Sports.SHORT[i], "small", v -> onPick.accept(id));
+            ui.oneLine(bs[i]);
+            bs[i].setPadding(ui.dp(4), bs[i].getPaddingTop(), ui.dp(4), bs[i].getPaddingBottom());
         }
         return ui.row(bs);
     }
