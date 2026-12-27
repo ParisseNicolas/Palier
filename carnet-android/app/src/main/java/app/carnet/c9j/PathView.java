@@ -67,17 +67,23 @@ final class PathView extends View {
         pt.setStyle(Paint.Style.FILL); pt.setColor(fill); cv.drawCircle(x, y, r, pt);
         pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(n.today ? 4 : 2)); pt.setColor(n.today ? ui.force : stroke); cv.drawCircle(x, y, r, pt);
         String kind = n.hasForce() ? n.lift : n.hasCardio() ? n.sport : "rest";
-        float s = r * 1.15f;
-        if (n.hasForce() && n.hasCardio()) PathIcons.draw(cv, kind, x - r * 0.12f, y - r * 0.1f, r * 1.05f, ink, fill, pt);
-        else PathIcons.draw(cv, kind, x, y, s, ink, fill, pt);
-        if (n.hasForce() && n.hasCardio()) {
-            float br = r * 0.42f, bx = x + r * 0.72f, by = y + r * 0.72f;
-            pt.reset(); pt.setAntiAlias(true); pt.setStyle(Paint.Style.FILL); pt.setColor(done ? ui.surface : ui.cardioSoft); cv.drawCircle(bx, by, br, pt);
-            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(1.5f)); pt.setColor(ui.cardio); cv.drawCircle(bx, by, br, pt);
-            PathIcons.draw(cv, n.sport, bx, by, br * 1.5f, ui.cardio, ui.cardioSoft, pt);
-        }
+        boolean both = n.hasForce() && n.hasCardio();
+        boolean past = n.date.compareTo(today) < 0;
+        if (both) {
+            // force et cardio le même jour : chaque partie a son propre état (faite, à faire, manquée)
+            int fInk = n.fDone ? ui.ok : past ? ui.muted : ui.force;
+            PathIcons.draw(cv, kind, x - r * 0.12f, y - r * 0.1f, r * 1.05f, done ? ink : fInk, fill, pt);
+            float br = r * 0.45f, bx = x + r * 0.72f, by = y + r * 0.72f;
+            int bFill = n.cDone ? ui.ok : past ? ui.line : ui.cardioSoft;
+            int bLine = n.cDone ? ui.ok : past ? ui.line2 : ui.cardio;
+            int bInk = n.cDone ? (ui.dark ? ui.bg : 0xFFFFFFFF) : past ? ui.muted : ui.cardio;
+            pt.reset(); pt.setAntiAlias(true); pt.setStyle(Paint.Style.FILL); pt.setColor(ui.surface); cv.drawCircle(bx, by, br + ui.dp(2.5f), pt);
+            pt.setColor(bFill); cv.drawCircle(bx, by, br, pt);
+            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(1.5f)); pt.setColor(bLine); cv.drawCircle(bx, by, br, pt);
+            PathIcons.draw(cv, n.sport, bx, by, br * 1.5f, bInk, bFill, pt);
+        } else PathIcons.draw(cv, kind, x, y, r * 1.15f, ink, fill, pt);
         if (n.adj) { pt.reset(); pt.setAntiAlias(true); pt.setStyle(Paint.Style.FILL); pt.setColor(ui.warn); cv.drawCircle(x - r * 0.8f, y - r * 0.8f, ui.dp(5), pt); }
-        if (done) {
+        if (done || (both && n.fDone)) {
             pt.reset(); pt.setAntiAlias(true); pt.setStyle(Paint.Style.FILL); pt.setColor(ui.surface); cv.drawCircle(x + r * 0.78f, y - r * 0.78f, ui.dp(9), pt);
             pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(2)); pt.setColor(ui.ok); pt.setStrokeCap(Paint.Cap.ROUND);
             float cx = x + r * 0.78f, cy = y - r * 0.78f;

@@ -367,3 +367,8 @@ Ensuite, les mises à jour se font par le bouton.
 - Aucune donnée nouvelle : tout vient du plan et des séances déjà enregistrées. Pas de série quotidienne ni de points.
 - Le programme standard n'a aucun jour sans travail (force ou cardio chaque jour) : le nœud de repos (lune) n'apparaît que si le plan est modifié.
 - Testé (PlanPathCheck, 29 vérifications ; MorningChainCheck 49, SportsCheck 39, SeriesSupprimeeCheck 11, GuidedPhasesCheck 20, ManualHrCheck 23 OK) : nœuds, états, sélection par défaut. Les icônes ont été dessinées avec un simulateur de dessin sur ordinateur et relues en image. Compilation OK. NON testé sur téléphone : rendu du chemin, toucher, défilement, thème clair.
+
+## Version 4.1.1 : fenêtre de détails et force/cardio distingués
+- Toucher un nœud du chemin ouvre une fenêtre : titre (jour, date, cycle), état de la force et du cardio séparément (faite, à faire aujourd'hui, à venir, non faite), puis charges et zones. Boutons « Ouvrir la séance » et « Fermer ». La fiche qui était en haut de l'onglet est retirée.
+- Jour avec force et cardio : l'icône de force est verte si la force est faite, orange si elle est à faire, grise si elle est manquée ; une coche en haut à droite marque la force faite. La pastille du cardio est verte si le cardio est fait, bleue s'il est à faire, grise s'il est manqué.
+- Testé : compilation OK, PlanPathCheck 29 OK. NON testé sur téléphone : fenêtre, couleurs des deux parties.

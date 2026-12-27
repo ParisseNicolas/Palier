@@ -42,7 +42,6 @@ final class ScreenPlan {
 
         root.addView(pausePanel(h));
 
-        pathSel = null;
         fillOverview(h, overview);
         root.addView(overview);
         root.addView(params(h, refreshOv));
@@ -73,14 +72,7 @@ final class ScreenPlan {
         box.removeAllViews();
         if (R.plan() == null) return;
         final List<List<PlanPath.Node>> all = PlanPath.nodes(R, d -> App.get().sportFor(d));
-        if (pathSel == null || pathSel[0] >= all.size()) pathSel = PlanPath.defaultSelection(all);
-        final LinearLayout detail = ui.vbox();
         final List<PathView> views = new ArrayList<>();
-        final Runnable showDetail = () -> {
-            detail.removeAllViews();
-            detail.addView(dayTile(h, pathSel[0], Rules.DAYS[pathSel[1]]));
-        };
-        ui.add(box, detail);
         List<Object> ord = R.order();
         for (int c = 0; c < ord.size(); c++) {
             String id = String.valueOf(ord.get(c));
@@ -91,14 +83,53 @@ final class ScreenPlan {
             PathView pv = new PathView(ui.cx, ui, all.get(c), (cc, dd) -> {
                 pathSel = new int[]{cc, dd};
                 for (PathView v : views) v.select(cc, dd);
-                showDetail.run();
+                showDay(h, all.get(cc).get(dd));
             });
-            pv.select(pathSel[0], pathSel[1]);
+            if (pathSel != null) pv.select(pathSel[0], pathSel[1]);
             views.add(pv);
             p.addView(pv, new LinearLayout.LayoutParams(-1, -2));
             box.addView(p);
         }
-        showDetail.run();
+    }
+
+    /** Fenêtre de détails d'un jour : état de la force et du cardio séparément, charges, zones, accès à la séance. */
+    private static void showDay(Host h, PlanPath.Node n) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        String today = R.today();
+        LinearLayout v = ui.vbox();
+        v.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0);
+        if (n.hasForce()) {
+            String nm = "";
+            for (String[] l : Actions.LIFTS) if (l[0].equals(n.lift)) nm = l[1];
+            v.addView(partLine(ui, "Force · " + nm, n.fDone, n.date, today, ui.force));
+        }
+        if (n.hasCardio()) {
+            String lab = Sports.sessionLabel(n.sport, "frac".equals(n.cardioType) ? "frac" : "facile");
+            v.addView(partLine(ui, "Cardio · " + lab, n.cDone, n.date, today, ui.cardio));
+        }
+        if (!n.planned()) v.addView(ui.text("Repos", 16, ui.fg, true));
+        View tile = dayTile(h, n.c, n.day);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = ui.dp(10);
+        v.addView(tile, lp);
+        final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
+        tile.setOnClickListener(x -> { dlg[0].dismiss(); h.select(n.c, n.d); h.go("seance"); });
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(ui.cx)
+            .setTitle(n.day + " · " + Rules.dshort(n.date) + " · " + h.rules().cname(n.c))
+            .setView(v)
+            .setNegativeButton("Fermer", null);
+        if (n.planned()) b.setPositiveButton("Ouvrir la séance", (d, w) -> { h.select(n.c, n.d); h.go("seance"); });
+        dlg[0] = b.create();
+        dlg[0].show();
+    }
+
+    private static TextView partLine(Ui ui, String label, boolean done, String date, String today, int color) {
+        int cmp = date.compareTo(today);
+        String st = done ? "faite ✓" : cmp < 0 ? "non faite" : cmp == 0 ? "à faire aujourd'hui" : "à venir";
+        TextView t = ui.text(label + " : " + st, 15, done ? ui.ok : cmp < 0 ? ui.muted : color, true);
+        t.setPadding(0, ui.dp(3), 0, ui.dp(3));
+        return t;
     }
 
     private static View dayTile(Host h, int c, String d) {
