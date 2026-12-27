@@ -18,6 +18,8 @@ final class ScreenSeance {
     /** Séances rouvertes par le bouton d'édition (date/mouvement pour la force, date pour le cardio) : la carte est alors en mode édition. Mémoire seulement. */
     private static String editF = "", editC = "", askedF = "", askedC = "";
 
+    static void resetUi() { warmKey = ""; warmOpen = false; editF = ""; editC = ""; askedF = ""; askedC = ""; }
+
     /** Carte de séance : faite = champs verrouillés et bouton d'édition (bulle ronde) en haut à droite ; rouverte = carte teintée « mode édition ». */
     private static View card(Ui ui, LinearLayout p, boolean done, boolean editing, int soft, int accent, Runnable reopen) {
         if (editing) p.setBackground(ui.box(soft, accent, 8));

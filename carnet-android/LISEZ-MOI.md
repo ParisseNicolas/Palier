@@ -384,3 +384,12 @@ Ensuite, les mises à jour se font par le bouton.
 ## Version 4.1.4 : toutes les fenêtres aux couleurs de l'application
 - Les deux fenêtres de question (« Remplacer les données ? » à l'import, « Valider la séance comme prévue ? » à la fin d'une séance guidée) utilisent le même style que la fenêtre du chemin (`Ui.confirm`). Le calendrier de choix de date suit le thème clair ou sombre de l'application (style système, sans couleurs personnalisées : l'accent du calendrier reste celui d'Android).
 - Compilation OK. NON testé sur téléphone.
+
+## Version 4.2 : plusieurs profils
+- Nouvelle carte « Profils » dans le Profil : liste des profils (● = actif), « Basculer », suppression (✕ avec confirmation, jamais le profil principal ni l'actif), création par nom (« Créer et basculer »), et « Réinitialiser ce profil à zéro » (deux appuis). Huit profils au plus.
+- Chaque profil a son fichier de données, ses préférences (ceinture mémorisée, type de cardio, « Pas aujourd'hui », suivi de force, chrono, relevé de pas) et son brouillon de séance. Le profil principal garde les noms d'origine (`carnet9j.json`, `carnet-app`, `gs-draft.json`) : tes données actuelles ne sont ni déplacées ni copiées.
+- Réinitialiser efface fichier, copie précédente, brouillon et préférences du profil actif, et garde une copie du fichier (`carnet9j.json.avant-reset`, espace privé de l'application, remplacée à la réinitialisation suivante) : annulable à la main seulement par un import de sauvegarde, pas depuis l'application. Après une réinitialisation, l'application repart comme au premier lancement.
+- Hors du profil principal, la ligne d'état en haut commence par « Profil : nom ».
+- Basculer ou réinitialiser est refusé pendant une séance guidée en cours ou préparée. Les pas du téléphone sont comptés dans le profil actif seulement. Aucune protection entre profils (pas de code). Sauvegarde et import concernent le profil actif.
+- Aucun envoi réseau, tout reste dans l'espace privé de l'application.
+- Testé (ProfilesCheck, 33 vérifications : noms de fichiers, identifiants, noms, copie de sécurité et effacement dans un dossier temporaire ; PlanPathCheck 29, MorningChainCheck 49, SportsCheck 39, StepsCheck 27, SleepCheck 32, WeightsCheck 23, SeriesSupprimeeCheck 11, GuidedPhasesCheck 20, ManualHrCheck 23 OK). Compilation OK. NON testé sur téléphone : bascule, réinitialisation, écrans après bascule (l'état affiché est remis à zéro à la main, un oubli est possible), rendez-vous du relevé de minuit après bascule.

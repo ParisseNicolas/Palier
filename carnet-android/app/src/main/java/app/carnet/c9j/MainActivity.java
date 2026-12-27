@@ -193,6 +193,13 @@ public class MainActivity extends Activity implements Host {
         }
     }
 
+    /** Ligne d'état ; le nom du profil s'y ajoute quand ce n'est pas le principal, pour ne pas confondre un test avec les vraies données. */
+    private String statusText() {
+        App a = App.get();
+        String base = rules.statusLine();
+        return Profiles.MAIN.equals(a.profile) ? base : "Profil : " + a.profileName() + " · " + base;
+    }
+
     private String defaultRoute() { return state != null && rules.plan() != null ? "seance" : "profil"; }
 
     /* ---------- Host ---------- */
@@ -207,7 +214,7 @@ public class MainActivity extends Activity implements Host {
         if (state == null) return;
         try { Data.save(file, state); rules.dirty = false; }
         catch (Exception e) { say("Enregistrement impossible : " + e.getMessage()); }
-        status.setText(rules.statusLine());
+        status.setText(statusText());
     }
 
     @Override public void go(String r) {
@@ -217,6 +224,17 @@ public class MainActivity extends Activity implements Host {
 
     @Override public void select(int c, int d) { ensureSel(); selC = c; selD = d; }
     @Override public void resetSel() { selPlan = null; }
+
+    @Override public void profileChanged() {
+        App a = App.get();
+        file = a.file;
+        state = a.state; rules = a.rules; act = a.act;
+        selPlan = null; mesSel = null;
+        ScreenPlan.resetUi(); ScreenProfil.resetUi(); ScreenSeance.resetUi(); ScreenSuivi.resetUi();
+        route = defaultRoute();
+        render();
+        scroll.scrollTo(0, 0);
+    }
     @Override public int selC() { ensureSel(); return selC; }
     @Override public int selD() { ensureSel(); return selD; }
 
@@ -267,7 +285,7 @@ public class MainActivity extends Activity implements Host {
             content.addView(p);
         }
         if (rules.dirty) changed();
-        status.setText(rules.statusLine());
+        status.setText(statusText());
         buildNav();
         final int fy = y;
         scroll.post(() -> scroll.scrollTo(0, fy));

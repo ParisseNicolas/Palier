@@ -12,6 +12,7 @@ import java.util.Map;
 final class ScreenSuivi {
     private ScreenSuivi() {}
 
+    static void resetUi() { range = 30; off = 0; stepCycle = -1; }
     private static int range = 30, off = 0;   // état du graphique de FC de repos, comme rc du site
 
     static String ptype(String t) {

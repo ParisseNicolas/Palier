@@ -28,4 +28,6 @@ interface Host {
     void forceGuided();
     /** Demande l'autorisation « Activité physique » pour compter les pas. */
     void stepsPermission();
+    /** Après un changement de profil ou une réinitialisation : recharge l'état et reconstruit l'écran. */
+    void profileChanged();
 }

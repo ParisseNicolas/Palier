@@ -91,7 +91,7 @@ final class Steps {
         return android.os.Build.VERSION.SDK_INT < 29 || cx.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
     }
 
-    private static SharedPreferences prefs(Context cx) { return cx.getSharedPreferences("carnet-app", Context.MODE_PRIVATE); }
+    private static SharedPreferences prefs(Context cx) { return App.get() != null ? App.get().prefs() : cx.getSharedPreferences(Profiles.prefsName(Profiles.MAIN), Context.MODE_PRIVATE); }
 
     interface Done { void run(boolean changed); }
 

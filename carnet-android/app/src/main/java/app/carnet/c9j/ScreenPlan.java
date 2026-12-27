@@ -66,6 +66,8 @@ final class ScreenPlan {
 
     private static int[] pathSel;
 
+    static void resetUi() { pathSel = null; pDays = ""; pN = 0; pType = null; pMsg = null; }
+
     private static void fillOverview(Host h, LinearLayout box) {
         final Ui ui = h.ui();
         final Rules R = h.rules();

@@ -12,6 +12,7 @@ import java.util.Map;
 public class App extends Application {
     private static App inst;
     File file;
+    String profile = Profiles.MAIN;
     Map<String, Object> state;     // null : fichier existant mais illisible
     Rules rules;
     Actions act;
@@ -19,7 +20,9 @@ public class App extends Application {
     @Override public void onCreate() {
         super.onCreate();
         inst = this;
-        file = new File(getFilesDir(), "carnet9j.json");
+        String cur = reg().getString("cur", Profiles.MAIN);
+        profile = profileIds().contains(cur) ? cur : Profiles.MAIN;
+        file = new File(getFilesDir(), Profiles.fileName(profile));
         setState(Data.load(file));
         Chrono.load(prefs().getLong("chronoStart", -1));
         Chrono.sink = v -> prefs().edit().putLong("chronoStart", v).apply();
@@ -41,7 +44,68 @@ public class App extends Application {
     }
 
     /* ceinture habituelle : réglage de l'application, hors du fichier de données */
-    private SharedPreferences prefs() { return getSharedPreferences("carnet-app", Context.MODE_PRIVATE); }
+    SharedPreferences prefs() { return getSharedPreferences(Profiles.prefsName(profile), Context.MODE_PRIVATE); }
+
+    /* ---------- profils : chacun a son fichier de données, ses préférences et son brouillon de séance ---------- */
+    private SharedPreferences reg() { return getSharedPreferences("palier-profils", Context.MODE_PRIVATE); }
+    java.util.List<String> profileIds() { return Profiles.parseIds(reg().getString("ids", Profiles.MAIN)); }
+    String profileName(String id) { return reg().getString("name_" + id, Profiles.MAIN.equals(id) ? "Principal" : id); }
+    String profileName() { return profileName(profile); }
+    private boolean sessionBusy() { return SessionService.S.prepared || SessionService.S.running; }
+
+    /** Crée un profil et renvoie son identifiant ; lève IllegalArgumentException avec le message à afficher si le nom est refusé. */
+    String createProfile(String name) {
+        java.util.List<String> ids = profileIds();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (String i : ids) names.add(profileName(i));
+        String err = Profiles.checkNew(name, names);
+        if (err != null) throw new IllegalArgumentException(err);
+        String id = Profiles.nextId(ids);
+        ids.add(id);
+        reg().edit().putString("ids", Profiles.joinIds(ids)).putString("name_" + id, Profiles.cleanName(name)).apply();
+        return id;
+    }
+
+    /** Passe à un autre profil. Renvoie un message d'erreur, ou null. L'état courant est enregistré avant. */
+    String switchProfile(String id) {
+        if (!profileIds().contains(id)) return "Profil inconnu.";
+        if (id.equals(profile)) return null;
+        if (sessionBusy()) return "Termine ou annule la séance guidée en cours avant de changer de profil.";
+        if (state != null) { String e = save(); if (e != null) return e; }
+        profile = id;
+        reg().edit().putString("cur", id).apply();
+        file = new File(getFilesDir(), Profiles.fileName(id));
+        Notif.cancel(this);
+        Chrono.load(prefs().getLong("chronoStart", -1));
+        setState(Data.load(file));
+        morningLeft = false; pendingKind = null;
+        return null;
+    }
+
+    /** Efface un profil (jamais le principal ni le profil courant). Renvoie un message d'erreur, ou null. */
+    String deleteProfile(String id) {
+        if (Profiles.MAIN.equals(id)) return "Le profil principal ne se supprime pas.";
+        if (id.equals(profile)) return "Passe d'abord à un autre profil.";
+        java.util.List<String> ids = profileIds();
+        if (!ids.remove(id)) return "Profil inconnu.";
+        Profiles.deleteAll(new File(getFilesDir(), Profiles.fileName(id)), new File(getFilesDir(), Profiles.draftName(id)));
+        deleteSharedPreferences(Profiles.prefsName(id));
+        reg().edit().putString("ids", Profiles.joinIds(ids)).remove("name_" + id).apply();
+        return null;
+    }
+
+    /** Remet le profil courant à zéro (comme un premier lancement) : fichier, brouillon et préférences. Une copie du fichier est gardée à côté. */
+    String resetProfile() {
+        if (sessionBusy()) return "Termine ou annule la séance guidée en cours avant de réinitialiser.";
+        try { Profiles.backupAndWipe(file, draftFile()); }
+        catch (java.io.IOException e) { return "Réinitialisation impossible : " + e.getMessage(); }
+        prefs().edit().clear().commit();
+        Notif.cancel(this);
+        Chrono.load(-1);
+        setState(Data.load(file));
+        morningLeft = false; pendingKind = null;
+        return null;
+    }
     String beltAddr() { return prefs().getString("beltAddr", null); }
     String beltName() { return prefs().getString("beltName", ""); }
     void rememberBelt(String addr, String name) { prefs().edit().putString("beltAddr", addr).putString("beltName", name == null ? "" : name).apply(); }
@@ -101,5 +165,5 @@ public class App extends Application {
     /** Appelé (fil principal) quand un toucher sur la notification a fait avancer la suite. */
     static Runnable onSeqChanged;
 
-    File draftFile() { return new File(getFilesDir(), "gs-draft.json"); }
+    File draftFile() { return new File(getFilesDir(), Profiles.draftName(profile)); }
 }

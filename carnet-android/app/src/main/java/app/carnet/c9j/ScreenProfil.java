@@ -42,6 +42,8 @@ final class ScreenProfil {
 
     private static String zoneSport = Sports.VELO;
 
+    static void resetUi() { zoneSport = Sports.VELO; }
+
     static View build(Host h) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
@@ -92,6 +94,42 @@ final class ScreenProfil {
         slotRows(ui, h, st, ps, "f", "Force");
         slotRows(ui, h, st, ps, "c", "Cardio");
         root.addView(ps);
+
+        /* Profils */
+        final App app = App.get();
+        LinearLayout ppr = ui.panel("Profils", "Actuel : " + app.profileName());
+        ui.info(ppr, "Chaque profil a ses propres données, réglages et séance en cours, sur ce téléphone. Sert à essayer l'application depuis zéro sans toucher à ton profil principal. Aucune protection entre profils : pas de code. Les pas du téléphone sont comptés dans le profil actif seulement.");
+        for (final String pid : app.profileIds()) {
+            LinearLayout line = ui.hbox();
+            line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView nm = ui.text((pid.equals(app.profile) ? "● " : "○ ") + app.profileName(pid), 16, pid.equals(app.profile) ? ui.force : ui.fg, pid.equals(app.profile));
+            nm.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+            line.addView(nm);
+            if (!pid.equals(app.profile)) {
+                line.addView(ui.button("Basculer", "small", v -> {
+                    String e = app.switchProfile(pid);
+                    if (e != null) h.say(e); else h.profileChanged(); }));
+                if (!Profiles.MAIN.equals(pid)) line.addView(ui.delX("Supprimer ce profil ?", () -> {
+                    String e = app.deleteProfile(pid);
+                    if (e != null) h.say(e);
+                    h.render(); }));
+            }
+            ui.add(ppr, line);
+        }
+        final android.widget.EditText nn = ui.editText("", "Nom du nouveau profil", false, false, x -> null);
+        ui.add(ppr, nn);
+        ui.add(ppr, ui.button("Créer et basculer", "plain", v -> {
+            try {
+                String id = app.createProfile(nn.getText().toString());
+                String e = app.switchProfile(id);
+                if (e != null) h.say(e); else h.profileChanged();
+            } catch (IllegalArgumentException ex) { h.say(ex.getMessage()); }
+        }));
+        ui.add(ppr, ui.armed("Réinitialiser ce profil à zéro", "Confirmer : tout effacer dans « " + app.profileName() + " »", "plain", () -> {
+            String e = app.resetProfile();
+            if (e != null) h.say(e); else { h.say("Profil remis à zéro. Copie de sécurité gardée à côté du fichier."); h.profileChanged(); } }));
+        ui.add(ppr, ui.muted("La réinitialisation efface les données, les réglages et la ceinture mémorisée du profil actuel. Elle garde une copie du fichier de données, remplacée à la réinitialisation suivante."));
+        root.addView(ppr);
 
         /* Aide */
         LinearLayout pa = ui.panel("Aide", null);
