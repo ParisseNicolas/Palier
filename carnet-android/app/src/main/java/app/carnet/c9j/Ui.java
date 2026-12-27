@@ -79,6 +79,39 @@ final class Ui {
         return t;
     }
     TextView p(String s) { TextView t = text(s, 15, fg, false); t.setPadding(0, dp(2), 0, dp(2)); return t; }
+    /** Fenêtre aux couleurs de l'application (fond de carte, texte et boutons du thème), à la place de la fenêtre système. */
+    android.app.Dialog sheet(String title, View body, String posText, Runnable pos, String negText) {
+        final android.app.Dialog dlg = new android.app.Dialog(cx);
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(cx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(box(surface, line, 16));
+        box.setPadding(dp(18), dp(18), dp(18), dp(14));
+        TextView t = text(title, 18, fg, true);
+        t.setPadding(0, 0, 0, dp(8));
+        box.addView(t);
+        box.addView(body);
+        LinearLayout row = new LinearLayout(cx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.END);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = dp(14);
+        lp.leftMargin = dp(8);
+        row.addView(button(negText, "plain", v -> dlg.dismiss()), lp);
+        if (posText != null) row.addView(button(posText, "primary", v -> { dlg.dismiss(); pos.run(); }), lp);
+        box.addView(row);
+        dlg.setContentView(box);
+        return dlg;
+    }
+
+    /** À appeler après show() : fond transparent (les coins arrondis restent visibles) et largeur de 92 % de l'écran. */
+    static void fitSheet(android.app.Dialog dlg, Context cx) {
+        android.view.Window w = dlg.getWindow();
+        if (w == null) return;
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+        w.setLayout((int) (cx.getResources().getDisplayMetrics().widthPixels * 0.92f), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
     TextView muted(String s) { TextView t = text(s, 13, muted, false); t.setPadding(0, dp(2), 0, dp(2)); return t; }
     TextView bold(String s) { return text(s, 15, fg, true); }
     TextView num(String s, float sp, boolean bold) { TextView t = text(s, sp, fg, bold); t.setTypeface(bold ? Typeface.create(Typeface.DEFAULT, Typeface.BOLD) : Typeface.DEFAULT); return t; }

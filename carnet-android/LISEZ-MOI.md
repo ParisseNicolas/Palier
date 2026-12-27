@@ -376,3 +376,7 @@ Ensuite, les mises à jour se font par le bouton.
 ## Version 4.1.2 : icônes de force redessinées
 - Squat, soulevé de terre, rowing et développé couché sont dessinés de profil, avec la barre vue par le bout (un disque) : plus de barre de face avec un personnage de profil. Squat : disque sur le haut du dos, bras fléchi vers l'avant. Rowing : buste penché, genoux pliés vers l'avant, barre (disque) sous la poitrine au lieu d'un haltère. Développé couché : personnage allongé, bras tendus, disque au-dessus de la poitrine.
 - Relus en image avec un simulateur de dessin sur ordinateur (pas sur téléphone). Le squat reste l'icône la plus chargée à petite taille (JUGEMENT). Compilation OK.
+
+## Version 4.1.3 : fenêtre du chemin aux couleurs de l'application
+- La fenêtre de détails d'un jour utilise le fond de carte, le texte et les boutons du thème de l'application (clair ou sombre), à la place de la fenêtre système blanche. Nouveau composant `Ui.sheet`, réutilisable. Les autres fenêtres de confirmation gardent le style système pour l'instant.
+- Compilation OK. NON testé sur téléphone : rendu en thème sombre et clair.

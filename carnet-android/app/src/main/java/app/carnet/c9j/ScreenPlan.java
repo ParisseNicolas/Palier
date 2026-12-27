@@ -98,7 +98,6 @@ final class ScreenPlan {
         final Rules R = h.rules();
         String today = R.today();
         LinearLayout v = ui.vbox();
-        v.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), 0);
         if (n.hasForce()) {
             String nm = "";
             for (String[] l : Actions.LIFTS) if (l[0].equals(n.lift)) nm = l[1];
@@ -113,15 +112,12 @@ final class ScreenPlan {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = ui.dp(10);
         v.addView(tile, lp);
-        final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
-        tile.setOnClickListener(x -> { dlg[0].dismiss(); h.select(n.c, n.d); h.go("seance"); });
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(ui.cx)
-            .setTitle(n.day + " · " + Rules.dshort(n.date) + " · " + h.rules().cname(n.c))
-            .setView(v)
-            .setNegativeButton("Fermer", null);
-        if (n.planned()) b.setPositiveButton("Ouvrir la séance", (d, w) -> { h.select(n.c, n.d); h.go("seance"); });
-        dlg[0] = b.create();
+        final android.app.Dialog[] dlg = new android.app.Dialog[1];
+        Runnable open = () -> { h.select(n.c, n.d); h.go("seance"); };
+        tile.setOnClickListener(x -> { dlg[0].dismiss(); open.run(); });
+        dlg[0] = ui.sheet(n.day + " · " + Rules.dshort(n.date) + " · " + R.cname(n.c), v, n.planned() ? "Ouvrir la séance" : null, open, "Fermer");
         dlg[0].show();
+        Ui.fitSheet(dlg[0], ui.cx);
     }
 
     private static TextView partLine(Ui ui, String label, boolean done, String date, String today, int color) {
