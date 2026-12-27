@@ -42,6 +42,7 @@ final class ScreenPlan {
 
         root.addView(pausePanel(h));
 
+        pathSel = null;
         fillOverview(h, overview);
         root.addView(overview);
         root.addView(params(h, refreshOv));
@@ -64,11 +65,22 @@ final class ScreenPlan {
         return root;
     }
 
+    private static int[] pathSel;
+
     private static void fillOverview(Host h, LinearLayout box) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
         box.removeAllViews();
         if (R.plan() == null) return;
+        final List<List<PlanPath.Node>> all = PlanPath.nodes(R, d -> App.get().sportFor(d));
+        if (pathSel == null || pathSel[0] >= all.size()) pathSel = PlanPath.defaultSelection(all);
+        final LinearLayout detail = ui.vbox();
+        final List<PathView> views = new ArrayList<>();
+        final Runnable showDetail = () -> {
+            detail.removeAllViews();
+            detail.addView(dayTile(h, pathSel[0], Rules.DAYS[pathSel[1]]));
+        };
+        ui.add(box, detail);
         List<Object> ord = R.order();
         for (int c = 0; c < ord.size(); c++) {
             String id = String.valueOf(ord.get(c));
@@ -76,13 +88,17 @@ final class ScreenPlan {
             StringBuilder sets = new StringBuilder();
             for (Object x : Rules.l(def.get("sets"))) { if (sets.length() > 0) sets.append(", "); sets.append(Rules.fmt(Rules.num(Rules.at(x, 0)))).append(" × ").append(Rules.fmt(Rules.num(Rules.at(x, 1)))).append(" %"); }
             LinearLayout p = ui.panel(R.cname(c), Rules.dshort(R.dayDate(c, "J1")) + " au " + Rules.dshort(R.dayDate(c, "J9")) + " · " + sets);
-            for (int r = 0; r < 3; r++) {
-                View[] t = new View[3];
-                for (int k = 0; k < 3; k++) t[k] = dayTile(h, c, Rules.DAYS[r * 3 + k]);
-                ui.add(p, ui.row(t));
-            }
+            PathView pv = new PathView(ui.cx, ui, all.get(c), (cc, dd) -> {
+                pathSel = new int[]{cc, dd};
+                for (PathView v : views) v.select(cc, dd);
+                showDetail.run();
+            });
+            pv.select(pathSel[0], pathSel[1]);
+            views.add(pv);
+            p.addView(pv, new LinearLayout.LayoutParams(-1, -2));
             box.addView(p);
         }
+        showDetail.run();
     }
 
     private static View dayTile(Host h, int c, String d) {
