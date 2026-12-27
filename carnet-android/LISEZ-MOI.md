@@ -350,3 +350,8 @@ Ensuite, les mises à jour se font par le bouton.
 
 ## Version 4.0.2 : boutons de type de cardio sur une ligne
 - Les quatre boutons Vélo, Rameur, Course, Natation tiennent chacun sur une seule ligne (texte réduit si besoin, marges latérales réduites). Compilation OK. NON testé sur téléphone.
+
+## Version 4.0.3 : mesure manuelle de la FC de repos
+- Écran « Mesure de FC de repos » : nouveau bouton « Mesure manuelle (1 min) ». Choix allongé ou assis, bouton Démarrer, minuteur de 1 min avec cercle (écran allumé, vibration à la fin), puis saisie du nombre de battements comptés (entier de 30 à 150) et Enregistrer. Même effet qu'une mesure à la ceinture pour la FC de repos du jour, la base et l'alerte de surcharge ; la carte ne revient plus ensuite.
+- Pas de HRV pour une mesure manuelle : le repère HRV sur 7 jours ne compte que les mesures à la ceinture. La FC moyenne sur 7 jours compte toutes les mesures.
+- Testé (ManualHrCheck, 23 vérifications ; MorningChainCheck 49, SleepCheck 32, HrvCheck 15 OK) : validation de la saisie, enregistrement, relecture du fichier, repère sur 7 jours, carte absente après enregistrement. Compilation OK. NON testé sur téléphone : écrans, minuteur, vibration.

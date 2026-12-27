@@ -137,7 +137,7 @@ public class MorningActivity extends Activity {
         mode = m;
         body.removeAllViews();
         vPhase = null; dial = null;
-        boolean centered = m.equals("result") || m.equals("sleep") || m.equals("weight") || m.equals("force") || m.equals("cardio");
+        boolean centered = m.equals("manualRun") || m.equals("manualEntry") || m.equals("result") || m.equals("sleep") || m.equals("weight") || m.equals("force") || m.equals("cardio");
         body.setGravity(centered ? Gravity.CENTER : Gravity.TOP);
         switch (m) {
             case "sleep": buildSleep(); break;
@@ -145,6 +145,9 @@ public class MorningActivity extends Activity {
             case "force": buildSession(true); break;
             case "cardio": buildSession(false); break;
             case "intro": buildIntro(); break;
+            case "manual": buildManual(); break;
+            case "manualRun": buildManualRun(); break;
+            case "manualEntry": buildManualEntry(); break;
             case "scan": buildScan(); break;
             case "connect": buildConnect(); break;
             case "measure": buildMeasure(); break;
@@ -169,7 +172,60 @@ public class MorningActivity extends Activity {
         add(seg);
         ui.info(body, "Garde la même position chaque jour. Durée : 2 min 30, une vibration signale la fin.");
         add(ui.button("Commencer", "primary", v -> withPerms(app.beltAddr() == null, this::begin)));
+        add(ui.button("Mesure manuelle (1 min)", "plain", v -> show("manual")));
         add(ui.button("Pas aujourd'hui", "plain", v -> skipToday(MorningChain.HR)));
+    }
+
+    /* ---------- mesure manuelle : minuteur de 1 min, puis battements comptés ---------- */
+    private long manualAt;
+
+    private void buildManual() {
+        body.addView(ui.text("Mesure manuelle", 24, ui.fg, true));
+        ui.info(body, "Pouls au poignet (côté pouce) ou au cou, avec deux doigts. Compte les battements pendant 1 minute entière, sans parler ni bouger. Une vibration signale la fin.");
+        add(ui.p("Appuie sur Démarrer, puis compte tes battements pendant 1 minute."));
+        final String pos = app.amPos();
+        LinearLayout seg = ui.hbox();
+        seg.addView(ui.button("Allongé", pos.equals("allonge") ? "primary" : "plain", v -> { app.amPos("allonge"); show("manual"); }), new LinearLayout.LayoutParams(0, -2, 1f));
+        seg.addView(ui.button("Assis", pos.equals("assis") ? "primary" : "plain", v -> { app.amPos("assis"); show("manual"); }), new LinearLayout.LayoutParams(0, -2, 1f));
+        add(seg);
+        add(ui.button("Démarrer", "primary", v -> { manualAt = SystemClock.elapsedRealtime(); show("manualRun"); }));
+        add(ui.button("Retour", "plain", v -> show("intro")));
+    }
+
+    private void buildManualRun() {
+        dial = new Dial(this);
+        dial.setLayoutParams(new LinearLayout.LayoutParams(-1, ui.dp(200)));
+        body.addView(dial);
+        vPhase = ui.text("1:00", 30, ui.fg, true);
+        vPhase.setGravity(Gravity.CENTER);
+        add(vPhase);
+        add(ui.p("Compte chaque battement."));
+        add(ui.button("Annuler", "plain", v -> show("manual")));
+    }
+
+    private void buildManualEntry() {
+        add(ui.text("Combien de battements ?", 24, ui.fg, true));
+        add(ui.p("Nombre de battements comptés en 1 minute."));
+        final android.widget.EditText e = ui.editText("", "bpm", true, false, x -> null);
+        e.setGravity(Gravity.CENTER);
+        e.setTextSize(30);
+        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(160), -2);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.setMargins(0, ui.dp(12), 0, ui.dp(12));
+        body.addView(e, lp);
+        Object old = Rules.get(Rules.get(Rules.get(app.state.get("wellness"), app.rules.today()), "hrv"), "hr");
+        if (Rules.fin(Rules.num(old))) add(ui.muted("La mesure déjà enregistrée aujourd'hui (" + Rules.fmt(Rules.num(old)) + " bpm) sera remplacée."));
+        add(ui.button("Enregistrer", "primary", v -> {
+            Integer bpm = Morning.manualBpm(e.getText().toString());
+            if (bpm == null) { e.setError("Entier entre 30 et 150"); return; }
+            app.act.saveMorning(app.rules.today(), Morning.manualEntry(bpm, app.amPos(), System.currentTimeMillis()));
+            String er = app.save();
+            if (er != null) android.widget.Toast.makeText(this, er, android.widget.Toast.LENGTH_LONG).show();
+            handled.add(MorningChain.HR);
+            next();
+        }));
+        add(ui.button("Recommencer", "plain", v -> show("manual")));
     }
 
     /* ---------- permissions ---------- */
@@ -297,6 +353,22 @@ public class MorningActivity extends Activity {
     private void fail(String msg) { stopBelt(); M = null; note = msg; show("intro"); }
 
     private void step() {
+        if (mode.equals("manualRun")) {
+            double sec = (SystemClock.elapsedRealtime() - manualAt) / 1000.0;
+            if (sec >= 60) {
+                try {
+                    Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                    if (vb != null) vb.vibrate(VibrationEffect.createWaveform(new long[]{0, 200, 150, 200}, -1));
+                } catch (Exception e) { /* ignoré */ }
+                show("manualEntry");
+                return;
+            }
+            if (dial != null) dial.set(sec / 60.0);
+            int left = (int) Math.ceil(60 - sec);
+            String t = (left / 60) + ":" + (left % 60 < 10 ? "0" : "") + (left % 60);
+            if (vPhase != null && !vPhase.getText().toString().equals(t)) vPhase.setText(t);
+            return;
+        }
         if (M == null) return;
         // ceinture introuvable : ni abonnement ni mesure au bout de 20 s (ceinture éteinte, hors de portée, Bluetooth coupé en route)
         if (mode.equals("connect") && !M.started() && belt != null && !belt.subscribed

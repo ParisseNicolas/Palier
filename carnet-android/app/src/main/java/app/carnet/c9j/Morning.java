@@ -75,14 +75,33 @@ final class Morning {
         if (w != null) for (Map.Entry<String, Object> e : w.entrySet()) {
             Object h = Rules.get(e.getValue(), "hrv");
             if (Rules.truthy(h) && pos.equals(Rules.get(h, "pos")) && e.getKey().compareTo(from) >= 0 && e.getKey().compareTo(t) <= 0) {
-                ln.add(Rules.num(Rules.get(h, "ln"))); hr.add(Rules.num(Rules.get(h, "hr")));
+                double lv = Rules.num(Rules.get(h, "ln"));
+                if (Rules.fin(lv) && lv != 0) ln.add(lv);   // mesure manuelle : pas de HRV
+                hr.add(Rules.num(Rules.get(h, "hr")));
             }
         }
         Week k = new Week();
-        k.n = ln.size();
+        k.n = hr.size();
         k.ln = ln.size() >= 3 ? mean(ln) : null;
-        k.hr = ln.size() >= 3 ? mean(hr) : null;
+        k.hr = hr.size() >= 3 ? mean(hr) : null;
         return k;
+    }
+
+    /** Mesure manuelle : nombre de battements comptés en 1 min. Entier de 30 à 150, sinon null. */
+    static Integer manualBpm(String text) {
+        double v = Rules.num(text == null ? "" : text.trim());
+        if (!Rules.fin(v) || v != Math.rint(v) || v < 30 || v > 150) return null;
+        return (int) v;
+    }
+
+    /** Entrée « hrv » d'une mesure manuelle : FC seulement, sans RMSSD ni ln (la HRV exige la ceinture). */
+    static Map<String, Object> manualEntry(int bpm, String pos, long wallMs) {
+        Map<String, Object> h = new LinkedHashMap<>();
+        h.put("hr", (double) bpm);
+        h.put("pos", pos);
+        h.put("at", iso(wallMs));
+        h.put("manual", Boolean.TRUE);
+        return h;
     }
 
     static boolean doneToday(Rules R) {
