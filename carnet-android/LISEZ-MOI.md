@@ -372,3 +372,7 @@ Ensuite, les mises à jour se font par le bouton.
 - Toucher un nœud du chemin ouvre une fenêtre : titre (jour, date, cycle), état de la force et du cardio séparément (faite, à faire aujourd'hui, à venir, non faite), puis charges et zones. Boutons « Ouvrir la séance » et « Fermer ». La fiche qui était en haut de l'onglet est retirée.
 - Jour avec force et cardio : l'icône de force est verte si la force est faite, orange si elle est à faire, grise si elle est manquée ; une coche en haut à droite marque la force faite. La pastille du cardio est verte si le cardio est fait, bleue s'il est à faire, grise s'il est manqué.
 - Testé : compilation OK, PlanPathCheck 29 OK. NON testé sur téléphone : fenêtre, couleurs des deux parties.
+
+## Version 4.1.2 : icônes de force redessinées
+- Squat, soulevé de terre, rowing et développé couché sont dessinés de profil, avec la barre vue par le bout (un disque) : plus de barre de face avec un personnage de profil. Squat : disque sur le haut du dos, bras fléchi vers l'avant. Rowing : buste penché, genoux pliés vers l'avant, barre (disque) sous la poitrine au lieu d'un haltère. Développé couché : personnage allongé, bras tendus, disque au-dessus de la poitrine.
+- Relus en image avec un simulateur de dessin sur ordinateur (pas sur téléphone). Le squat reste l'icône la plus chargée à petite taille (JUGEMENT). Compilation OK.

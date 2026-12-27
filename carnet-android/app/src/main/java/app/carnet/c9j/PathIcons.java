@@ -23,24 +23,25 @@ final class PathIcons {
         cv.scale(u, u);
         pt.setStrokeWidth(Math.max(1.5f, 1.9f * u) / u);
         switch (kind) {
-            case "squat":
-                bar(cv, pt, -7, 9); head(cv, pt, 0, -4); line(cv, pt, 0, -1.5f, 0, 3);
-                poly(cv, pt, 0, 3, -5, 6.5f, -5, 11.5f); poly(cv, pt, 0, 3, 5, 6.5f, 5, 11.5f); break;
+            case "squat":   // de profil, barre vue par le bout (disque) sur le haut du dos
+                head(cv, pt, 3.5f, -10); poly(cv, pt, 1, -6.5f, -3.5f, 1.5f, 3, 5.5f, 1, 11.5f); line(cv, pt, 1, 11.5f, 4.5f, 11.5f);
+                poly(cv, pt, 0, -6, 4, -3, 1.5f, -1); circ(cv, pt, -2, -6.8f, 2.8f); break;
             case "ohp":
                 bar(cv, pt, -10, 9); head(cv, pt, 0, -3.5f); line(cv, pt, 0, -1, 0, 7);
                 poly(cv, pt, 0, 1, -5, -3, -5, -9.5f); poly(cv, pt, 0, 1, 5, -3, 5, -9.5f); line(cv, pt, 0, 7, -3, 12); line(cv, pt, 0, 7, 3, 12); break;
             case "pull":
                 line(cv, pt, -9, -10, 9, -10); head(cv, pt, 0, -4.5f);
                 line(cv, pt, -5, -10, -3, -2); line(cv, pt, 5, -10, 3, -2); line(cv, pt, 0, -2, 0, 6); line(cv, pt, 0, 6, -2, 11); line(cv, pt, 0, 6, 2, 11); break;
-            case "dead":
-                head(cv, pt, -2, -8); line(cv, pt, -3, -5, 1, 2); line(cv, pt, -1, -3, 0, 8); line(cv, pt, 1, 2, 1, 12);
-                line(cv, pt, -10, 8, 10, 8); plate(cv, pt, -9, 8); plate(cv, pt, 9, 8); break;
-            case "row":
-                head(cv, pt, -9.5f, -5); line(cv, pt, -7, -3.8f, 3, -1); poly(cv, pt, 3, -1, 4.5f, 6, 2.5f, 12);
-                line(cv, pt, -5, -3.2f, -5, 5); line(cv, pt, -10, 5, 0, 5); plate(cv, pt, -10, 5); plate(cv, pt, 0, 5); break;
-            case "bench":
-                line(cv, pt, -11, 8.5f, 10, 8.5f); head(cv, pt, -9.5f, 3.5f); line(cv, pt, -6.5f, 5, 6, 5); poly(cv, pt, 6, 5, 9, 6.5f, 9, 11.5f);
-                line(cv, pt, 0, 5, 0, -3); bar(cv, pt, -4, 7); break;
+            case "dead":    // de profil, barre au sol vue par le bout (disque) devant les pieds
+                head(cv, pt, 0, -8); poly(cv, pt, -3, -5, -8, 1, -2.5f, 6, -3, 11.5f); line(cv, pt, -5, 12, -1, 12);
+                line(cv, pt, -3, -5, 2.5f, 6); circ(cv, pt, 3, 8.2f, 3.6f); break;
+            case "row":     // buste penché, de profil, barre vue par le bout (disque) sous la poitrine
+                head(cv, pt, 6.5f, -4); line(cv, pt, 3, -3, -5, 2); poly(cv, pt, -5, 2, -2.5f, 7, -4.5f, 12); line(cv, pt, -5.5f, 12.5f, -1, 12.5f);
+                line(cv, pt, 3, -3, 3.5f, 3.2f); circ(cv, pt, 3.5f, 6.8f, 3.4f); break;
+            case "bench":   // allongé, de profil, barre vue par le bout (disque) au-dessus de la poitrine
+                line(cv, pt, -11, 7.5f, 7, 7.5f); line(cv, pt, -9, 7.5f, -9, 11); line(cv, pt, 5, 7.5f, 5, 11);
+                head(cv, pt, -9.5f, 3.5f); line(cv, pt, -6.5f, 5, 4, 5); poly(cv, pt, 4, 5, 8, 2.5f, 9.5f, 10.5f);
+                line(cv, pt, -5, 5, -5, -2); circ(cv, pt, -5, -5.3f, 3.4f); break;
             case "velo":
                 circ(cv, pt, -6.5f, 5, 4.5f); circ(cv, pt, 6.5f, 5, 4.5f);
                 poly(cv, pt, -6.5f, 5, -1, -2, 4.5f, -2, 6.5f, 5); line(cv, pt, -1, -2, 1, 5); line(cv, pt, 4.5f, -2, 3.5f, -6); line(cv, pt, -3, -3, 0, -3); break;
