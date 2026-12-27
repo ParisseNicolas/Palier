@@ -353,12 +353,7 @@ public class MainActivity extends Activity implements Host {
         if (d == null) { say("Ce n'est pas une sauvegarde du carnet. Rien n'a été modifié."); return; }
         boolean same = state != null && Data.toJson(state).equals(Data.toJson(d));
         if (state != null && !Data.isEmpty(state) && !same) {
-            new AlertDialog.Builder(this)
-                .setTitle("Remplacer les données ?")
-                .setMessage("Les données actuelles de l'application seront remplacées par celles de la sauvegarde.")
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Remplacer", (dlg, w) -> applyImport(d))
-                .show();
+            ui.confirm("Remplacer les données ?", "Les données actuelles de l'application seront remplacées par celles de la sauvegarde.", "Remplacer", () -> applyImport(d), "Annuler", null, true);
         } else {
             applyImport(d);
         }

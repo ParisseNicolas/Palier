@@ -80,7 +80,9 @@ final class Ui {
     }
     TextView p(String s) { TextView t = text(s, 15, fg, false); t.setPadding(0, dp(2), 0, dp(2)); return t; }
     /** Fenêtre aux couleurs de l'application (fond de carte, texte et boutons du thème), à la place de la fenêtre système. */
-    android.app.Dialog sheet(String title, View body, String posText, Runnable pos, String negText) {
+    android.app.Dialog sheet(String title, View body, String posText, Runnable pos, String negText) { return sheet(title, body, posText, pos, negText, null); }
+
+    android.app.Dialog sheet(String title, View body, String posText, Runnable pos, String negText, Runnable neg) {
         final android.app.Dialog dlg = new android.app.Dialog(cx);
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(cx);
@@ -97,11 +99,21 @@ final class Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = dp(14);
         lp.leftMargin = dp(8);
-        row.addView(button(negText, "plain", v -> dlg.dismiss()), lp);
+        row.addView(button(negText, "plain", v -> { dlg.dismiss(); if (neg != null) neg.run(); }), lp);
         if (posText != null) row.addView(button(posText, "primary", v -> { dlg.dismiss(); pos.run(); }), lp);
         box.addView(row);
         dlg.setContentView(box);
         return dlg;
+    }
+
+    /** Question à deux boutons aux couleurs de l'application. cancelable : touche à côté ou retour pour fermer sans répondre. */
+    void confirm(String title, String message, String posText, Runnable pos, String negText, Runnable neg, boolean cancelable) {
+        TextView m = text(message, 15, fg, false);
+        m.setPadding(0, dp(2), 0, 0);
+        android.app.Dialog dlg = sheet(title, m, posText, pos, negText, neg);
+        dlg.setCancelable(cancelable);
+        dlg.show();
+        fitSheet(dlg, cx);
     }
 
     /** À appeler après show() : fond transparent (les coins arrondis restent visibles) et largeur de 92 % de l'écran. */
@@ -435,7 +447,7 @@ final class Ui {
         final Button b = button(value[0], "plain", null);
         b.setOnClickListener(v -> {
             LocalDate d = LocalDate.parse(value[0]);
-            DatePickerDialog dlg = new DatePickerDialog(cx, (view, y, m, day) -> {
+            DatePickerDialog dlg = new DatePickerDialog(cx, dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert, (view, y, m, day) -> {
                 value[0] = LocalDate.of(y, m + 1, day).toString();
                 b.setText(value[0]);
                 if (onChange != null) onChange.run();

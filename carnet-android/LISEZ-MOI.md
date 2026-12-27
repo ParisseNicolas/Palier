@@ -380,3 +380,7 @@ Ensuite, les mises à jour se font par le bouton.
 ## Version 4.1.3 : fenêtre du chemin aux couleurs de l'application
 - La fenêtre de détails d'un jour utilise le fond de carte, le texte et les boutons du thème de l'application (clair ou sombre), à la place de la fenêtre système blanche. Nouveau composant `Ui.sheet`, réutilisable. Les autres fenêtres de confirmation gardent le style système pour l'instant.
 - Compilation OK. NON testé sur téléphone : rendu en thème sombre et clair.
+
+## Version 4.1.4 : toutes les fenêtres aux couleurs de l'application
+- Les deux fenêtres de question (« Remplacer les données ? » à l'import, « Valider la séance comme prévue ? » à la fin d'une séance guidée) utilisent le même style que la fenêtre du chemin (`Ui.confirm`). Le calendrier de choix de date suit le thème clair ou sombre de l'application (style système, sans couleurs personnalisées : l'accent du calendrier reste celui d'Android).
+- Compilation OK. NON testé sur téléphone.

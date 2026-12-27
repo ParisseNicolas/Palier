@@ -44,13 +44,7 @@ final class ScreenSeance {
     private static void askValidate(Ui ui, String title, Runnable yes, Runnable no) {
         if (!(ui.cx instanceof android.app.Activity) || ((android.app.Activity) ui.cx).isFinishing()) return;
         try {
-            new android.app.AlertDialog.Builder(ui.cx)
-                .setTitle(title)
-                .setMessage("Valider la séance comme prévue ?")
-                .setCancelable(false)
-                .setPositiveButton("Oui, valider", (dd, w) -> yes.run())
-                .setNegativeButton("Non, modifier", (dd, w) -> no.run())
-                .show();
+            ui.confirm(title, "Valider la séance comme prévue ?", "Oui, valider", yes, "Non, modifier", no, false);
         } catch (RuntimeException e) { /* écran non disponible : la question sera reposée au prochain affichage */ }
     }
 
