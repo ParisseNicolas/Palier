@@ -30,6 +30,8 @@ final class Report {
                 Rules.Cardio cp = R.cardioFor(p.c, d);
                 String lid = R.liftByDay(d);
                 o.add("Séance du jour : " + R.cname(p.c) + ", " + d);
+                String sc = R.prog().sessionOf(d);
+                if (sc != null) o.add("Séance " + sc + " : " + R.prog().sessionName(sc) + (Rules.truthy(Rules.get(R.getLog(p.c, d, "s"), "done")) ? " (faite)" : " (à faire)"));
                 if (lid != null) {
                     StringBuilder s = new StringBuilder("Force (" + lid + ") :");
                     for (Rules.PSet ps : R.prescription(p.c, lid)) s.append(' ').append(Rules.fmt(ps.reps)).append('×').append(Double.isNaN(ps.kg) ? "—" : Rules.fmt(ps.kg) + " kg").append(';');

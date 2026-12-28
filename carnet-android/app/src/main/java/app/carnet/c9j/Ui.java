@@ -35,10 +35,18 @@ import java.util.function.IntConsumer;
 final class Ui {
     final Context cx;
     final boolean dark;
+    /** Coefficient de taille du texte du profil actif (1,0 / 1,25 / 1,5). Réglage du Profil, mémorisé dans les préférences du profil. */
+    static float scale = 1f;
+    static final float[] SCALES = {1f, 1.25f, 1.5f};
+    static final String[] SCALE_NAMES = {"Normal", "Grand", "Très grand"};
+    static float sz(float sp) { return sp * scale; }
+    static void reloadScale() { try { scale = App.get().prefs().getFloat("textScale", 1f); } catch (RuntimeException e) { scale = 1f; } }
+
     final int bg, surface, surface2, fg, muted, line, line2, force, forceSoft, cardio, cardioSoft, ok, okSoft, bad, badSoft, warn, warnSoft;
 
     Ui(Context c) {
         cx = c;
+        reloadScale();
         dark = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         bg = col(dark ? "#0d1319" : "#edf0f4"); surface = col(dark ? "#151d25" : "#ffffff"); surface2 = col(dark ? "#1b252f" : "#f5f7fa");
         fg = col(dark ? "#e8eef4" : "#15212c"); muted = col(dark ? "#94a5b5" : "#586979");
@@ -73,7 +81,7 @@ final class Ui {
     TextView text(String s, float sp, int color, boolean bold) {
         TextView t = new TextView(cx);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(sz(sp));
         t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
@@ -313,7 +321,7 @@ final class Ui {
         Button b = new Button(cx);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(kind.equals("small") ? 13 : 15);
+        b.setTextSize(sz(kind.equals("small") ? 13 : 15));
         int f = surface2, c = fg, s = line2;
         if (kind.equals("primary")) { f = force; c = Color.WHITE; s = force; }
         else if (kind.equals("danger")) { f = surface; c = bad; s = bad; }
@@ -361,12 +369,12 @@ final class Ui {
             long now = android.os.SystemClock.uptimeMillis();
             if (on[0]) {
                 if (now - at[0] < 400) return;
-                on[0] = false; t.setText("✕"); t.setTextSize(22); action.run(); return;
+                on[0] = false; t.setText("✕"); t.setTextSize(sz(22)); action.run(); return;
             }
             on[0] = true; at[0] = now;
             t.setText(ask);
-            t.setTextSize(13);
-            t.postDelayed(() -> { if (on[0]) { on[0] = false; t.setText("✕"); t.setTextSize(22); } }, 4000);
+            t.setTextSize(sz(13));
+            t.postDelayed(() -> { if (on[0]) { on[0] = false; t.setText("✕"); t.setTextSize(sz(22)); } }, 4000);
         });
         return t;
     }
@@ -400,7 +408,7 @@ final class Ui {
         e.setHint(hint);
         e.setTextColor(fg);
         e.setHintTextColor(muted);
-        e.setTextSize(16);
+        e.setTextSize(sz(16));
         e.setSingleLine(!multiline);
         if (multiline) { e.setMinLines(2); e.setGravity(Gravity.TOP); }
         e.setInputType(numeric ? (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED)
@@ -426,7 +434,7 @@ final class Ui {
         ArrayAdapter<String> ad = new ArrayAdapter<String>(cx, android.R.layout.simple_spinner_item, labels) {
             @Override public View getView(int pos, View cv, ViewGroup parent) {
                 TextView t = (TextView) super.getView(pos, cv, parent);
-                t.setTextColor(fg); t.setTextSize(16);
+                t.setTextColor(fg); t.setTextSize(sz(16));
                 return t;
             }
         };

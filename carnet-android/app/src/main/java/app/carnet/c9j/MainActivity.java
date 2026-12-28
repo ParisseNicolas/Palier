@@ -230,6 +230,9 @@ public class MainActivity extends Activity implements Host {
         file = a.file;
         state = a.state; rules = a.rules; act = a.act;
         selPlan = null; mesSel = null;
+        float oldScale = Ui.scale;
+        Ui.reloadScale();
+        if (oldScale != Ui.scale) { recreate(); return; }
         ScreenPlan.resetUi(); ScreenProfil.resetUi(); ScreenSeance.resetUi(); ScreenSuivi.resetUi();
         route = defaultRoute();
         render();

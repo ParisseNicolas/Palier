@@ -12,6 +12,15 @@ final class Pause {
     static final String[] TYPES = {"shift", "cycleJ1", "back", "recup"};
     static final String[] LABELS = {"Reprendre au jour où tu t'es arrêté", "Reprendre au J1 du cycle en cours", "Reculer d'un cycle", "Nouveau méso-cycle avec un cycle de récupération"};
 
+    /** Types de reprise d'un programme calé sur la semaine (senior) : décaler de semaines entières, ou repartir de la semaine 1. */
+    static final String[] TYPES_WEEK = {"shift", "recup"};
+    static final String[] LABELS_WEEK = {"Décaler le plan de semaines entières", "Nouveau méso-cycle dès la semaine 1"};
+
+    static String[] types(Rules R) { return R.prog().weekAligned() ? TYPES_WEEK : TYPES; }
+    static String[] labels(Rules R) { return R.prog().weekAligned() ? LABELS_WEEK : LABELS; }
+
+    static String defaultType(Rules R, int n) { return R.prog().weekAligned() ? (n <= 28 ? "shift" : "recup") : defaultType(n); }
+
     static String defaultType(int n) { return n <= 7 ? "shift" : n <= 14 ? "cycleJ1" : n <= 28 ? "back" : "recup"; }
 
     static final class Plan {
@@ -31,6 +40,13 @@ final class Pause {
         int iStop = Math.min(Math.max(0, iNow - n), len - 1), cStop = iStop / ml;
         Plan r = new Plan();
         r.n = n; r.type = type; r.today = today;
+        if (R.prog().weekAligned()) {
+            if (type.equals("recup")) { r.newOrder = R.prog().recupOrder(); r.targetIdx = 0; r.newStart = Senior.nextMonday(java.time.LocalDate.parse(today)).toString(); return r; }
+            r.type = "shift";
+            r.newStart = Rules.addDays((String) P.get("start"), Senior.roundPause(n));
+            r.targetIdx = Math.max(0, Math.min(len - 1, Rules.diffDays(r.newStart, today)));
+            return r;
+        }
         int target = iStop;
         if (type.equals("shift")) r.easyFrac = n >= 3 ? 1 : 0;
         else if (type.equals("cycleJ1")) { target = cStop * ml; r.easyDays = 3; r.archiveFrom = cStop; }
@@ -77,6 +93,15 @@ final class Pause {
         int ml = R.microLen();
         int tc = r.targetIdx / ml;
         List<String> L = new ArrayList<>();
+        if (R.prog().weekAligned()) {
+            if (r.newOrder != null) {
+                L.add("Le plan actuel est archivé. Nouveau méso-cycle de " + r.newOrder.size() + " semaines, qui démarre le lundi " + Rules.dnum(r.newStart) + ". Tes niveaux d'exercice sont conservés.");
+            } else {
+                L.add("Le plan est décalé de " + Senior.roundPause(r.n) + " jours (semaines entières), pour garder tes séances sur les mêmes jours de la semaine.");
+                L.add("Fin du plan : " + Rules.dnum(Rules.addDays(r.newStart, o.size() * ml - 1)) + " (avant : " + Rules.dnum(Rules.addDays((String) P.get("start"), R.order().size() * ml - 1)) + ").");
+            }
+            return L;
+        }
         L.add("Reprise aujourd'hui (" + Rules.dlong(r.today) + ") : " + R.cnameIn(o, tc) + ", " + R.days()[r.targetIdx % ml] + ".");
         L.add("Fin du plan : " + Rules.dnum(Rules.addDays(r.newStart, o.size() * ml - 1)) + " (avant : " + Rules.dnum(Rules.addDays((String) P.get("start"), R.order().size() * ml - 1)) + ").");
         if (r.easyFrac != 0) L.add("Le premier fractionné après la reprise devient du cardio facile.");

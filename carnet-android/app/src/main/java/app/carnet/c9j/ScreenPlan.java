@@ -27,14 +27,32 @@ final class ScreenPlan {
 
         if (plan == null) {
             LinearLayout p = ui.panel("Initialiser le méso-cycle", null);
-            ui.info(p, "Un méso-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.");
-            List<String> miss = new ArrayList<>();
-            for (String[] l : Actions.LIFTS) if (Double.isNaN(R.refOf(l[0]))) miss.add(l[1]);
-            if (!miss.isEmpty()) ui.add(p, ui.banner("warn", "Maxes manquants : " + String.join(", ", miss) + ". Les charges afficheront « — » tant qu'ils ne sont pas saisis dans le Profil."));
+            final List<String> pids = Programs.builtinIds();
+            String[] pnames = new String[pids.size()];
+            int pcur = 0;
+            for (int i = 0; i < pnames.length; i++) { pnames[i] = Programs.get(st, pids.get(i)).name(); if (pids.get(i).equals(initProg)) pcur = i; }
+            ui.add(p, ui.muted("Programme"));
+            ui.add(p, ui.select(pnames, pcur, i -> { initProg = pids.get(i); h.render(); }));
+            final Program pg = Programs.get(st, initProg);
+            final boolean senior = "bodyweight".equals(pg.kind());
+            if (!senior) {
+                ui.info(p, "Un méso-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.");
+                List<String> miss = new ArrayList<>();
+                for (String[] l : Actions.LIFTS) if (Double.isNaN(R.refOf(l[0]))) miss.add(l[1]);
+                if (!miss.isEmpty()) ui.add(p, ui.banner("warn", "Maxes manquants : " + String.join(", ", miss) + ". Les charges afficheront « — » tant qu'ils ne sont pas saisis dans le Profil."));
+            } else {
+                ui.add(p, ui.p("Trois séances par semaine au poids du corps : lundi (bas du corps et poussée), mercredi (équilibre et mobilité), vendredi (tirage, tronc et jambes). Les autres jours : marche, suivie dans l'onglet Suivi. Un méso-cycle dure " + pg.defaultOrder().size() + " semaines. Aucun matériel à acheter : une chaise, un mur, une serviette ; des haltères de 3 kg sont facultatifs."));
+                ui.info(p, "Exercices inspirés du programme Otago (prévention des chutes). Ce programme est une adaptation grand public, sans prescription individuelle : estimation de forme, pas un avis médical. Les pompes au mur, le tirage et le gainage ne viennent pas d'Otago (jugement).");
+                ui.add(p, ui.banner("warn", "Avant de commencer, tu peux remplir le questionnaire officiel PAR-Q+ pour savoir si un avis médical est utile. C'est une information : rien n'est bloqué. Le bouton ouvre le navigateur du téléphone ; l'application n'envoie aucune donnée."));
+                ui.add(p, ui.button("Ouvrir le questionnaire PAR-Q+ (eparmedx.com)", "plain", v -> {
+                    try { ui.cx.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.eparmedx.com"))); }
+                    catch (RuntimeException e) { h.say("Impossible d'ouvrir le navigateur."); }
+                }));
+            }
             final String[] d = {today};
-            ui.add(p, ui.muted("Date de début"));
+            ui.add(p, ui.muted(senior ? "Date de début (le plan démarre le premier lundi à partir de cette date)" : "Date de début"));
             ui.add(p, ui.dateButton(d, null, null));
-            ui.add(p, ui.button("Initialiser le plan", "primary", v -> { A.initPlan(d[0]); h.changed(); h.render(); }));
+            ui.add(p, ui.button("Initialiser le plan", "primary", v -> { A.initPlan(initProg, d[0]); h.changed(); h.render(); }));
             root.addView(p);
             root.addView(params(h, refreshOv));
             return root;
@@ -46,16 +64,20 @@ final class ScreenPlan {
         root.addView(overview);
         root.addView(params(h, refreshOv));
 
-        String last = Rules.addDays((String) plan.get("start"), R.order().size() * 9 - 1);
+        final boolean senior = "bodyweight".equals(R.prog().kind());
+        String last = Rules.addDays((String) plan.get("start"), R.order().size() * R.microLen() - 1);
         Map<String, Object> s = Rules.m(st.get("settings"));
         LinearLayout pn = ui.panel("Méso-cycle suivant", null);
-        ui.info(pn, "Archive le plan en cours, augmente tes maxes et démarre un nouveau méso-cycle.");
-        ui.add(pn, ui.field("Ajout haut du corps (kg)", Actions.show(s.get("incHaut")), null, true, false, v -> { String r = A.setSetting("incHaut", v); h.changed(); return r; }));
-        ui.add(pn, ui.field("Ajout bas du corps (kg)", Actions.show(s.get("incBas")), null, true, false, v -> { String r = A.setSetting("incBas", v); h.changed(); return r; }));
+        if (senior) ui.info(pn, "Archive le plan en cours et démarre un nouveau méso-cycle. Tes niveaux d'exercice sont conservés. Le plan démarre un lundi.");
+        else {
+            ui.info(pn, "Archive le plan en cours, augmente tes maxes et démarre un nouveau méso-cycle.");
+            ui.add(pn, ui.field("Ajout haut du corps (kg)", Actions.show(s.get("incHaut")), null, true, false, v -> { String r = A.setSetting("incHaut", v); h.changed(); return r; }));
+            ui.add(pn, ui.field("Ajout bas du corps (kg)", Actions.show(s.get("incBas")), null, true, false, v -> { String r = A.setSetting("incBas", v); h.changed(); return r; }));
+        }
         final String[] nd = {Rules.addDays(last, 1)};
         ui.add(pn, ui.muted("Début"));
         ui.add(pn, ui.dateButton(nd, null, null));
-        ui.add(pn, ui.armed("Archiver et démarrer le suivant", "Confirmer : augmenter les maxes et démarrer", "plain", () -> { A.newMacro(nd[0]); h.changed(); h.render(); }));
+        ui.add(pn, ui.armed("Archiver et démarrer le suivant", senior ? "Confirmer : archiver et démarrer" : "Confirmer : augmenter les maxes et démarrer", "plain", () -> { A.newMacro(nd[0]); h.changed(); h.render(); }));
         LinearLayout xr = ui.hbox();
         xr.setGravity(android.view.Gravity.CENTER);
         xr.addView(ui.delX(null, () -> { A.resetPlan(); h.changed(); h.render(); }));
@@ -65,8 +87,9 @@ final class ScreenPlan {
     }
 
     private static int[] pathSel;
+    private static String initProg = Programs.DEFAULT;
 
-    static void resetUi() { pathSel = null; pDays = ""; pN = 0; pType = null; pMsg = null; }
+    static void resetUi() { initProg = Programs.DEFAULT; pathSel = null; pDays = ""; pN = 0; pType = null; pMsg = null; }
 
     private static void fillOverview(Host h, LinearLayout box) {
         final Ui ui = h.ui();
@@ -80,8 +103,9 @@ final class ScreenPlan {
             String id = String.valueOf(ord.get(c));
             Map<String, Object> def = Rules.m(Rules.get(h.state().get("cycles"), id));
             StringBuilder sets = new StringBuilder();
-            for (Object x : Rules.l(def.get("sets"))) { if (sets.length() > 0) sets.append(", "); sets.append(Rules.fmt(Rules.num(Rules.at(x, 0)))).append(" × ").append(Rules.fmt(Rules.num(Rules.at(x, 1)))).append(" %"); }
-            LinearLayout p = ui.panel(R.cname(c), Rules.dshort(R.dayDate(c, "J1")) + " au " + Rules.dshort(R.dayDate(c, "J9")) + " · " + sets);
+            List<Object> setList = def == null ? null : Rules.l(def.get("sets"));
+            if (setList != null) for (Object x : setList) { if (sets.length() > 0) sets.append(", "); sets.append(Rules.fmt(Rules.num(Rules.at(x, 0)))).append(" × ").append(Rules.fmt(Rules.num(Rules.at(x, 1)))).append(" %"); }
+            LinearLayout p = ui.panel(R.cname(c), Rules.dshort(R.dayDate(c, R.days()[0])) + " au " + Rules.dshort(R.dayDate(c, R.days()[R.microLen() - 1])) + (sets.length() > 0 ? " · " + sets : ""));
             PathView pv = new PathView(ui.cx, ui, all.get(c), (cc, dd) -> {
                 pathSel = new int[]{cc, dd};
                 for (PathView v : views) v.select(cc, dd);
@@ -109,7 +133,8 @@ final class ScreenPlan {
             String lab = Sports.sessionLabel(n.sport, "frac".equals(n.cardioType) ? "frac" : "facile");
             v.addView(partLine(ui, "Cardio · " + lab, n.cDone, n.date, today, ui.cardio));
         }
-        if (!n.planned()) v.addView(ui.text("Repos", 16, ui.fg, true));
+        if (n.hasSession()) v.addView(partLine(ui, "Séance " + n.session + " · " + R.prog().sessionName(n.session), n.sDone, n.date, today, ui.force));
+        if (!n.planned()) v.addView(ui.text(R.prog().weekAligned() ? "Marche" : "Repos", 16, ui.fg, true));
         View tile = dayTile(h, n.c, n.day);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = ui.dp(10);
@@ -166,7 +191,13 @@ final class ScreenPlan {
             int[] r = "frac".equals(cp.type) ? z.hard : "facile".equals(cp.type) ? z.easy : null;
             if (r != null) t.addView(ui.muted(r[0] + " à " + r[1] + " bpm"));
         }
-        if (!any) t.addView(ui.muted("Repos"));
+        String sc = R.prog().sessionOf(d);
+        if (sc != null) {
+            any = true;
+            Map<String, Object> sl = R.getLog(c, d, "s");
+            t.addView(ui.text("Séance " + sc + " · " + R.prog().sessionName(sc) + (sl != null && Rules.truthy(sl.get("done")) ? " ✓" : ""), 13, ui.force, true));
+        }
+        if (!any) t.addView(ui.muted(R.prog().weekAligned() ? "Marche" : "Repos"));
         final int dIdx = R.prog().dayIndex(d);
         t.setOnClickListener(v -> { h.select(c, dIdx); h.go("seance"); });
         return t;
@@ -179,6 +210,7 @@ final class ScreenPlan {
         final Map<String, Object> st = h.state();
         LinearLayout root = ui.vbox();
 
+        if ("bodyweight".equals(R.prog().kind())) return root;
         LinearLayout p1 = ui.panel("Pourcentages par cycle", null);
         final LinearLayout b1 = ui.vbox();
         b1.setVisibility(View.GONE);
@@ -259,21 +291,22 @@ final class ScreenPlan {
             pType = null; pMsg = null;
             if (n == null || n < 1 || n > 365) pMsg = "Saisis un nombre de jours entier entre 1 et 365.";
             else if (Rules.diffDays((String) R.plan().get("start"), R.today()) < 0) pMsg = "Le plan commence le " + Rules.dnum((String) R.plan().get("start")) + ". Il n'y a rien à décaler avant cette date.";
-            else { pN = n; pType = Pause.defaultType(n); }
+            else { pN = n; pType = Pause.defaultType(R, n); }
             h.render();
         }));
         if (pMsg != null) ui.add(p, ui.banner("warn", pMsg));
         if (pType != null) {
             final Pause.Plan r = Pause.plan(R, pN, pType);
             ui.add(p, ui.text("Interruption de " + pN + " jour" + (pN > 1 ? "s" : ""), 17, ui.fg, true));
-            String[] lab = new String[Pause.TYPES.length];
+            final String[] types = Pause.types(R), labels = Pause.labels(R);
+            String[] lab = new String[types.length];
             int cur = 0;
             for (int i = 0; i < lab.length; i++) {
-                lab[i] = Pause.LABELS[i] + (Pause.TYPES[i].equals(Pause.defaultType(pN)) ? " (proposé)" : "");
-                if (Pause.TYPES[i].equals(pType)) cur = i;
+                lab[i] = labels[i] + (types[i].equals(Pause.defaultType(R, pN)) ? " (proposé)" : "");
+                if (types[i].equals(pType)) cur = i;
             }
             ui.add(p, ui.muted("Reprise"));
-            ui.add(p, ui.select(lab, cur, i -> { pType = Pause.TYPES[i]; h.render(); }));
+            ui.add(p, ui.select(lab, cur, i -> { pType = types[i]; h.render(); }));
             for (String l : Pause.lines(R, r)) ui.add(p, ui.p("• " + l));
             ui.add(p, ui.row(
                 ui.button("Appliquer la reprise", "primary", v -> {

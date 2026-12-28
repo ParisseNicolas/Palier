@@ -58,12 +58,26 @@ final class ScreenProfil {
         boolean anyMax = false;
         for (String[] l : Actions.LIFTS) if (!Double.isNaN(R.refOf(l[0]))) anyMax = true;
         LinearLayout p0 = ui.panel("Pour démarrer", null);
-        ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
+        final boolean senior = "bodyweight".equals(R.prog().kind());
+        if (!senior) ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
         ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
         ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le méso-cycle dans l'onglet Plan"));
         ui.info(p0, "Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas.");
         ui.add(p0, ui.muted("Estimations de forme physique, pas un avis médical."));
         root.addView(p0);
+
+        /* Affichage : taille du texte du profil (grandes tailles pour la lecture) */
+        LinearLayout pz = ui.panel("Affichage", null);
+        ui.info(pz, "Taille du texte de l'application pour ce profil. Les gros chiffres des écrans de mesure et de séance guidée gardent leur taille. Un écran dense peut déborder en « Très grand » : dis-le pour que je corrige.");
+        int zc = 0;
+        for (int i = 0; i < Ui.SCALES.length; i++) if (Ui.SCALES[i] == Ui.scale) zc = i;
+        ui.add(pz, ui.select(Ui.SCALE_NAMES, zc, i -> {
+            if (Ui.SCALES[i] == Ui.scale) return;
+            App.get().prefs().edit().putFloat("textScale", Ui.SCALES[i]).apply();
+            Ui.reloadScale();
+            ((android.app.Activity) ui.cx).recreate();
+        }));
+        root.addView(pz);
 
         /* Corps : taille, poids visé, poids du jour, import d'un historique */
         final LinearLayout pw = ui.panel("Corps", null);
@@ -164,7 +178,7 @@ final class ScreenProfil {
             ui.add(pm, line);
         }
         ui.info(pm, "Pour les tractions, saisis la charge totale pour 1 répétition (poids du corps plus lest).");
-        root.addView(pm);
+        if (!senior) root.addView(pm);
 
         /* Cardio */
         LinearLayout pc = ui.panel("Cardio", null);
@@ -280,7 +294,7 @@ final class ScreenProfil {
         final LinearLayout ppBody = ui.vbox();
         pp.addView(ppBody);
         previewRef[0] = () -> fillPreview(h, ppNote, ppBody);
-        root.addView(pp);
+        if (!senior) root.addView(pp);
 
         /* Sauvegarde */
         LinearLayout pb = ui.panel("Sauvegarde et données", null);

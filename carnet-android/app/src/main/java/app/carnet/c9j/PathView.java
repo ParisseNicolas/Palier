@@ -62,12 +62,12 @@ final class PathView extends View {
         else if (n.state.equals(PlanPath.TODO) || n.state.equals(PlanPath.PARTIAL)) { fill = ui.forceSoft; stroke = ui.force; ink = ui.force; }
         else if (n.state.equals(PlanPath.MISSED)) { fill = ui.line; stroke = ui.line2; ink = ui.muted; }
         else if (restPast) { fill = ui.okSoft; stroke = ui.ok; ink = ui.ok; }
-        else { fill = ui.surface2; stroke = ui.line2; ink = n.hasForce() ? ui.force : n.hasCardio() ? ui.cardio : ui.muted; }
+        else { fill = ui.surface2; stroke = ui.line2; ink = n.hasForce() || n.hasSession() ? ui.force : n.hasCardio() ? ui.cardio : ui.muted; }
         pt.reset(); pt.setAntiAlias(true);
         if (selC == n.c && selD == n.d) { pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(3)); pt.setColor(ui.fg); cv.drawCircle(x, y, r + ui.dp(6), pt); pt.reset(); pt.setAntiAlias(true); }
         pt.setStyle(Paint.Style.FILL); pt.setColor(fill); cv.drawCircle(x, y, r, pt);
         pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(n.today ? 4 : 2)); pt.setColor(n.today ? ui.force : stroke); cv.drawCircle(x, y, r, pt);
-        String kind = n.hasForce() ? n.lift : n.hasCardio() ? n.sport : "rest";
+        String kind = n.hasForce() ? n.lift : n.hasCardio() ? n.sport : n.hasSession() ? "sess" + n.session : "rest";
         boolean both = n.hasForce() && n.hasCardio();
         boolean past = n.date.compareTo(today) < 0;
         if (both) {

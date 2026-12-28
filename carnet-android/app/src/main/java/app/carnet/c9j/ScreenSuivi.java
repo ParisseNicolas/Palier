@@ -166,6 +166,12 @@ final class ScreenSuivi {
                 b.append(r == null || "".equals(r) ? "?" : Actions.show(r)).append(" × ").append(k == null || "".equals(k) ? "?" : Rules.fmt(Rules.num(k)));
             }
             t = nm + " : " + (b.length() == 0 ? "pas de série saisie" : b.toString());
+        } else if (kind.equals("s")) {
+            String code = lg == null ? "" : String.valueOf(lg.get("code"));
+            List<Object> items = lg == null ? null : Rules.l(lg.get("items"));
+            int okN = 0, tot = items == null ? 0 : items.size();
+            if (items != null) for (Object it : items) if (Rules.truthy(Rules.get(it, "ok"))) okN++;
+            t = "Séance " + code + " : " + okN + "/" + tot + " exercices" + (lg != null && lg.get("effort") != null ? ", effort " + ScreenSenior.effortText(String.valueOf(lg.get("effort"))).toLowerCase() : "");
         } else {
             Object m = lg == null ? null : lg.get("minutes");
             t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";

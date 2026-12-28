@@ -273,25 +273,47 @@ final class Actions {
     }
 
     /* ---------- plan ---------- */
+    /** Nouveau plan du même programme que le plan en cours (le 5/3/1 s'il n'y a pas de plan). */
     void newPlan(String start, List<Object> order) {
+        Map<String, Object> cur = R.plan();
+        newPlanFor(cur == null ? null : (String) cur.get("program"), start, order);
+    }
+
+    /** Nouveau plan d'un programme donné. Un programme calé sur la semaine démarre un lundi (le premier à partir de la date). Le 5/3/1 n'écrit pas de champ « program » : les anciens plans restent identiques. */
+    void newPlanFor(String progId, String start, List<Object> order) {
+        Program pg = Programs.get(st, progId);
+        String s0 = start;
+        if (pg.weekAligned()) s0 = Senior.nextMonday(java.time.LocalDate.parse(start)).toString();
         List<Object> ord = new ArrayList<>();
-        if (order != null) ord.addAll(order); else ord.addAll(R.prog().defaultOrder());
-        st.put("plan", o("id", Long.toString(nowMillis.getAsLong(), 36), "start", start, "base", null, "order", ord, "adj", null));
+        if (order != null) ord.addAll(order); else ord.addAll(pg.defaultOrder());
+        Map<String, Object> plan = o("id", Long.toString(nowMillis.getAsLong(), 36), "start", s0, "base", null, "order", ord, "adj", null);
+        if (!pg.id().equals(Programs.DEFAULT)) {
+            plan.put("program", pg.id());
+            Map<String, Object> cy = obj("cycles");
+            for (Map.Entry<String, Object> e : pg.cyclesDefaults().entrySet()) if (!cy.containsKey(e.getKey())) cy.put(e.getKey(), e.getValue());
+        }
+        st.put("plan", plan);
     }
 
     void initPlan(String start) { newPlan(start == null || start.isEmpty() ? today() : start, null); }
 
+    void initPlan(String progId, String start) { newPlanFor(progId, start == null || start.isEmpty() ? today() : start, null); }
+
     void newMacro(String nextStart) {
-        Map<String, Object> s = obj("settings");
-        for (String[] l : LIFTS) {
-            double m = Rules.num(obj("maxes").get(l[0]));
-            if (!Rules.fin(m)) continue;
-            double add = Rules.num(s.get(l[2].equals("bas") ? "incBas" : "incHaut"));
-            double nv = m + (Rules.fin(add) && add != 0 ? add : 0);
-            if (nv != m) { obj("maxes").put(l[0], nv); list("maxHist").add(o("date", today(), "lift", l[0], "value", nv)); }
-        }
         Map<String, Object> p = R.plan();
-        list("archive").add(o("id", p.get("id"), "start", p.get("start")));
+        if (!"bodyweight".equals(R.prog().kind())) {
+            Map<String, Object> s = obj("settings");
+            for (String[] l : LIFTS) {
+                double m = Rules.num(obj("maxes").get(l[0]));
+                if (!Rules.fin(m)) continue;
+                double add = Rules.num(s.get(l[2].equals("bas") ? "incBas" : "incHaut"));
+                double nv = m + (Rules.fin(add) && add != 0 ? add : 0);
+                if (nv != m) { obj("maxes").put(l[0], nv); list("maxHist").add(o("date", today(), "lift", l[0], "value", nv)); }
+            }
+        }
+        Map<String, Object> rec = o("id", p.get("id"), "start", p.get("start"));
+        if (p.get("program") != null) rec.put("program", p.get("program"));
+        list("archive").add(rec);
         newPlan(nextStart == null || nextStart.isEmpty() ? today() : nextStart, null);
     }
 
@@ -446,12 +468,65 @@ final class Actions {
         if (r.archiveFrom != null) archiveCycles(r.archiveFrom, reason);
         if (r.newOrder != null) {
             list("archive").add(o("id", P.get("id"), "start", P.get("start"), "reason", reason));
-            for (Pause.Red x : Pause.reduceList(st)) { obj("maxes").put(x.id, x.to); list("maxHist").add(o("date", today, "lift", x.id, "value", x.to)); }
+            for (Pause.Red x : (r.reduce ? Pause.reduceList(st) : new ArrayList<Pause.Red>())) { obj("maxes").put(x.id, x.to); list("maxHist").add(o("date", today, "lift", x.id, "value", x.to)); }
             newPlan(today, r.newOrder);
         } else {
             P.put("start", r.newStart);
             P.put("adj", (r.easyFrac != 0 || r.easyDays != 0) ? o("resume", today, "easyFrac", (double) r.easyFrac, "easyDays", (double) r.easyDays) : null);
         }
         list("pauses").add(o("date", today, "days", (double) n, "type", type));
+    }
+
+    /* ---------- programme senior ---------- */
+    private Map<String, Object> seniorObj() { return obj("senior"); }
+
+    /** Enregistre une séance senior. oks : un booléen par exercice (fait ou passé). Retourne la suggestion (Senior.UP, STAY ou DOWN). */
+    String saveSenior(int c, String d, String code, List<String> exIds, List<Boolean> oks, String effort) {
+        Map<String, Object> lg = ensureLog(c, d, "s");
+        List<Object> items = new ArrayList<>();
+        for (int i = 0; i < exIds.size(); i++) items.add(o("ex", exIds.get(i), "level", (double) Senior.level(st, exIds.get(i)), "ok", i < oks.size() && oks.get(i)));
+        lg.put("code", code);
+        lg.put("items", items);
+        lg.put("effort", effort);
+        lg.put("done", true);
+        lg.put("date", today());
+        Map<String, Object> ef = Rules.m(seniorObj().get("efforts"));
+        if (ef == null) { ef = new LinkedHashMap<>(); seniorObj().put("efforts", ef); }
+        List<Object> h = Rules.l(ef.get(code));
+        if (h == null) { h = new ArrayList<>(); ef.put(code, h); }
+        h.add(effort);
+        while (h.size() > 6) h.remove(0);
+        List<String> hs = new ArrayList<>();
+        for (Object x : h) hs.add(String.valueOf(x));
+        return Senior.suggest(hs);
+    }
+
+    /** Rouvre une séance senior faite : le journal est supprimé, la dernière notation est retirée de l'historique de la séance. */
+    void reopenSenior(int c, String d) {
+        Map<String, Object> lg = Rules.m(obj("logs").get(R.lk(c, d, "s")));
+        if (lg != null) {
+            Map<String, Object> ef = Rules.m(seniorObj().get("efforts"));
+            List<Object> h = ef == null ? null : Rules.l(ef.get(String.valueOf(lg.get("code"))));
+            if (h != null && !h.isEmpty() && String.valueOf(h.get(h.size() - 1)).equals(String.valueOf(lg.get("effort")))) h.remove(h.size() - 1);
+        }
+        obj("logs").remove(R.lk(c, d, "s"));
+    }
+
+    /** Monte ou descend le niveau d'un exercice (réglage manuel pendant la séance). */
+    void moveSeniorLevel(String exId, String dir) { Senior.apply(st, java.util.Collections.singletonList(exId), dir); }
+
+    /** Réponse à une suggestion : appliquée aux exercices de la séance (et le compte repart de zéro) ou refusée. Les compteurs servent au falsifieur (plus d'une suggestion sur deux refusée). */
+    void answerSuggestion(String code, String dir, boolean accept) {
+        Map<String, Object> sn = seniorObj();
+        Map<String, Object> stt = Rules.m(sn.get("stats"));
+        if (stt == null) { stt = new LinkedHashMap<>(); sn.put("stats", stt); }
+        String k = accept ? "accepted" : "declined";
+        double v = Rules.num(stt.get(k));
+        stt.put(k, (Rules.fin(v) ? v : 0) + 1);
+        if (accept) {
+            Senior.apply(st, R.prog().sessionExercises(code), dir);
+            Map<String, Object> ef = Rules.m(sn.get("efforts"));
+            if (ef != null) ef.put(code, new ArrayList<Object>());
+        }
     }
 }

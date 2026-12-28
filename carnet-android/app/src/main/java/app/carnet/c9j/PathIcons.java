@@ -54,6 +54,14 @@ final class PathIcons {
             case "natation":
                 head(cv, pt, 4, -4); poly(cv, pt, -8, -2, -2, -5, 2, -1);
                 wave(cv, pt, 4); wave(cv, pt, 9); break;
+            case "sessA":   // lever de chaise : chaise et flèche vers le haut
+                line(cv, pt, -8, 0, 0, 0); line(cv, pt, -8, 0, -8, -9); line(cv, pt, -8, 0, -8, 9); line(cv, pt, 0, 0, 0, 9);
+                line(cv, pt, 7, 7, 7, -7); poly(cv, pt, 3.5f, -3.5f, 7, -7.5f, 10.5f, -3.5f); break;
+            case "sessB":   // équilibre : debout sur une jambe, bras écartés
+                head(cv, pt, 0, -9.5f); line(cv, pt, 0, -6.5f, 0, 2); line(cv, pt, -7, -3, 7, -3); line(cv, pt, 0, 2, 0, 11);
+                poly(cv, pt, 0, 2, 5, 5, 5, 9); break;
+            case "sessC":   // haltère
+                line(cv, pt, -8, 0, 8, 0); line(cv, pt, -8, -4, -8, 4); line(cv, pt, -5, -6, -5, 6); line(cv, pt, 5, -6, 5, 6); line(cv, pt, 8, -4, 8, 4); break;
             case "rest": {
                 pt.setStyle(Paint.Style.FILL);
                 cv.drawCircle(0, 0, 8.5f, pt);
