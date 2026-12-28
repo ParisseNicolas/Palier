@@ -38,9 +38,41 @@ final class Programs {
         return builtin531;
     }
 
+    /** Programme senior : 3 séances par semaine au poids du corps (force, équilibre, mobilité), semaine calée du lundi au dimanche, méso-cycle de 4 semaines (JUGEMENT). */
+    static final String JSON_SENIOR = """
+        {"id":"senior","name":"Senior : force et équilibre","v":1,"kind":"bodyweight","weekAligned":true,
+         "micro":{"label":"Semaine","days":["J1","J2","J3","J4","J5","J6","J7"]},
+         "meso":{"label":"Méso-cycle","order":["w1","w2","w3","w4"]},
+         "microTypes":{
+           "w1":{"name":"Semaine 1","cardio":"none"},"w2":{"name":"Semaine 2","cardio":"none"},
+           "w3":{"name":"Semaine 3","cardio":"none"},"w4":{"name":"Semaine 4","cardio":"none"}},
+         "cardio":{},
+         "sessions":{"J1":"A","J3":"B","J5":"C"},
+         "sessionDefs":{
+           "A":{"name":"Bas du corps et poussée","ex":["sit_stand","half_squat","calf_raise","wall_pushup","tandem_stand"]},
+           "B":{"name":"Équilibre et mobilité","ex":["head_turn","chin_tuck","trunk_rot","side_walk","back_walk","heel_toe_walk","one_leg","fig8"]},
+           "C":{"name":"Tirage, tronc et jambes","ex":["knee_ext","knee_flex","hip_abd","toe_raise","row","plank","one_leg"]}},
+         "pause":{"restartIds":["w1"],"recupOrder":["w1","w2","w3","w4"]}}
+        """;
+
+    private static Program builtinSenior;
+
+    @SuppressWarnings("unchecked")
+    static synchronized Program senior() {
+        if (builtinSenior == null) {
+            try { builtinSenior = new Program((Map<String, Object>) Json.parse(JSON_SENIOR)); }
+            catch (Json.ParseError e) { throw new IllegalStateException(e); }
+        }
+        return builtinSenior;
+    }
+
+    /** Identifiants des programmes intégrés, dans l'ordre d'affichage. */
+    static java.util.List<String> builtinIds() { return java.util.Arrays.asList(DEFAULT, "senior"); }
+
     /** Programme d'un identifiant : le programme intégré, sinon un programme personnalisé de l'état, sinon le programme intégré. */
     static Program get(Map<String, Object> st, String id) {
         if (id == null || id.equals(DEFAULT)) return builtin();
+        if (id.equals("senior")) return senior();
         Map<String, Object> def = Rules.m(Rules.get(st == null ? null : st.get("programs"), id));
         if (def == null) return builtin();
         try { Program p = new Program(def); return p.check() == null ? p : builtin(); }

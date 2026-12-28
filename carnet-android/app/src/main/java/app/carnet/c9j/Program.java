@@ -105,6 +105,21 @@ final class Program {
         try { return Json.parse(Json.stringify(o)); } catch (Json.ParseError e) { throw new IllegalStateException(e); }
     }
 
+    /** Type de programme : « 531 » (force et cardio) ou « bodyweight » (séances au poids du corps). */
+    String kind() { Object o = def.get("kind"); return o instanceof String ? (String) o : "531"; }
+    boolean weekAligned() { return Boolean.TRUE.equals(def.get("weekAligned")); }
+
+    /** Code de séance (A, B, C) d'un jour, ou null. */
+    String sessionOf(String d) { Object o = Rules.get(Rules.get(def, "sessions"), d); return o instanceof String ? (String) o : null; }
+    String sessionName(String code) { Object o = Rules.get(Rules.get(Rules.get(def, "sessionDefs"), code), "name"); return o instanceof String ? (String) o : code; }
+    List<String> sessionExercises(String code) {
+        List<String> out = new ArrayList<String>();
+        List<Object> l = Rules.l(Rules.get(Rules.get(Rules.get(def, "sessionDefs"), code), "ex"));
+        if (l != null) for (Object o : l) if (o instanceof String) out.add((String) o);
+        return out;
+    }
+    List<String> sessionCodes() { Map<String, Object> m = Rules.m(def.get("sessionDefs")); return m == null ? new ArrayList<String>() : new ArrayList<String>(m.keySet()); }
+
     /** Message d'erreur si la définition est incohérente, sinon null. */
     String check() {
         List<String> ids = microIds();
@@ -112,6 +127,12 @@ final class Program {
         for (Object o : defaultOrder()) if (!ids.contains(o)) return "Le méso-cycle cite un cycle inconnu : " + o;
         Map<String, Object> lifts = Rules.m(def.get("lifts"));
         if (lifts != null) for (String d : lifts.keySet()) if (dayIndex(d) < 0) return "Un exercice est placé sur un jour inconnu : " + d;
+        Map<String, Object> ss = Rules.m(def.get("sessions"));
+        if (ss != null) for (String d : ss.keySet()) {
+            if (dayIndex(d) < 0) return "Une séance est placée sur un jour inconnu : " + d;
+            if (!sessionCodes().contains(sessionOf(d))) return "Séance inconnue : " + sessionOf(d);
+        }
+        for (String code : sessionCodes()) for (String e : sessionExercises(code)) if (!Exercises.exists(e)) return "Exercice inconnu : " + e;
         return null;
     }
 
