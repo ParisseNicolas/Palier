@@ -51,7 +51,7 @@ public class Dump {
                     D.put("alerts", new ArrayList<Object>(R.alerts(sl)));
                     List<Object> days = new ArrayList<>(), presc = new ArrayList<>();
                     for (int c = 0; c < R.order().size(); c++) {
-                        for (String d : Rules.DAYS) {
+                        for (String d : R.days()) {
                             Rules.Cardio cp = R.cardioFor(c, d);
                             String dd = R.dayDate(c, d), as = dd.compareTo(today) < 0 ? dd : today;
                             days.add(o("c", (double) c, "d", d, "dd", dd, "type", cp.type, "min", cp.min, "adj", cp.adj,

@@ -8,7 +8,7 @@ import android.view.View;
 
 import java.util.List;
 
-/** Chemin sinueux de 9 nœuds (un cycle), dans le style des parcours d'apprentissage. Toucher un nœud le sélectionne. */
+/** Chemin sinueux d'un nœud par jour (un micro-cycle), dans le style des parcours d'apprentissage. Toucher un nœud le sélectionne. */
 final class PathView extends View {
     interface OnPick { void pick(int c, int d); }
 
@@ -17,12 +17,13 @@ final class PathView extends View {
     private final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final OnPick cb;
     private int selC = -1, selD = -1;
-    private final float[] nx = new float[9], ny = new float[9];
-    private static final float[] OFF = {0f, 0.45f, 0.8f, 0.45f, 0f, -0.45f, -0.8f, -0.45f, 0f};
+    private final float[] nx, ny;
+    private static final float[] OFF = {0f, 0.45f, 0.8f, 0.45f, 0f, -0.45f, -0.8f, -0.45f};
 
     PathView(Context cx, Ui ui, List<PlanPath.Node> nodes, OnPick cb) {
         super(cx);
         this.ui = ui; this.nodes = nodes; this.cb = cb;
+        nx = new float[nodes.size()]; ny = new float[nodes.size()];
     }
 
     void select(int c, int d) { selC = c; selD = d; invalidate(); }
@@ -36,7 +37,7 @@ final class PathView extends View {
 
     private void layout() {
         float w = getWidth(), amp = Math.min(w * 0.30f, ui.dp(110));
-        for (int i = 0; i < nodes.size(); i++) { nx[i] = w / 2f + amp * OFF[i]; ny[i] = ui.dp(14) + r() + i * step(); }
+        for (int i = 0; i < nodes.size(); i++) { nx[i] = w / 2f + amp * OFF[i % OFF.length]; ny[i] = ui.dp(14) + r() + i * step(); }
     }
 
     @Override protected void onDraw(Canvas cv) {

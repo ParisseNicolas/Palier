@@ -428,7 +428,7 @@ public class MorningActivity extends Activity {
     private void buildSession(final boolean force) {
         final Rules R = app.rules;
         final Rules.Pos pos = R.posOf(R.today());
-        final String d = Rules.DAYS[pos.d], lid = Rules.liftByDay(d), date = R.dayDate(pos.c, d);
+        final String d = R.days()[pos.d], lid = R.liftByDay(d), date = R.dayDate(pos.c, d);
         final String card = force ? MorningChain.FORCE : MorningChain.CARDIO;
         if (force) {
             String nm = "";

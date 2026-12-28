@@ -17,8 +17,6 @@ import java.util.function.Supplier;
  * Les dates sont des textes AAAA-MM-JJ, comparés comme textes, comme dans le site.
  */
 final class Rules {
-    static final String[] DAYS = {"J1", "J2", "J3", "J4", "J5", "J6", "J7", "J8", "J9"};
-    static final String[] CYC = {"c5", "c3", "c531", "rec"};
 
     final Map<String, Object> st;
     private final Supplier<LocalDate> clock;
@@ -283,10 +281,22 @@ final class Rules {
     /* ---------- plan et cycles ---------- */
     Map<String, Object> plan() { return m(st.get("plan")); }
 
+    /** Programme du plan en cours (le champ « program » du plan, absent pour le 5/3/1), sinon le 5/3/1 intégré. */
+    Program prog() {
+        Map<String, Object> p = plan();
+        Object id = p == null ? null : p.get("program");
+        return Programs.get(st, id instanceof String ? (String) id : Programs.DEFAULT);
+    }
+
+    /** Jours du cycle de base (J1 à J9 pour le 5/3/1). */
+    String[] days() { return prog().days(); }
+    int microLen() { return prog().microLen(); }
+    String liftByDay(String d) { return prog().liftOf(d); }
+
     List<Object> order() {
         Map<String, Object> p = plan();
         if (p != null && p.get("order") != null) { List<Object> o = l(p.get("order")); if (o != null) return o; }
-        return new ArrayList<Object>(java.util.Arrays.asList((Object[]) CYC));
+        return prog().defaultOrder();
     }
 
     String cid(int c) { Object o = at(order(), c); return o instanceof String ? (String) o : null; }
@@ -304,7 +314,7 @@ final class Rules {
     static final class Cardio { String type; double min; boolean adj; }
 
     Cardio rawCardio(int c, String d) {
-        Object set = get(get(st.get("cardioPlan"), "rec".equals(cid(c)) ? "deload" : "normal"), d);
+        Object set = get(get(st.get("cardioPlan"), prog().cardioKey(cid(c))), d);
         Cardio out = new Cardio();
         if (!truthy(set)) { out.type = "rien"; out.min = 0; return out; }
         Object t = at(set, 0);
@@ -325,7 +335,7 @@ final class Rules {
                 if (truthy(ed) && date.compareTo(addDays(resume, num(ed))) < 0) { out.type = "facile"; out.adj = true; }
                 else if (truthy(ef)) {
                     int n = 0, i0 = Math.max(0, diffDays((String) p.get("start"), resume)), i1 = diffDays((String) p.get("start"), date);
-                    for (int i = i0; i <= i1; i++) if ("frac".equals(rawCardio(i / 9, DAYS[i % 9]).type)) n++;
+                    for (int i = i0; i <= i1; i++) if ("frac".equals(rawCardio(i / microLen(), days()[i % microLen()]).type)) n++;
                     if (n <= num(ef)) { out.type = "facile"; out.adj = true; }
                 }
             }
@@ -363,39 +373,25 @@ final class Rules {
         Pos r = new Pos();
         r.i = i;
         if (i < 0) { r.before = true; return r; }
-        int c = Math.floorDiv(i, 9);
+        int c = Math.floorDiv(i, microLen());
         if (c >= order().size()) { r.after = true; return r; }
-        r.c = c; r.d = i % 9;
+        r.c = c; r.d = i % microLen();
         return r;
     }
 
     String lk(int c, String d, String k) { return plan().get("id") + "|" + c + "|" + d + "|" + k; }
     Map<String, Object> getLog(int c, String d, String k) { return m(get(st.get("logs"), lk(c, d, k))); }
     String dayDate(int c, String d) {
-        int ix = -1;
-        for (int i = 0; i < DAYS.length; i++) if (DAYS[i].equals(d)) ix = i;
-        return addDays((String) plan().get("start"), c * 9 + ix);
-    }
-
-    static String liftByDay(String d) {
-        switch (d) {
-            case "J1": return "squat";
-            case "J2": return "ohp";
-            case "J4": return "pull";
-            case "J5": return "dead";
-            case "J7": return "row";
-            case "J8": return "bench";
-            default: return null;
-        }
+        return addDays((String) plan().get("start"), c * microLen() + prog().dayIndex(d));
     }
 
     String statusLine() {
         Map<String, Object> p = plan();
-        if (p == null) return "Aucun macro-cycle en cours";
+        if (p == null) return "Aucun méso-cycle en cours";
         Pos x = posOf(today());
         if (x.before) return "Début le " + dshort((String) p.get("start"));
-        if (x.after) return "Macro-cycle terminé";
-        return cname(x.c) + " · " + DAYS[x.d] + " · jour " + (x.i + 1) + " sur " + order().size() * 9;
+        if (x.after) return "Méso-cycle terminé";
+        return cname(x.c) + " · " + days()[x.d] + " · jour " + (x.i + 1) + " sur " + order().size() * microLen();
     }
 
     /* ---------- statistiques de cycle ---------- */
@@ -409,19 +405,20 @@ final class Rules {
      *  et chaque autre série supprimée retire en plus ses reps prévues (Programme_9_jours.md, section 5). */
     double sessionGap(int c, Map<String, Object> lg) {
         Object plan = get(get(st.get("cycles"), cid(c)), "sets");
-        double top = num(at(at(plan, 2), 0));
-        Object set2 = at(lg.get("sets"), 2);
+        int ts = prog().topSet();
+        double top = num(at(at(plan, ts), 0));
+        Object set2 = at(lg.get("sets"), ts);
         double r = isDel(set2) ? 0 : truthy(set2) ? num(get(set2, "reps")) : Double.NaN;
         double gap = (fin(r) ? r : top) - top;
-        for (int i = 0; i < 2; i++) if (isDel(at(lg.get("sets"), i))) { double pr = num(at(at(plan, i), 0)); if (fin(pr)) gap -= pr; }
+        for (int i = 0; i < ts; i++) if (isDel(at(lg.get("sets"), i))) { double pr = num(at(at(plan, i), 0)); if (fin(pr)) gap -= pr; }
         return gap;
     }
 
     Stats cycleStats(int c) {
-        String s = dayDate(c, "J1"), e = addDays(s, 8);
+        String s = dayDate(c, days()[0]), e = addDays(s, microLen() - 1);
         int fDone = 0, fPlanned = 0, deltaN = 0;
         double delta = 0, cPlanned = 0, cDone = 0;
-        for (String d : DAYS) {
+        for (String d : days()) {
             String lid = liftByDay(d);
             if (lid != null) {
                 fPlanned++;
@@ -455,8 +452,8 @@ final class Rules {
     }
 
     /**
-     * Base de l'alerte, figée par macro-cycle : moyenne des mesures des 30 jours précédant le début
-     * (7 minimum, même position), sinon des 7 premières mesures du macro-cycle. Seuil de 7 : JUGEMENT.
+     * Base de l'alerte, figée par méso-cycle : moyenne des mesures des 30 jours précédant le début
+     * (7 minimum, même position), sinon des 7 premières mesures du méso-cycle. Seuil de 7 : JUGEMENT.
      */
     Base computeBase(String start) {
         List<Meas> all = measures(), pre = new ArrayList<>(), cyc = new ArrayList<>();
@@ -522,7 +519,7 @@ final class Rules {
         return b;
     }
 
-    /** Base HRV : mêmes règles que la base de FC de repos (30 jours avant le macro-cycle, 7 mesures minimum, même position), sur ln RMSSD. */
+    /** Base HRV : mêmes règles que la base de FC de repos (30 jours avant le méso-cycle, 7 mesures minimum, même position), sur ln RMSSD. */
     HBase computeHrvBase(String start) {
         List<Meas> pre = new ArrayList<>(), cyc = new ArrayList<>();
         String from = addDays(start, -30);
@@ -546,7 +543,7 @@ final class Rules {
         return null;
     }
 
-    /** Base HRV figée par macro-cycle, comme la base de FC de repos. */
+    /** Base HRV figée par méso-cycle, comme la base de FC de repos. */
     HBase hrvBaseInfo() {
         Map<String, Object> p = plan();
         if (p == null) return null;

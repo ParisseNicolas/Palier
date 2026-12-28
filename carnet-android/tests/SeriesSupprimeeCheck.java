@@ -13,8 +13,8 @@ public class SeriesSupprimeeCheck {
     new Actions(st, r0, () -> 1L).initPlan("2026-12-14");
     Rules R = new Rules(st, () -> LocalDate.parse("2027-01-10"));
     Actions A = new Actions(st, R, () -> 1L);
-    ((Map<String,Object>) st.get("maxes")).put(Rules.liftByDay("J1"), 100.0);
-    List<Rules.PSet> pr = R.prescription(0, Rules.liftByDay("J1"));
+    ((Map<String,Object>) st.get("maxes")).put(R.liftByDay("J1"), 100.0);
+    List<Rules.PSet> pr = R.prescription(0, R.liftByDay("J1"));
     double r0p = pr.get(0).reps, r1p = pr.get(1).reps, r2p = pr.get(2).reps;
     System.out.println("reps prévues : " + r0p + " " + r1p + " " + r2p);
 
@@ -48,7 +48,7 @@ public class SeriesSupprimeeCheck {
     new Actions(st2, q0, () -> 1L).initPlan("2026-12-14");
     Rules Q = new Rules(st2, () -> LocalDate.parse("2027-01-10"));
     Actions B = new Actions(st2, Q, () -> 1L);
-    ((Map<String,Object>) st2.get("maxes")).put(Rules.liftByDay("J1"), 100.0);
+    ((Map<String,Object>) st2.get("maxes")).put(R.liftByDay("J1"), 100.0);
     B.prefillForce(0, "J1");
     Map<String,Object> g = Q.getLog(0, "J1", "f");
     eq(Rules.truthy(g.get("done")), false, "préremplie, pas faite");

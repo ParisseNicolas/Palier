@@ -26,11 +26,11 @@ final class Notif {
     static final String ALERT = "app.carnet.c9j.SEQ_ALERT";
 
     static List<Seq.Step> steps(App a) {
-        String lid = Rules.liftByDay(a.seqD());
+        String lid = a.rules.liftByDay(a.seqD());
         return Seq.steps(a.rules.prescription(a.seqC(), lid), a.rules.tmOf(lid), a.rules.inc());
     }
 
-    private static boolean pull(App a) { return "pull".equals(Rules.liftByDay(a.seqD())); }
+    private static boolean pull(App a) { return "pull".equals(a.rules.liftByDay(a.seqD())); }
     private static double bw(App a) { return Rules.num(Rules.get(a.rules.st.get("settings"), "bodyweight")); }
 
     static void post(Context cx) {
@@ -52,7 +52,7 @@ final class Notif {
             rv.setChronometer(ids[k], base, null, Chrono.running());
             rv.setViewVisibility(ids[k], !go && k == lvl ? android.view.View.VISIBLE : android.view.View.GONE);
         }
-        String lid = Rules.liftByDay(a.seqD()), lname = lid;
+        String lid = a.rules.liftByDay(a.seqD()), lname = lid;
         for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) lname = l[1];
         rv.setTextViewText(R.id.nq_lift, lname);
         rv.setTextViewText(R.id.nq_cur, Seq.current(st.get(i), pull(a), bw(a)));

@@ -6,12 +6,12 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
-/** Les 9 jours d'un cycle : un petit cercle par jour, coche quand l'objectif est atteint, jour courant en gras. */
+/** Les jours d'un cycle : un petit cercle par jour, coche quand l'objectif est atteint, jour courant en gras. */
 final class CycleRings extends View {
     private final Ui ui;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
-    private long[] v = new long[9];
+    private long[] v = new long[0];
     private int today = -1;   // indice du jour courant dans le cycle ; -1 : cycle futur, 99 : cycle passé
 
     CycleRings(Context c, Ui ui) { super(c); this.ui = ui; }

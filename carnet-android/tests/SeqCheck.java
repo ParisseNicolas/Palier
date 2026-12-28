@@ -11,13 +11,13 @@ public class SeqCheck {
     new Actions(st, R0, () -> 1L).initPlan("2026-12-14");
     Rules R = new Rules(st, () -> LocalDate.parse("2026-12-14"));
     Actions A = new Actions(st, R, () -> 1L);
-    String lid = Rules.liftByDay("J1");
+    String lid = R.liftByDay("J1");
     ((Map<String,Object>) st.get("maxes")).put(lid, 100.0);
     eq(R.tmOf(lid), 90.0, "TM = 100 x 90 %");
     ((Map<String,Object>) st.get("settings")).put("tmFactor", 80);
     eq(R.tmOf(lid), 80.0, "coefficient TM réglé à 80");
     ((Map<String,Object>) st.get("settings")).put("tmFactor", 90);
-    eq(Double.isNaN(R.tmOf(Rules.liftByDay("J2"))), true, "TM inconnu = NaN");
+    eq(Double.isNaN(R.tmOf(R.liftByDay("J2"))), true, "TM inconnu = NaN");
     List<Rules.PSet> pr = R.prescription(0, lid);
     List<Seq.Step> steps = Seq.steps(pr, R.tmOf(lid), R.inc());
     eq(steps.size(), 7, "7 étapes : cardio + 3 échauffements + 3 séries");

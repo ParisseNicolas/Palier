@@ -159,7 +159,7 @@ public class SeqActivity extends Activity {
         List<Seq.Step> st = Notif.steps(app);
         int i = app.seqIdx();
         if (i >= st.size()) { finish(); return; }
-        String lid = Rules.liftByDay(app.seqD());
+        String lid = app.rules.liftByDay(app.seqD());
         String nm = lid;
         for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
         Seq.Step s = st.get(i);

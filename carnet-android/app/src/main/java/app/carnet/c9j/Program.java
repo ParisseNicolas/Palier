@@ -1,0 +1,119 @@
+package app.carnet.c9j;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Définition d'un programme d'entraînement, lue depuis des données JSON (même format pour les programmes intégrés et les programmes personnalisés).
+ * Niveaux : micro-cycle (une suite de jours), méso-cycle (enchaînement de micro-cycles), macro-cycle (suite de méso-cycles, avec progression entre chacun).
+ * Pur Java, sans Android.
+ */
+final class Program {
+    private final Map<String, Object> def;
+    private final String[] days;
+
+    Program(Map<String, Object> def) {
+        this.def = def;
+        List<Object> d = Rules.l(Rules.get(Rules.get(def, "micro"), "days"));
+        List<String> out = new ArrayList<>();
+        if (d != null) for (Object x : d) if (x instanceof String) out.add((String) x);
+        if (out.isEmpty()) throw new IllegalArgumentException("Programme sans jours");
+        this.days = out.toArray(new String[0]);
+    }
+
+    String id() { return String.valueOf(def.get("id")); }
+    String name() { return String.valueOf(def.get("name")); }
+
+    /** Libellés des niveaux : cycle de base (« Cycle ») et enchaînement de cycles (« Méso-cycle »). */
+    String microLabel() { Object o = Rules.get(Rules.get(def, "micro"), "label"); return o instanceof String ? (String) o : "Cycle"; }
+    String mesoLabel() { Object o = Rules.get(Rules.get(def, "meso"), "label"); return o instanceof String ? (String) o : "Méso-cycle"; }
+
+    /** Étiquettes des jours du cycle de base, dans l'ordre (copie). */
+    String[] days() { return days.clone(); }
+    int microLen() { return days.length; }
+    int dayIndex(String d) { for (int i = 0; i < days.length; i++) if (days[i].equals(d)) return i; return -1; }
+
+    /** Mouvement de force du jour, ou null. */
+    String liftOf(String d) { Object o = Rules.get(Rules.get(def, "lifts"), d); return o instanceof String ? (String) o : null; }
+
+    private Map<String, Object> types() { return Rules.m(def.get("microTypes")); }
+
+    /** Identifiants des types de cycle, dans l'ordre de définition. */
+    List<String> microIds() { Map<String, Object> t = types(); return t == null ? new ArrayList<String>() : new ArrayList<String>(t.keySet()); }
+
+    /** Enchaînement des cycles d'un méso-cycle neuf. */
+    List<Object> defaultOrder() {
+        List<Object> o = Rules.l(Rules.get(def.get("meso"), "order"));
+        return o == null ? new ArrayList<Object>(microIds()) : new ArrayList<Object>(o);
+    }
+
+    /** Clé du plan de cardio d'un type de cycle (« normal » par défaut). */
+    String cardioKey(String microId) {
+        Object o = Rules.get(Rules.get(types(), microId), "cardio");
+        return o instanceof String ? (String) o : "normal";
+    }
+
+    /** Clés des plans de cardio (« normal », « deload » pour le 5/3/1), dans l'ordre. */
+    List<String> cardioKeys() { Map<String, Object> c = Rules.m(def.get("cardio")); return c == null ? new ArrayList<String>() : new ArrayList<String>(c.keySet()); }
+
+    /** Libellé d'un plan de cardio : texte du programme, sinon les noms des cycles qui l'utilisent. */
+    String cardioLabel(String key) {
+        Object o = Rules.get(def.get("cardioLabels"), key);
+        if (o instanceof String) return (String) o;
+        StringBuilder b = new StringBuilder();
+        Map<String, Object> t = types();
+        if (t != null) for (Map.Entry<String, Object> e : t.entrySet()) if (key.equals(cardioKey(e.getKey()))) { if (b.length() > 0) b.append(", "); b.append(Rules.get(e.getValue(), "name")); }
+        return b.length() > 0 ? b.toString() : key;
+    }
+
+    /** Indice de la série la plus lourde (celle qui sert à l'écart de répétitions). */
+    int topSet() { double v = Rules.num(def.get("topSet")); return Rules.fin(v) && v >= 0 ? (int) v : 2; }
+
+    /** Cycles après lesquels une reprise « reculer d'un cycle » ne recule pas. */
+    boolean isRestart(String microId) {
+        List<Object> r = Rules.l(Rules.get(def.get("pause"), "restartIds"));
+        return r != null && r.contains(microId);
+    }
+
+    /** Enchaînement d'un nouveau méso-cycle après une longue interruption. */
+    List<Object> recupOrder() {
+        List<Object> o = Rules.l(Rules.get(def.get("pause"), "recupOrder"));
+        return o == null ? defaultOrder() : new ArrayList<Object>(o);
+    }
+
+    /** Valeurs de départ de l'état (clé « cycles » : nom et séries de chaque type de cycle), copie indépendante. */
+    Map<String, Object> cyclesDefaults() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        Map<String, Object> t = types();
+        if (t == null) return out;
+        for (Map.Entry<String, Object> e : t.entrySet()) {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("name", Rules.get(e.getValue(), "name"));
+            c.put("sets", copy(Rules.get(e.getValue(), "sets")));
+            out.put(e.getKey(), c);
+        }
+        return out;
+    }
+
+    /** Valeurs de départ de l'état (clé « cardioPlan »), copie indépendante. */
+    Map<String, Object> cardioDefaults() { return Rules.m(copy(def.get("cardio"))); }
+
+    private static Object copy(Object o) {
+        try { return Json.parse(Json.stringify(o)); } catch (Json.ParseError e) { throw new IllegalStateException(e); }
+    }
+
+    /** Message d'erreur si la définition est incohérente, sinon null. */
+    String check() {
+        List<String> ids = microIds();
+        if (ids.isEmpty()) return "Aucun type de cycle";
+        for (Object o : defaultOrder()) if (!ids.contains(o)) return "Le méso-cycle cite un cycle inconnu : " + o;
+        Map<String, Object> lifts = Rules.m(def.get("lifts"));
+        if (lifts != null) for (String d : lifts.keySet()) if (dayIndex(d) < 0) return "Un exercice est placé sur un jour inconnu : " + d;
+        return null;
+    }
+
+    @Override public String toString() { return "Program[" + id() + ", " + Arrays.toString(days) + "]"; }
+}

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Plan : initialisation, vue des cycles et des jours, paramètres, macro-cycle suivant. Porté de viewPlan. */
+/** Plan : initialisation, vue des cycles et des jours, paramètres, méso-cycle suivant. Porté de viewPlan. */
 final class ScreenPlan {
     private ScreenPlan() {}
 
@@ -26,8 +26,8 @@ final class ScreenPlan {
         final Runnable refreshOv = () -> fillOverview(h, overview);
 
         if (plan == null) {
-            LinearLayout p = ui.panel("Initialiser le macro-cycle", null);
-            ui.info(p, "Un macro-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.");
+            LinearLayout p = ui.panel("Initialiser le méso-cycle", null);
+            ui.info(p, "Un méso-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.");
             List<String> miss = new ArrayList<>();
             for (String[] l : Actions.LIFTS) if (Double.isNaN(R.refOf(l[0]))) miss.add(l[1]);
             if (!miss.isEmpty()) ui.add(p, ui.banner("warn", "Maxes manquants : " + String.join(", ", miss) + ". Les charges afficheront « — » tant qu'ils ne sont pas saisis dans le Profil."));
@@ -48,8 +48,8 @@ final class ScreenPlan {
 
         String last = Rules.addDays((String) plan.get("start"), R.order().size() * 9 - 1);
         Map<String, Object> s = Rules.m(st.get("settings"));
-        LinearLayout pn = ui.panel("Macro-cycle suivant", null);
-        ui.info(pn, "Archive le plan en cours, augmente tes maxes et démarre un nouveau macro-cycle.");
+        LinearLayout pn = ui.panel("Méso-cycle suivant", null);
+        ui.info(pn, "Archive le plan en cours, augmente tes maxes et démarre un nouveau méso-cycle.");
         ui.add(pn, ui.field("Ajout haut du corps (kg)", Actions.show(s.get("incHaut")), null, true, false, v -> { String r = A.setSetting("incHaut", v); h.changed(); return r; }));
         ui.add(pn, ui.field("Ajout bas du corps (kg)", Actions.show(s.get("incBas")), null, true, false, v -> { String r = A.setSetting("incBas", v); h.changed(); return r; }));
         final String[] nd = {Rules.addDays(last, 1)};
@@ -133,10 +133,10 @@ final class ScreenPlan {
     private static View dayTile(Host h, int c, String d) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
-        String lid = Rules.liftByDay(d), date = R.dayDate(c, d), today = R.today();
+        String lid = R.liftByDay(d), date = R.dayDate(c, d), today = R.today();
         Rules.Cardio cp = R.cardioFor(c, d);
         Rules.Pos pos = R.posOf(today);
-        boolean isToday = pos != null && !pos.before && !pos.after && pos.c == c && pos.d == java.util.Arrays.asList(Rules.DAYS).indexOf(d);
+        boolean isToday = pos != null && !pos.before && !pos.after && pos.c == c && pos.d == R.prog().dayIndex(d);
         Map<String, Object> fl = R.getLog(c, d, "f"), cl = R.getLog(c, d, "c");
         LinearLayout t = ui.vbox();
         t.setBackground(ui.box(ui.surface2, isToday ? ui.force : ui.line, 8));
@@ -167,7 +167,7 @@ final class ScreenPlan {
             if (r != null) t.addView(ui.muted(r[0] + " à " + r[1] + " bpm"));
         }
         if (!any) t.addView(ui.muted("Repos"));
-        final int dIdx = java.util.Arrays.asList(Rules.DAYS).indexOf(d);
+        final int dIdx = R.prog().dayIndex(d);
         t.setOnClickListener(v -> { h.select(c, dIdx); h.go("seance"); });
         return t;
     }
@@ -175,13 +175,14 @@ final class ScreenPlan {
     private static View params(Host h, Runnable refreshOv) {
         final Ui ui = h.ui();
         final Actions A = h.act();
+        final Rules R = h.rules();
         final Map<String, Object> st = h.state();
         LinearLayout root = ui.vbox();
 
         LinearLayout p1 = ui.panel("Pourcentages par cycle", null);
         final LinearLayout b1 = ui.vbox();
         b1.setVisibility(View.GONE);
-        for (String c : Rules.CYC) {
+        for (String c : R.prog().microIds()) {
             Map<String, Object> def = Rules.m(Rules.get(st.get("cycles"), c));
             b1.addView(ui.bold(String.valueOf(def.get("name"))));
             List<Object> sets = Rules.l(def.get("sets"));
@@ -203,9 +204,9 @@ final class ScreenPlan {
         b2.setVisibility(View.GONE);
         String[] keys = {"rien", "facile", "frac"};
         String[] labels = {"Aucun cardio", "Vélo facile", "Vélo fractionné"};
-        for (String w : new String[]{"normal", "deload"}) {
-            b2.addView(ui.bold("normal".equals(w) ? "Cycles 5, 3 et 5/3/1" : "Cycle de récupération"));
-            for (String d : Rules.DAYS) {
+        for (String w : R.prog().cardioKeys()) {
+            b2.addView(ui.bold(R.prog().cardioLabel(w)));
+            for (String d : R.days()) {
                 Object v = Rules.get(Rules.get(st.get("cardioPlan"), w), d);
                 int cur = 0;
                 for (int i = 0; i < keys.length; i++) if (keys[i].equals(Rules.at(v, 0))) cur = i;

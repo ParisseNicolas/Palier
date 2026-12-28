@@ -14,7 +14,7 @@ public class HrvCheck {
     Rules R = new Rules(st, () -> LocalDate.parse("2027-01-10"));
     Actions A = new Actions(st, R, () -> 1L);
     ((Map<String,Object>) st.get("settings")).put("rhrThreshold", 5.0);
-    ((Map<String,Object>) st.get("maxes")).put(Rules.liftByDay("J1"), 100.0);
+    ((Map<String,Object>) st.get("maxes")).put(R.liftByDay("J1"), 100.0);
     Map<String,Object> w = (Map<String,Object>) st.get("wellness");
     LocalDate d = LocalDate.parse("2026-11-14");
     for (int i = 0; i < 30 + 18; i++, d = d.plusDays(1)) {

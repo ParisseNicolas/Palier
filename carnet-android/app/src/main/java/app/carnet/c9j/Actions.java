@@ -146,7 +146,7 @@ final class Actions {
     /** Ouvre la séance en édition avec les valeurs prévues pré-remplies (sans la marquer faite). */
     void prefillForce(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "f");
-        List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
+        List<Rules.PSet> pr = R.prescription(c, R.liftByDay(d));
         List<Object> sets = new ArrayList<>();
         Object old = lg.get("sets");
         for (int i = 0; i < pr.size(); i++) {
@@ -206,7 +206,7 @@ final class Actions {
     void asPlannedForce(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "f");
         noteDone("f", c, d, lg);
-        List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
+        List<Rules.PSet> pr = R.prescription(c, R.liftByDay(d));
         List<Object> sets = new ArrayList<>();
         Object old = lg.get("sets");
         for (int i = 0; i < pr.size(); i++) {
@@ -235,7 +235,7 @@ final class Actions {
     void finishForce(int c, String d) {
         Map<String, Object> lg = ensureLog(c, d, "f");
         noteDone("f", c, d, lg);
-        List<Rules.PSet> pr = R.prescription(c, Rules.liftByDay(d));
+        List<Rules.PSet> pr = R.prescription(c, R.liftByDay(d));
         List<Object> sets = new ArrayList<>();
         Object old = lg.get("sets");
         for (int i = 0; i < pr.size(); i++) {
@@ -275,7 +275,7 @@ final class Actions {
     /* ---------- plan ---------- */
     void newPlan(String start, List<Object> order) {
         List<Object> ord = new ArrayList<>();
-        if (order != null) ord.addAll(order); else for (String c : Rules.CYC) ord.add(c);
+        if (order != null) ord.addAll(order); else ord.addAll(R.prog().defaultOrder());
         st.put("plan", o("id", Long.toString(nowMillis.getAsLong(), 36), "start", start, "base", null, "order", ord, "adj", null));
     }
 

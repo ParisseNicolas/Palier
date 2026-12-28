@@ -90,7 +90,7 @@ public class MainActivity extends Activity implements Host {
     private String[] seqCtx() {
         if (rules == null || state == null || rules.plan() == null) return null;
         int c = selC(), di = selD();
-        String d = Rules.DAYS[di], lid = Rules.liftByDay(d);
+        String d = rules.days()[di], lid = rules.liftByDay(d);
         if (lid == null) return null;
         return new String[]{String.valueOf(c), d, lid, Seq.key(rules.dayDate(c, d), lid)};
     }
@@ -175,9 +175,9 @@ public class MainActivity extends Activity implements Host {
         Rules.Pos pos = rules.posOf(rules.today());
         if (pos == null || pos.before || pos.after) return;
         select(pos.c, pos.d);
-        String d = Rules.DAYS[pos.d];
+        String d = rules.days()[pos.d];
         if (k.equals("force-guided")) { go("seance"); chronoGoClicked(); return; }
-        ScreenSeance.openEdit(k.equals("force-manual"), rules.dayDate(pos.c, d), Rules.liftByDay(d));
+        ScreenSeance.openEdit(k.equals("force-manual"), rules.dayDate(pos.c, d), rules.liftByDay(d));
         go("seance");
     }
 

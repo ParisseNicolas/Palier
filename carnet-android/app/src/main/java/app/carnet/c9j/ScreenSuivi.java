@@ -19,7 +19,7 @@ final class ScreenSuivi {
         if ("shift".equals(t)) return "Reprendre au jour où tu t'es arrêté";
         if ("cycleJ1".equals(t)) return "Reprendre au J1 du cycle en cours";
         if ("back".equals(t)) return "Reculer d'un cycle";
-        if ("recup".equals(t)) return "Nouveau macro-cycle avec un cycle de récupération";
+        if ("recup".equals(t)) return "Nouveau méso-cycle avec un cycle de récupération";
         return String.valueOf(t);
     }
 
@@ -41,7 +41,7 @@ final class ScreenSuivi {
         root.addView(sleepPanel(h));
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Suivi", null);
-            ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
+            ui.add(p, ui.p("Initialise d'abord le méso-cycle dans l'onglet Plan."));
             root.addView(p);
             root.addView(pm);
         } else {
@@ -95,7 +95,7 @@ final class ScreenSuivi {
         List<Object> mh = Rules.l(st.get("maxHist"));
         if (mh != null && !mh.isEmpty()) {
             LinearLayout p = ui.panel("Progression des maxes", null);
-            ui.info(p, "Un graphique par mouvement : chaque palier est un changement de max (saisie dans le Profil, fin de macro-cycle ou interruption longue). Le journal se remplit tout seul.");
+            ui.info(p, "Un graphique par mouvement : chaque palier est un changement de max (saisie dans le Profil, fin de méso-cycle ou interruption longue). Le journal se remplit tout seul.");
             String today = R.today(), from = today;
             for (Object e : mh) { String d = String.valueOf(Rules.get(e, "date")); if (d.compareTo(from) < 0) from = d; }
             int span = Math.max(1, Rules.diffDays(from, today));
@@ -141,7 +141,7 @@ final class ScreenSuivi {
                 if (logs != null) { keys.addAll(logs.keySet()); java.util.Collections.sort(keys); for (String k : keys) if (Rules.truthy(Rules.get(logs.get(k), "done"))) nd++; }
                 final LinearLayout body = ui.vbox();
                 body.setVisibility(View.GONE);
-                for (String k : keys) body.addView(ui.muted(logSummary(k, Rules.m(logs.get(k)))));
+                for (String k : keys) body.addView(ui.muted(logSummary(R, k, Rules.m(logs.get(k)))));
                 ui.add(p, ScreenPlan.toggle(ui, a == null ? "" : Rules.get(a, "cname") + " · archivé le " + Rules.dnum(String.valueOf(Rules.get(a, "when"))) + " · " + nd + " séance" + (nd > 1 ? "s" : "") + " faite" + (nd > 1 ? "s" : ""), body));
                 p.addView(body);
             }
@@ -150,13 +150,13 @@ final class ScreenSuivi {
         return root;
     }
 
-    static String logSummary(String key, Map<String, Object> lg) {
+    static String logSummary(Rules R, String key, Map<String, Object> lg) {
         String[] p = key.split("\\|");
         String day = p.length > 2 ? p[2] : "?", kind = p.length > 3 ? p[3] : "";
         boolean done = lg != null && Rules.truthy(lg.get("done"));
         String t;
         if (kind.equals("f")) {
-            String lid = Rules.liftByDay(day), nm = "Force";
+            String lid = R.liftByDay(day), nm = "Force";
             for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) nm = l[1];
             StringBuilder b = new StringBuilder();
             List<Object> sets = lg == null ? null : Rules.l(lg.get("sets"));
@@ -287,16 +287,17 @@ final class ScreenSuivi {
         Rules.Pos pos = R.posOf(R.today());
         int cur = pos == null || pos.before ? 0 : pos.after ? nc - 1 : pos.c;
         final int c = stepCycle < 0 ? cur : Math.max(0, Math.min(nc - 1, stepCycle));
-        String start = R.dayDate(c, "J1");
+        final int ml = R.microLen();
+        String start = R.dayDate(c, R.days()[0]);
         String today = R.today();
-        long[] v = new long[9];
+        long[] v = new long[ml];
         int upTo = -1;
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < ml; i++) {
             String d = Rules.addDays(start, i);
             v[i] = Steps.of(h.state(), d);
             if (d.compareTo(today) <= 0) upTo = i;
         }
-        int todayIx = Rules.addDays(start, 8).compareTo(today) < 0 ? 99 : Rules.diffDays(start, today) < 0 ? -1 : Rules.diffDays(start, today);
+        int todayIx = Rules.addDays(start, ml - 1).compareTo(today) < 0 ? 99 : Rules.diffDays(start, today) < 0 ? -1 : Rules.diffDays(start, today);
         int n = Steps.reached(v, upTo);
         long mean = Steps.meanMeasured(v, upTo);
         ui.add(p, ui.muted(n + "/" + Math.max(0, upTo + 1) + " jours à " + Steps.fmt(Steps.GOAL) + " pas" + (mean >= 0 ? " · moyenne " + Steps.fmt(mean) + " pas" : "")));
@@ -307,7 +308,7 @@ final class ScreenSuivi {
         View next = ui.button("▶", "small", x -> { stepCycle = c + 1 >= cur ? -1 : c + 1; h.render(); });
         prev.setEnabled(c > 0);
         next.setEnabled(c < cur);
-        TextView ttl = ui.muted(R.cname(c) + " · " + Rules.dshort(start) + " au " + Rules.dshort(Rules.addDays(start, 8)));
+        TextView ttl = ui.muted(R.cname(c) + " · " + Rules.dshort(start) + " au " + Rules.dshort(Rules.addDays(start, ml - 1)));
         ttl.setGravity(android.view.Gravity.CENTER);
         LinearLayout nav = ui.hbox();
         nav.setGravity(android.view.Gravity.CENTER_VERTICAL);

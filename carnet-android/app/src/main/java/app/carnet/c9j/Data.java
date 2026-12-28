@@ -23,20 +23,17 @@ final class Data {
       + "\"rhrThreshold\":5,\"incHaut\":2.5,\"incBas\":5,\"pauseReduce\":5},"
       + "\"maxes\":{},\"maxHist\":[],\"cardioHist\":[],\"fcmaxHist\":[],\"measured\":[],"
       + "\"rampPrefs\":{\"warm\":\"\",\"first\":\"\",\"step\":10},"
-      + "\"cycles\":{\"c5\":{\"name\":\"Cycle 5\",\"sets\":[[5,65],[5,70],[5,85]]},"
-      + "\"c3\":{\"name\":\"Cycle 3\",\"sets\":[[3,70],[3,80],[3,90]]},"
-      + "\"c531\":{\"name\":\"Cycle 5/3/1\",\"sets\":[[5,75],[3,85],[1,95]]},"
-      + "\"rec\":{\"name\":\"Cycle de récupération\",\"sets\":[[5,40],[5,50],[5,60]]}},"
-      + "\"cardioPlan\":{\"normal\":{\"J1\":[\"rien\",0],\"J2\":[\"facile\",30],\"J3\":[\"frac\",50],\"J4\":[\"facile\",40],"
-      + "\"J5\":[\"rien\",0],\"J6\":[\"facile\",75],\"J7\":[\"rien\",0],\"J8\":[\"frac\",50],\"J9\":[\"facile\",60]},"
-      + "\"deload\":{\"J1\":[\"rien\",0],\"J2\":[\"rien\",0],\"J3\":[\"facile\",45],\"J4\":[\"rien\",0],\"J5\":[\"rien\",0],"
-      + "\"J6\":[\"facile\",45],\"J7\":[\"rien\",0],\"J8\":[\"rien\",0],\"J9\":[\"facile\",45]}},"
+      + "\"cycles\":null,\"cardioPlan\":null,"
       + "\"plan\":null,\"logs\":{},\"wellness\":{},\"archive\":[],\"pauses\":[],\"archiveLogs\":[]}";
 
     @SuppressWarnings("unchecked")
     static Map<String, Object> defaults() {
         try {
-            return (Map<String, Object>) Json.parse(DEFAULTS);
+            Map<String, Object> d = (Map<String, Object>) Json.parse(DEFAULTS);
+            Program p = Programs.builtin();
+            d.put("cycles", p.cyclesDefaults());        // même place dans le fichier qu'avant : les sauvegardes restent identiques
+            d.put("cardioPlan", p.cardioDefaults());
+            return d;
         } catch (Json.ParseError e) {
             throw new IllegalStateException(e);
         }
@@ -91,7 +88,7 @@ final class Data {
         out.add("Mesures du matin et bien-être : " + size(s.get("wellness")));
         out.add("Séances mesurées (courbes) : " + size(s.get("measured")));
         out.add("Journaux de séances : " + size(s.get("logs")));
-        out.add("Macro-cycles archivés : " + size(s.get("archive")));
+        out.add("Méso-cycles archivés : " + size(s.get("archive")));
         out.add("Pauses : " + size(s.get("pauses")));
         Object p = s.get("plan");
         out.add("Plan en cours : " + (p instanceof Map ? "début le " + ((Map<String, Object>) p).get("start") : "aucun"));

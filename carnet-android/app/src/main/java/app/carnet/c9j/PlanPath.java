@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-/** Chemin du macro-cycle : un nœud par jour, avec son travail du jour et son état. Pur, sans Android. */
+/** Chemin du méso-cycle : un nœud par jour, avec son travail du jour et son état. Pur, sans Android. */
 final class PlanPath {
     private PlanPath() {}
 
@@ -27,12 +27,13 @@ final class PlanPath {
         int n = R.order().size();
         for (int c = 0; c < n; c++) {
             List<Node> row = new ArrayList<>();
-            for (int di = 0; di < Rules.DAYS.length; di++) {
-                String d = Rules.DAYS[di];
+            String[] dl = R.days();
+            for (int di = 0; di < dl.length; di++) {
+                String d = dl[di];
                 Node x = new Node();
                 x.c = c; x.d = di; x.day = d; x.date = R.dayDate(c, d);
                 x.today = x.date.equals(today);
-                x.lift = Rules.liftByDay(d);
+                x.lift = R.liftByDay(d);
                 Rules.Cardio cp = R.cardioFor(c, d);
                 if (!"rien".equals(cp.type) && cp.min > 0) { x.cardioType = cp.type; x.adj = cp.adj; }
                 java.util.Map<String, Object> fl = R.getLog(c, d, "f"), cl = R.getLog(c, d, "c");

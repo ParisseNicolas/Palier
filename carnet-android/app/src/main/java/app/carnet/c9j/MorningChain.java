@@ -31,8 +31,8 @@ final class MorningChain {
         if (!handled.contains(WEIGHT) && !weightDone(R) && !today.equals(skip.apply(WEIGHT))) out.add(WEIGHT);
         Rules.Pos pos = R.plan() == null ? null : R.posOf(today);
         if (pos != null && !pos.before && !pos.after) {
-            String d = Rules.DAYS[pos.d];
-            if (Rules.liftByDay(d) != null && !handled.contains(FORCE) && !done(R.getLog(pos.c, d, "f"))
+            String d = R.days()[pos.d];
+            if (R.liftByDay(d) != null && !handled.contains(FORCE) && !done(R.getLog(pos.c, d, "f"))
                 && !today.equals(skip.apply(FORCE)) && Slots.contains(R.st, "f", nowMin)) out.add(FORCE);
             Rules.Cardio cp = R.cardioFor(pos.c, d);
             if (!"rien".equals(cp.type) && cp.min > 0 && !handled.contains(CARDIO) && !done(R.getLog(pos.c, d, "c"))

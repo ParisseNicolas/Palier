@@ -26,9 +26,9 @@ final class Report {
             o.add("Base de l'alerte FC de repos : " + (b != null ? Rules.fmt(b.v, 1) + " bpm (" + b.n + " mesures, " + b.pos + ")" : "pas encore assez de mesures"));
             Rules.Pos p = R.posOf(t);
             if (p != null && !p.before && !p.after) {
-                String d = Rules.DAYS[p.d];
+                String d = R.days()[p.d];
                 Rules.Cardio cp = R.cardioFor(p.c, d);
-                String lid = Rules.liftByDay(d);
+                String lid = R.liftByDay(d);
                 o.add("Séance du jour : " + R.cname(p.c) + ", " + d);
                 if (lid != null) {
                     StringBuilder s = new StringBuilder("Force (" + lid + ") :");

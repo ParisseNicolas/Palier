@@ -86,7 +86,8 @@ public class SessionActivity extends Activity {
         ramp = "ramp".equals(getIntent().getStringExtra("mode"));
         c = getIntent().getIntExtra("c", 0);
         di = getIntent().getIntExtra("d", 0);
-        d = Rules.DAYS[Math.max(0, Math.min(8, di))];
+        String[] dl = app.rules.days();
+        d = dl[Math.max(0, Math.min(dl.length - 1, di))];
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (!ramp && app.state != null && app.rules.plan() != null) {
             Rules R = app.rules;

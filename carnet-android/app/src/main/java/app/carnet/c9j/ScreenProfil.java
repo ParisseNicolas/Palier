@@ -60,7 +60,7 @@ final class ScreenProfil {
         LinearLayout p0 = ui.panel("Pour démarrer", null);
         ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
         ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
-        ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le macro-cycle dans l'onglet Plan"));
+        ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le méso-cycle dans l'onglet Plan"));
         ui.info(p0, "Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas.");
         ui.add(p0, ui.muted("Estimations de forme physique, pas un avis médical."));
         root.addView(p0);
@@ -342,10 +342,11 @@ final class ScreenProfil {
         note.setText(anyMax ? "Séries 1, 2 et 3, en kg" : "Saisis tes maxes pour voir les charges");
         body.removeAllViews();
         List<View[]> rows = new ArrayList<>();
-        String[] heads = new String[1 + Rules.CYC.length];
+        final List<String> mids = R.prog().microIds();
+        String[] heads = new String[1 + mids.size()];
         heads[0] = "Mouvement";
-        for (int c = 0; c < Rules.CYC.length; c++) {
-            Map<String, Object> d = Rules.m(Rules.get(st.get("cycles"), Rules.CYC[c]));
+        for (int c = 0; c < mids.size(); c++) {
+            Map<String, Object> d = Rules.m(Rules.get(st.get("cycles"), mids.get(c)));
             StringBuilder reps = new StringBuilder();
             for (Object x : Rules.l(d.get("sets"))) { if (reps.length() > 0) reps.append(" / "); reps.append(Rules.fmt(Rules.num(Rules.at(x, 0)))); }
             heads[c + 1] = d.get("name") + " (" + reps + " reps)";
@@ -353,9 +354,9 @@ final class ScreenProfil {
         for (String[] l : Actions.LIFTS) {
             View[] r = new View[heads.length];
             r[0] = ui.bold(l[1]);
-            for (int c = 0; c < Rules.CYC.length; c++) {
+            for (int c = 0; c < mids.size(); c++) {
                 StringBuilder b = new StringBuilder();
-                for (Object x : Rules.l(Rules.get(Rules.get(st.get("cycles"), Rules.CYC[c]), "sets"))) {
+                for (Object x : Rules.l(Rules.get(Rules.get(st.get("cycles"), mids.get(c)), "sets"))) {
                     double k = R.loadFor(l[0], Rules.num(Rules.at(x, 1)));
                     if (b.length() > 0) b.append(" / ");
                     b.append(Double.isNaN(k) ? "—" : Rules.fmt(k));

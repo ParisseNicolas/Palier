@@ -67,14 +67,14 @@ final class ScreenSeance {
         LinearLayout root = ui.vbox();
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Séance", null);
-            ui.add(p, ui.p("Initialise d'abord le macro-cycle dans l'onglet Plan."));
+            ui.add(p, ui.p("Initialise d'abord le méso-cycle dans l'onglet Plan."));
             ui.add(p, ui.button("Aller au Plan", "primary", v -> h.go("plan")));
             root.addView(p);
             return root;
         }
         final int c = h.selC(), di = h.selD();
-        final String d = Rules.DAYS[di];
-        final String lid = Rules.liftByDay(d);
+        final String d = R.days()[di];
+        final String lid = R.liftByDay(d);
         final Rules.Cardio cp = R.cardioFor(c, d);
         final String date = R.dayDate(c, d);
         Rules.Pos pos = R.posOf(R.today());
@@ -101,12 +101,12 @@ final class ScreenSeance {
         dl.setGravity(android.view.Gravity.CENTER);
         ui.add(ph, dl);
         LinearLayout strip = ui.hbox();
-        for (int i = 0; i < Rules.DAYS.length; i++) {
+        for (int i = 0; i < R.days().length; i++) {
             final int ix = i;
             boolean sel = i == di, isToday = pos != null && !pos.before && !pos.after && pos.c == c && pos.d == i;
             LinearLayout cell = ui.vbox();
             cell.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            TextView t = ui.text(Rules.DAYS[i], 14, sel ? ui.bg : ui.fg, true);
+            TextView t = ui.text(R.days()[i], 14, sel ? ui.bg : ui.fg, true);
             t.setGravity(android.view.Gravity.CENTER);
             t.setBackground(sel ? ui.box(ui.force, ui.force, 8) : ui.box(ui.surface2, ui.line2, 8));
             t.setSingleLine(true);
