@@ -37,8 +37,8 @@ final class ProgramCard extends FrameLayout {
         txt.setOrientation(LinearLayout.VERTICAL);
         txt.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
         txt.setGravity(Gravity.BOTTOM);
-        TextView t = ui.text(title, 22, 0xFFFFFFFF, true);
-        TextView s = ui.text(subtitle, 14, 0xFFEAF0F5, false);
+        TextView t = ui.text(title, 28, 0xFFFFFFFF, true);
+        TextView s = ui.text(subtitle, 18, 0xFFEAF0F5, false);
         txt.addView(t);
         txt.addView(s);
         addView(txt, new FrameLayout.LayoutParams(-1, -1));

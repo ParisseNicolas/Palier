@@ -321,14 +321,15 @@ final class Ui {
         Button b = new Button(cx);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(sz(kind.equals("small") ? 13 : 15));
+        final boolean big = kind.startsWith("big");
+        b.setTextSize(sz(big ? 22 : kind.equals("small") ? 13 : 15));
         int f = surface2, c = fg, s = line2;
-        if (kind.equals("primary")) { f = force; c = Color.WHITE; s = force; }
+        if (kind.equals("primary") || kind.equals("bigprimary")) { f = force; c = Color.WHITE; s = force; }
         else if (kind.equals("danger")) { f = surface; c = bad; s = bad; }
         b.setTextColor(c);
         b.setBackground(box(f, s, 8));
         b.setMinHeight(0);
-        b.setMinimumHeight(dp(kind.equals("small") ? 34 : 44));
+        b.setMinimumHeight(dp(big ? 68 : kind.equals("small") ? 34 : 44));
         b.setPadding(dp(12), dp(4), dp(12), dp(4));
         b.setOnClickListener(l);
         return b;

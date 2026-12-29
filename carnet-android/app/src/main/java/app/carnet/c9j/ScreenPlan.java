@@ -32,7 +32,7 @@ final class ScreenPlan {
                 boolean sen = "bodyweight".equals(Programs.get(st, pid).kind());
                 ProgramCard card = new ProgramCard(ui,
                     sen ? "Senior" : "Force et cardio",
-                    sen ? "Force, équilibre et marche : 3 séances par semaine, au poids du corps" : "Force 5/3/1 et cardio : cycles de 9 jours",
+                    sen ? "Force, équilibre, marche. 3 séances par semaine." : "Force 5/3/1 et cardio. Cycles de 9 jours.",
                     sen ? 0xFF0F3D2C : 0xFF5A2A10, sen ? 0xFF2E8F5B : 0xFFC4561A,
                     sen ? new String[]{"sessC", "sessB", "sessA"} : new String[]{"velo", "dead", "squat"},
                     pid.equals(initProg), () -> { initProg = pid; h.render(); });
@@ -50,7 +50,9 @@ final class ScreenPlan {
                 ui.add(p, ui.muted(senior ? "Date de début (le plan démarre le premier lundi à partir de cette date)" : "Date de début"));
                 ui.add(p, ui.dateButton(d, null, null));
                 final String chosen = initProg;
-                ui.add(p, ui.button("Initialiser le plan", "primary", v -> { A.initPlan(chosen, d[0]); h.changed(); h.render(); }));
+                ui.add(p, ui.button("Initialiser le plan", "primary", v -> {
+                    if (senior && !App.get().prefs().contains("textScale")) { App.get().prefs().edit().putFloat("textScale", 1.25f).apply(); Ui.reloadScale(); }   // texte « Grand » par défaut pour le senior, modifiable dans le Profil
+                    A.initPlan(chosen, d[0]); h.changed(); h.render(); }));
             }
             root.addView(p);
             return root;

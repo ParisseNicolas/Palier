@@ -32,8 +32,8 @@ final class CycleRings extends View {
             c.drawArc(r, 0, 360, false, p);
             if (!future && v[i] > 0) { p.setColor(reached ? ui.ok : ui.cardio); c.drawArc(r, -90, (float) (360 * Steps.fraction(v[i])), false, p); }
             p.setStyle(Paint.Style.FILL); p.setStrokeWidth(0);
-            if (reached && !future) { p.setColor(ui.ok); p.setFakeBoldText(true); p.setTextSize(ui.dp(14)); c.drawText("✓", cx, cy - d / 2 - ui.dp(4), p); }
-            p.setColor(isToday ? ui.fg : ui.muted); p.setFakeBoldText(isToday); p.setTextSize(ui.dp(13));
+            if (reached && !future) { p.setColor(ui.ok); p.setFakeBoldText(true); p.setTextSize(ui.dp(Ui.sz(14))); c.drawText("✓", cx, cy - d / 2 - ui.dp(4), p); }
+            p.setColor(isToday ? ui.fg : ui.muted); p.setFakeBoldText(isToday); p.setTextSize(ui.dp(Ui.sz(13)));
             c.drawText("J" + (i + 1), cx, cy + d / 2 + ui.dp(18), p);
         }
         p.setFakeBoldText(false);

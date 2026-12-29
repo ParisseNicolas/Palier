@@ -90,7 +90,7 @@ final class PathView extends View {
             float cx = x + r * 0.78f, cy = y - r * 0.78f;
             cv.drawLine(cx - ui.dp(4), cy, cx - ui.dp(1), cy + ui.dp(3), pt); cv.drawLine(cx - ui.dp(1), cy + ui.dp(3), cx + ui.dp(4), cy - ui.dp(3), pt);
         }
-        pt.reset(); pt.setAntiAlias(true); pt.setTextAlign(Paint.Align.CENTER); pt.setTextSize(ui.dp(12)); pt.setColor(n.today ? ui.force : ui.muted);
+        pt.reset(); pt.setAntiAlias(true); pt.setTextAlign(Paint.Align.CENTER); pt.setTextSize(ui.dp(Ui.sz(12))); pt.setColor(n.today ? ui.force : ui.muted);
         pt.setFakeBoldText(n.today);
         cv.drawText(n.day + " · " + Rules.dshort(n.date), x, y + r + ui.dp(13), pt);
     }
