@@ -101,6 +101,27 @@ public class SeniorFlowCheck {
     Rules Rb = new Rules(back, () -> LocalDate.parse("2030-03-04"));
     eq(Rb.prog().id(), "senior", "relu : programme");
     eq(Senior.level(back, "sit_stand"), 2, "relu : niveau");
+    // ---- passage de contrôle : tout ce que les écrans lisent doit fonctionner sans exception pour un profil senior
+    Map<String, Object> ss = Data.defaults();
+    final String[] dd = {"2030-01-16"};
+    Rules RS = new Rules(ss, () -> LocalDate.parse(dd[0]));
+    Actions AS = new Actions(ss, RS, () -> 7L);
+    AS.initPlan("senior", "2030-01-09");
+    AS.saveSenior(0, "J1", "A", RS.prog().sessionExercises("A"), Arrays.asList(true, true, true, true, true), "bien");
+    try {
+      for (int c = 0; c < RS.order().size(); c++) { RS.cycleStats(c); RS.cname(c); }
+      List<Rules.Stats> sts = new ArrayList<>();
+      for (int c = 0; c < RS.order().size(); c++) sts.add(RS.cycleStats(c));
+      RS.alerts(sts); RS.baseInfo(); RS.posOf(dd[0]); RS.statusLine();
+      eq(Report.build(RS).size() > 3, true, "rapport sans exception");
+      eq(Data.summary(ss).size() > 0, true, "résumé des données sans exception");
+      MorningChain.pending(RS, k -> "", 600, new HashSet<String>());
+      for (String t : Pause.types(RS)) { Pause.plan(RS, 10, t); Pause.lines(RS, Pause.plan(RS, 10, t)); }
+      PlanPath.nodes(RS, d2 -> Sports.VELO);
+      for (String lid : new String[]{"squat", "ohp", "pull", "dead", "row", "bench"}) RS.prescription(0, lid);
+      Json.stringify(ss);
+      ok++;
+    } catch (RuntimeException e) { ko++; e.printStackTrace(System.out); System.out.println("KO exception profil senior"); }
     System.out.println("SeniorFlowCheck : " + ok + " OK, " + ko + " KO");
     if (ko > 0) System.exit(1);
   }

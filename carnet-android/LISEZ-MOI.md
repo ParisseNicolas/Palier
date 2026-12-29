@@ -433,3 +433,9 @@ Ensuite, les mises à jour se font par le bouton.
 - Un plan senior créé sans réglage de taille préalable passe le texte du profil en « Grand » (1,25) ; modifiable dans Profil > Affichage.
 - Les libellés du chemin du Plan et les cercles de pas suivent la taille du texte du profil.
 - Testé : tests senior, chemin, matin et cardio OK (la logique n'a pas changé). Compilation OK. NON testé sur téléphone : tailles réelles, débordement des boutons côte à côte « − Plus facile » et « + Plus dur » en « Très grand ».
+
+## Version 5.3.2 : correctif de l'écran Profil avec un plan senior
+- Bug : avec un plan senior, l'écran Profil affichait « Erreur d'affichage » (NullPointerException) et bloquait l'accès à « Mise à jour ». Cause : l'aperçu « Charges prévues » lisait les séries du 5/3/1, absentes pour le senior.
+- Correction : aucun aperçu de charges pour le senior ; boucles protégées contre les listes absentes ; l'aperçu, secondaire, ne peut plus empêcher l'affichage du Profil (mise à jour, sauvegarde).
+- Test ajouté (SeniorFlowCheck, 49 vérifications) : passage de contrôle sur un profil senior (statistiques de cycle, alertes, base, rapport, résumé, enchaînement du matin, pauses, chemin, prescriptions, JSON). Il n'a pas pu reproduire l'erreur d'origine, car elle venait d'un code d'écran Android que je ne peux pas exécuter ici ; la correction est vérifiée par relecture et compilation. NON testé sur téléphone.
+- Pour installer : « Vérifier les mises à jour » est dans le Profil, qui s'affichait mal ; si la mise à jour intégrée reste inaccessible, installe l'APK de la Release `build-70` sur GitHub à la main.

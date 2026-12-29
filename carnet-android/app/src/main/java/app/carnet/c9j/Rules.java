@@ -350,6 +350,9 @@ final class Rules {
         return "";
     }
 
+    /** Liste vide à la place de null (boucles sur des données absentes). */
+    static List<Object> nz(List<Object> l) { return l == null ? new ArrayList<Object>() : l; }
+
     static final class PSet { double reps, pct, kg; }
 
     List<PSet> prescription(int c, String id) {

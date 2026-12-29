@@ -329,7 +329,7 @@ final class ScreenProfil {
         ui.add(pu, ui.muted("Ce bouton contacte github.com : ton adresse IP est visible de GitHub, aucune donnée de santé n'est envoyée. Android demande une confirmation avant d'installer."));
         root.addView(pu);
 
-        derived.run();
+        try { derived.run(); } catch (RuntimeException e) { /* aperçu secondaire : ne doit jamais empêcher d'afficher le Profil (mise à jour, sauvegarde) */ }
         return root;
     }
 
@@ -353,8 +353,9 @@ final class ScreenProfil {
         Map<String, Object> st = h.state();
         boolean anyMax = false;
         for (String[] l : Actions.LIFTS) if (!Double.isNaN(R.refOf(l[0]))) anyMax = true;
-        note.setText(anyMax ? "Séries 1, 2 et 3, en kg" : "Saisis tes maxes pour voir les charges");
         body.removeAllViews();
+        if ("bodyweight".equals(R.prog().kind())) { note.setText(""); return; }   // pas de charges pour le programme senior
+        note.setText(anyMax ? "Séries 1, 2 et 3, en kg" : "Saisis tes maxes pour voir les charges");
         List<View[]> rows = new ArrayList<>();
         final List<String> mids = R.prog().microIds();
         String[] heads = new String[1 + mids.size()];
@@ -362,7 +363,7 @@ final class ScreenProfil {
         for (int c = 0; c < mids.size(); c++) {
             Map<String, Object> d = Rules.m(Rules.get(st.get("cycles"), mids.get(c)));
             StringBuilder reps = new StringBuilder();
-            for (Object x : Rules.l(d.get("sets"))) { if (reps.length() > 0) reps.append(" / "); reps.append(Rules.fmt(Rules.num(Rules.at(x, 0)))); }
+            for (Object x : Rules.nz(Rules.l(d.get("sets")))) { if (reps.length() > 0) reps.append(" / "); reps.append(Rules.fmt(Rules.num(Rules.at(x, 0)))); }
             heads[c + 1] = d.get("name") + " (" + reps + " reps)";
         }
         for (String[] l : Actions.LIFTS) {
@@ -370,7 +371,7 @@ final class ScreenProfil {
             r[0] = ui.bold(l[1]);
             for (int c = 0; c < mids.size(); c++) {
                 StringBuilder b = new StringBuilder();
-                for (Object x : Rules.l(Rules.get(Rules.get(st.get("cycles"), mids.get(c)), "sets"))) {
+                for (Object x : Rules.nz(Rules.l(Rules.get(Rules.get(st.get("cycles"), mids.get(c)), "sets")))) {
                     double k = R.loadFor(l[0], Rules.num(Rules.at(x, 1)));
                     if (b.length() > 0) b.append(" / ");
                     b.append(Double.isNaN(k) ? "—" : Rules.fmt(k));
