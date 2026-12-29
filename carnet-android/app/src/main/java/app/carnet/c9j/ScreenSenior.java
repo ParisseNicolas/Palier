@@ -56,8 +56,14 @@ final class ScreenSenior {
         return l;
     }
 
-    /** Tablette : tailles de texte et de boutons agrandies. */
-    private static float k(Ui ui) { return ui.cx.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 1.5f : 1f; }
+    /** Échelle de la séance : agrandie sur tablette, mais réduite pour que tout tienne à l'écran sans défiler (hauteur disponible, 470 dp de contenu à l'échelle 1, JUGEMENT). */
+    private static float k(Ui ui) {
+        android.util.DisplayMetrics dm = ui.cx.getResources().getDisplayMetrics();
+        float availDp = dm.heightPixels / dm.density - 90;   // barre d'état, barre système, marges
+        float byWidth = ui.cx.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 1.5f : 1f;
+        float byHeight = (availDp - 80) / (470f * Ui.scale);
+        return Math.max(0.75f, Math.min(byWidth, byHeight));
+    }
 
     private static TextView ctr(TextView t) { t.setGravity(android.view.Gravity.CENTER); return t; }
 
@@ -192,10 +198,17 @@ final class ScreenSenior {
         LinearLayout col = column(ui);
         col.addView(bigBtn(ui, "Fait ✓", "bigprimary", k, v -> { oks.set(i, Boolean.TRUE); step = i + 1; h.render(); }));
         col.addView(gap(ui));
-        col.addView(bigBtn(ui, "Passer", "big", k, v -> { oks.set(i, Boolean.FALSE); step = i + 1; h.render(); }));
-        col.addView(gap(ui));
-        View back = ui.button(i > 0 ? "◀ Précédent" : "✕ Arrêter", "small", v -> { if (i > 0) step = i - 1; else step = -1; h.render(); });
-        col.addView(back);
+        View prev = ui.button("◀", "big", v -> { step = i - 1; h.render(); });
+        prev.setEnabled(i > 0);
+        ((android.widget.Button) prev).setMinimumHeight(ui.dp(68 * k));
+        View skip = bigBtn(ui, "Passer", "big", k, v -> { oks.set(i, Boolean.FALSE); step = i + 1; h.render(); });
+        View quit = ui.button("✕", "big", v -> { step = -1; h.render(); });
+        ((android.widget.Button) quit).setMinimumHeight(ui.dp(68 * k));
+        LinearLayout row = ui.hbox();
+        row.addView(prev, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(skip, new LinearLayout.LayoutParams(0, -2, 2f));
+        row.addView(quit, new LinearLayout.LayoutParams(0, -2, 1f));
+        col.addView(row);
         p.addView(col);
         return p;
     }

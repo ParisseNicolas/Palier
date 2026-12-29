@@ -446,3 +446,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Tablette (plus petite largeur d'au moins 600 dp, JUGEMENT) : textes et boutons de la séance agrandis de 50 %.
 - « ✕ Arrêter » au premier exercice (retour à l'aperçu) ; « ◀ Précédent » ensuite.
 - NON testé sur téléphone ni tablette : hauteur pleine écran (calculée d'après la zone de défilement), taille des pastilles, centrage. Compilation OK, logique inchangée (tests senior OK).
+
+## Version 5.3.4 : séance senior sans défilement
+- Capture d'une tablette en paysage : la section débordait de l'écran (bouton « Fait » coupé). Corrections :
+  - Pendant les exercices et la notation, le titre PALIER et la barre d'onglets sont masqués : la séance a tout l'écran. Retour par « ✕ » (vers l'aperçu de la séance) ; les onglets reviennent à la fin.
+  - L'échelle de la séance s'adapte à la hauteur disponible : agrandie sur tablette (jusqu'à 1,5), réduite si l'écran est court (jusqu'à 0,75), d'après 470 dp de contenu à l'échelle 1 (JUGEMENT, estimation).
+  - Bas de l'écran : « Fait ✓ » puis une seule ligne « ◀ », « Passer », « ✕ » (au lieu de trois boutons empilés).
+- NON testé : le calcul de l'échelle a été fait sans l'appareil ; si ça déborde encore ou si c'est trop petit, envoie une nouvelle capture.

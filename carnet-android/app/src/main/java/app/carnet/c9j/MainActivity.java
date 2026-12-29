@@ -41,7 +41,7 @@ public class MainActivity extends Activity implements Host {
     private int selC, selD;
 
     private ScrollView scroll;
-    private LinearLayout content, nav;
+    private LinearLayout content, nav, headBox;
     private TextView status;
 
     @Override
@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements Host {
         root.setBackgroundColor(ui.bg);
 
         LinearLayout head = ui.vbox();
+        headBox = head;
         head.setPadding(ui.dp(16), ui.dp(28), ui.dp(16), ui.dp(6));
         head.addView(ui.text("PALIER", 26, ui.fg, true));
         status = ui.muted("");
@@ -287,6 +288,12 @@ public class MainActivity extends Activity implements Host {
             ui.add(p, ui.muted("Tes données ne sont pas modifiées. Signale ce message."));
             content.addView(p);
         }
+        // séance senior en cours : plein écran, sans titre ni barre d'onglets
+        boolean focusMode = false;
+        try { focusMode = "seance".equals(route) && rules.plan() != null && ScreenSenior.focus(this, selC(), rules.days()[selD()]); } catch (RuntimeException e) { focusMode = false; }
+        headBox.setVisibility(focusMode ? View.GONE : View.VISIBLE);
+        nav.setVisibility(focusMode ? View.GONE : View.VISIBLE);
+        content.setPadding(ui.dp(12), ui.dp(focusMode ? 8 : 4), ui.dp(12), ui.dp(focusMode ? 8 : 16));
         if (rules.dirty) changed();
         status.setText(statusText());
         buildNav();
