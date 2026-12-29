@@ -38,6 +38,14 @@ public class SeniorCheck {
     eq(Programs.get(null, "senior").id(), "senior", "get senior");
     eq(Programs.builtinIds(), Arrays.asList("531", "senior"), "programmes intégrés");
 
+    // besoins en données : le senior n'a besoin ni de force ni de cardio, mais garde FC de repos, poids, sommeil, pas
+    eq(p.needs("force"), false, "senior sans force"); eq(p.needs("cardio"), false, "senior sans cardio");
+    eq(p.needs("hr"), true, "senior garde la FC de repos"); eq(p.needs("weight"), true, "senior garde le poids");
+    eq(p.needs("sleep"), true, "senior garde le sommeil"); eq(p.needs("steps"), true, "senior garde les pas");
+    eq(p.hideStepsOnTablet(), true, "senior : pas de pas sur tablette");
+    eq(Programs.builtin().needs("force") && Programs.builtin().needs("cardio") && Programs.builtin().needs("steps"), true, "5/3/1 : tout");
+    eq(Programs.builtin().hideStepsOnTablet(), false, "5/3/1 : pas de règle tablette");
+
     // vérification d'un exercice inconnu dans un programme perso
     Map<String, Object> def = (Map<String, Object>) Json.parse(Programs.JSON_SENIOR);
     ((List<Object>) Rules.m(Rules.m(def.get("sessionDefs")).get("A")).get("ex")).add("inconnu");

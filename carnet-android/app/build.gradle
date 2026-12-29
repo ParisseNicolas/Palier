@@ -10,8 +10,8 @@ android {
         applicationId 'app.carnet.c9j'
         minSdk 26
         targetSdk 34
-        versionCode 72
-        versionName '5.3.4-senior-sans-defiler'
+        versionCode 73
+        versionName '5.3.5-sections-selon-entrainement'
     }
 
     // Signature : clé privée fournie par l'environnement (secrets GitHub). Aucune clé n'est dans le dépôt.

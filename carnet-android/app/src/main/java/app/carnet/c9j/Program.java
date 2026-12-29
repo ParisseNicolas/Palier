@@ -105,6 +105,16 @@ final class Program {
         try { return Json.parse(Json.stringify(o)); } catch (Json.ParseError e) { throw new IllegalStateException(e); }
     }
 
+    /** Données dont le programme a besoin (« force », « cardio », « hr », « weight », « sleep », « steps »). Sans champ « needs » : tout. Sert à masquer les sections inutiles du Profil et du Suivi. */
+    boolean needs(String k) {
+        List<Object> l = Rules.l(def.get("needs"));
+        if (l == null) return true;
+        for (Object o : l) if (k.equals(o)) return true;
+        return false;
+    }
+    /** Les pas ne sont pas proposés sur tablette (on ne la porte pas) pour ce programme. */
+    boolean hideStepsOnTablet() { return Boolean.TRUE.equals(def.get("hideStepsOnTablet")); }
+
     /** Type de programme : « 531 » (force et cardio) ou « bodyweight » (séances au poids du corps). */
     String kind() { Object o = def.get("kind"); return o instanceof String ? (String) o : "531"; }
     boolean weekAligned() { return Boolean.TRUE.equals(def.get("weekAligned")); }

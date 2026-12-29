@@ -36,22 +36,23 @@ final class ScreenSuivi {
         LinearLayout pm = ui.panel("Séances mesurées", null);
         ui.add(pm, ui.button((nm == 0 ? "Aucune séance" : nm + (nm > 1 ? " séances" : " séance")) + " ›", "plain", v -> h.go("mesures")));
 
-        root.addView(stepsPanel(h));
+        if (R.prog().needs("steps") && !(R.prog().hideStepsOnTablet() && Ui.isTablet(ui.cx))) root.addView(stepsPanel(h));
         root.addView(weightPanel(h));
         root.addView(sleepPanel(h));
         if (R.plan() == null) {
             LinearLayout p = ui.panel("Suivi", null);
             ui.add(p, ui.p("Initialise d'abord le méso-cycle dans l'onglet Plan."));
             root.addView(p);
-            root.addView(pm);
+            if (R.prog().needs("cardio")) root.addView(pm);
         } else {
             List<Rules.Stats> stats = new ArrayList<>();
             for (int i = 0; i < R.order().size(); i++) stats.add(R.cycleStats(i));
             List<String> al = R.alerts(stats);
             boolean bad = al.contains("bad"), enough = al.contains("ok") || bad;
-            if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs, FC de repos au-dessus de la base et, si elle est mesurée, HRV sous la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
+            if (!R.prog().needs("force")) { /* pas d'alerte de surcharge sans force */ }
+            else if (bad) root.addView(ui.banner("bad", "Volume trop élevé : force en baisse sur 2 cycles consécutifs, FC de repos au-dessus de la base et, si elle est mesurée, HRV sous la base. Retire d'abord la séance du J4, puis le fractionné du J8."));
             else if (enough) root.addView(ui.banner("ok", "Aucune alerte de surcharge sur les cycles analysés."));
-            root.addView(pm);
+            if (R.prog().needs("cardio")) root.addView(pm);
 
             Rules.Base b = R.baseInfo();
             LinearLayout pc = ui.panel("Cycles", "Base FC de repos : " + (b != null ? Rules.fmt(b.v, 1) + " bpm (" + posLabel(b.pos) + ", " + b.n + " mesures)" : "en attente de 7 mesures"));
@@ -70,7 +71,7 @@ final class ScreenSuivi {
             ui.add(pc, ui.table(new String[]{"Cycle", "Force", "Cardio (min)", "Écart reps", "FC repos moy.", "HRV 7 j", "Alerte"}, rows, 92));
             double thr = Rules.num(Rules.get(st.get("settings"), "rhrThreshold"));
             ui.info(pc, "Écart reps : reps faites moins reps prévues sur la dernière série de chaque séance de force validée. Règle d'alerte : écart négatif sur 2 cycles de suite et FC de repos au-dessus de la base plus " + Rules.fmt(thr) + " bpm sur ces 2 cycles, et, quand la HRV est mesurée, HRV 7 jours (ln RMSSD des 7 derniers jours du cycle) sous la limite basse sur ces 2 cycles. Sans base HRV ou sans 3 mesures dans la fenêtre, la règle d'origine s'applique seule.");
-            root.addView(pc);
+            if (R.prog().needs("force")) root.addView(pc);
 
             LinearLayout pb = ui.panel("Minutes de cardio par cycle", null);
             ui.info(pb, "Gris : prévu, bleu : fait");
@@ -80,12 +81,12 @@ final class ScreenSuivi {
                 br.add(new ChartPrims.BarRow(lab, stats.get(i).cPlanned, stats.get(i).cDone));
             }
             ui.add(pb, ui.chart(ChartPrims.bars(br)));
-            root.addView(pb);
+            if (R.prog().needs("cardio")) root.addView(pb);
 
             root.addView(hrvPanel(h));
 
             LinearLayout pr = ui.panel("FC de repos au réveil", null);
-            ui.add(pr, ui.field("Seuil d'alerte (bpm)", Actions.show(Rules.get(st.get("settings"), "rhrThreshold")), null, true, false, v -> { String r = A.setSetting("rhrThreshold", v); h.changed(); h.render(); return r; }));
+            if (R.prog().needs("force")) ui.add(pr, ui.field("Seuil d'alerte (bpm)", Actions.show(Rules.get(st.get("settings"), "rhrThreshold")), null, true, false, v -> { String r = A.setSetting("rhrThreshold", v); h.changed(); h.render(); return r; }));
             final LinearLayout box = ui.vbox();
             fillRhr(h, box);
             pr.addView(box);
@@ -93,7 +94,7 @@ final class ScreenSuivi {
         }
 
         List<Object> mh = Rules.l(st.get("maxHist"));
-        if (mh != null && !mh.isEmpty()) {
+        if (R.prog().needs("force") && mh != null && !mh.isEmpty()) {
             LinearLayout p = ui.panel("Progression des maxes", null);
             ui.info(p, "Un graphique par mouvement : chaque palier est un changement de max (saisie dans le Profil, fin de méso-cycle ou interruption longue). Le journal se remplit tout seul.");
             String today = R.today(), from = today;

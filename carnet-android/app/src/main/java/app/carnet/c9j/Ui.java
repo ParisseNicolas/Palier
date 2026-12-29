@@ -40,6 +40,8 @@ final class Ui {
     static final float[] SCALES = {1f, 1.25f, 1.5f};
     static final String[] SCALE_NAMES = {"Normal", "Grand", "Très grand"};
     static float sz(float sp) { return sp * scale; }
+    /** Tablette : plus petite largeur d'écran d'au moins 600 dp (JUGEMENT). */
+    static boolean isTablet(Context c) { return c.getResources().getConfiguration().smallestScreenWidthDp >= 600; }
     static void reloadScale() { try { scale = App.get().prefs().getFloat("textScale", 1f); } catch (RuntimeException e) { scale = 1f; } }
 
     final int bg, surface, surface2, fg, muted, line, line2, force, forceSoft, cardio, cardioSoft, ok, okSoft, bad, badSoft, warn, warnSoft;

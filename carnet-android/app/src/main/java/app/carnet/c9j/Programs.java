@@ -41,6 +41,7 @@ final class Programs {
     /** Programme senior : 3 séances par semaine au poids du corps (force, équilibre, mobilité), semaine calée du lundi au dimanche, méso-cycle de 4 semaines (JUGEMENT). */
     static final String JSON_SENIOR = """
         {"id":"senior","name":"Senior : force et équilibre","v":1,"kind":"bodyweight","weekAligned":true,
+         "needs":["hr","weight","sleep","steps"],"hideStepsOnTablet":true,
          "micro":{"label":"Semaine","days":["J1","J2","J3","J4","J5","J6","J7"]},
          "meso":{"label":"Méso-cycle","order":["w1","w2","w3","w4"]},
          "microTypes":{

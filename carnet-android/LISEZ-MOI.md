@@ -453,3 +453,10 @@ Ensuite, les mises à jour se font par le bouton.
   - L'échelle de la séance s'adapte à la hauteur disponible : agrandie sur tablette (jusqu'à 1,5), réduite si l'écran est court (jusqu'à 0,75), d'après 470 dp de contenu à l'échelle 1 (JUGEMENT, estimation).
   - Bas de l'écran : « Fait ✓ » puis une seule ligne « ◀ », « Passer », « ✕ » (au lieu de trois boutons empilés).
 - NON testé : le calcul de l'échelle a été fait sans l'appareil ; si ça déborde encore ou si c'est trop petit, envoie une nouvelle capture.
+
+## Version 5.3.5 : sections du Profil et du Suivi selon l'entraînement
+- Chaque programme déclare les données dont il a besoin (champ `needs` : force, cardio, hr, weight, sleep, steps ; absent = tout). Senior : FC de repos, poids, sommeil et pas, sans force ni cardio. Choix de l'utilisateur (option A du 29 décembre 2026) : le senior garde la FC de repos et la HRV.
+- Profil, entraînement senior : plus de « Maxes de force », « Charges prévues », « Heures des séances », « Cardio » (FC max, VO2max, zones), « Test rampe » ni « FC max par type ». Le « Pour démarrer » propose seulement les mesures de FC de repos.
+- Suivi, entraînement senior : plus d'alerte de surcharge, de tableau « Cycles », de « Minutes de cardio par cycle », de « Séances mesurées », de « Progression des maxes », ni du seuil d'alerte de la FC de repos. Restent : poids, sommeil, HRV, FC de repos au réveil, interruptions, séances archivées, et les pas.
+- Pas : masqués sur tablette pour le senior (demande de l'utilisateur : on ne porte pas une tablette ; tablette = plus petite largeur d'écran d'au moins 600 dp, JUGEMENT). Le 5/3/1 garde les pas partout.
+- Le 5/3/1 est inchangé (tout est affiché). Testé : SeniorCheck 105 (besoins par programme), SeniorFlowCheck 49, autres tests OK, GoldenDump identique. NON testé sur téléphone ni tablette.

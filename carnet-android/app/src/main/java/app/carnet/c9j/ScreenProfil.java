@@ -58,9 +58,10 @@ final class ScreenProfil {
         boolean anyMax = false;
         for (String[] l : Actions.LIFTS) if (!Double.isNaN(R.refOf(l[0]))) anyMax = true;
         LinearLayout p0 = ui.panel("Pour démarrer", null);
-        final boolean senior = "bodyweight".equals(R.prog().kind());
-        if (!senior) ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
-        ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
+        final boolean needForce = R.prog().needs("force"), needCardio = R.prog().needs("cardio");
+        if (needForce) ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
+        if (needCardio) ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
+        else ui.add(p0, ui.p((Rp != null ? "✓ " : "☐ ") + "Faire des mesures de FC de repos le matin"));
         ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le méso-cycle dans l'onglet Plan"));
         ui.info(p0, "Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas.");
         ui.add(p0, ui.muted("Estimations de forme physique, pas un avis médical."));
@@ -107,7 +108,7 @@ final class ScreenProfil {
         ui.info(ps, "À l'ouverture de l'application, la carte Force puis la carte Cardio du jour apparaissent seulement dans leur plage d'heures. Les plages se recalent seules sur la médiane de tes dernières heures de validation (3 validations au moins), plus ou moins 1 h. Si tu les modifies à la main, le recalage s'arrête pour cette carte jusqu'à ce que tu le rétablisses. Valeurs de départ choisies par l'assistant (JUGEMENT).");
         slotRows(ui, h, st, ps, "f", "Force");
         slotRows(ui, h, st, ps, "c", "Cardio");
-        root.addView(ps);
+        if (needForce || needCardio) root.addView(ps);
 
         /* Profils */
         final App app = App.get();
@@ -178,7 +179,7 @@ final class ScreenProfil {
             ui.add(pm, line);
         }
         ui.info(pm, "Pour les tractions, saisis la charge totale pour 1 répétition (poids du corps plus lest).");
-        if (!senior) root.addView(pm);
+        if (needForce) root.addView(pm);
 
         /* Cardio */
         LinearLayout pc = ui.panel("Cardio", null);
@@ -214,7 +215,7 @@ final class ScreenProfil {
                 ui.add(pc, line);
             }
         }
-        root.addView(pc);
+        if (needCardio) root.addView(pc);
 
         /* Test rampe */
         {
@@ -238,7 +239,7 @@ final class ScreenProfil {
             });
             go.setEnabled(rp != null);
             ui.add(pr, go);
-            root.addView(pr);
+            if (needCardio) root.addView(pr);
         }
 
         /* FC max */
@@ -285,7 +286,7 @@ final class ScreenProfil {
                 ui.add(pf, line);
             }
         }
-        root.addView(pf);
+        if (needCardio) root.addView(pf);
 
         /* Charges prévues */
         final LinearLayout pp = ui.panel("Charges prévues", null);
@@ -294,7 +295,7 @@ final class ScreenProfil {
         final LinearLayout ppBody = ui.vbox();
         pp.addView(ppBody);
         previewRef[0] = () -> fillPreview(h, ppNote, ppBody);
-        if (!senior) root.addView(pp);
+        if (needForce) root.addView(pp);
 
         /* Sauvegarde */
         LinearLayout pb = ui.panel("Sauvegarde et données", null);
