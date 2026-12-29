@@ -19,6 +19,8 @@ public class MorningChainCheck {
     Map<String,Object> st = Data.defaults();
     eq(p(mk(st), "", "", ""), new ArrayList<String>(), "carnet vide : aucune carte");
     Map<String,Object> steps = new LinkedHashMap<>(); steps.put("2030-01-05", 5000.0); st.put("steps", steps);
+    eq(p(mk(st), "", "", ""), new ArrayList<String>(), "données mais aucun entraînement choisi : aucune carte du matin");
+    new Actions(st, mk(st), () -> 1L).initPlan("2030-01-01");
     Rules R = mk(st);
     eq(p(R, "", "", ""), Arrays.asList("sleep", "hr", "weight"), "rien de noté : sommeil, FC, poids dans l'ordre");
     eq(p(R, D, "", ""), Arrays.asList("sleep", "weight"), "FC passée : poids et sommeil restent");

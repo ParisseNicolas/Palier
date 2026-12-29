@@ -93,6 +93,15 @@ final class Actions {
         return show(sv.get(k));
     }
 
+    /** Échange les séances de cardio de deux jours d'un plan (déplacer une séance sur un jour libre revient à l'échanger avec « rien »). */
+    void swapCardio(String w, String d1, String d2) {
+        Map<String, Object> plan = Rules.m(Rules.get(st.get("cardioPlan"), w));
+        if (plan == null || d1.equals(d2)) return;
+        Object a = plan.get(d1), b = plan.get(d2);
+        plan.put(d1, b != null ? b : new ArrayList<Object>(java.util.Arrays.asList("rien", 0.0)));
+        plan.put(d2, a != null ? a : new ArrayList<Object>(java.util.Arrays.asList("rien", 0.0)));
+    }
+
     String setCplan(String w, String d, int k, String v) {
         List<Object> row = Rules.l(Rules.get(Rules.get(st.get("cardioPlan"), w), d));
         double n = Rules.num(v);

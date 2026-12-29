@@ -26,35 +26,33 @@ final class ScreenPlan {
         final Runnable refreshOv = () -> fillOverview(h, overview);
 
         if (plan == null) {
-            LinearLayout p = ui.panel("Initialiser le méso-cycle", null);
+            LinearLayout p = ui.panel("Choisis ton entraînement", null);
             final List<String> pids = Programs.builtinIds();
-            String[] pnames = new String[pids.size()];
-            int pcur = 0;
-            for (int i = 0; i < pnames.length; i++) { pnames[i] = Programs.get(st, pids.get(i)).name(); if (pids.get(i).equals(initProg)) pcur = i; }
-            ui.add(p, ui.muted("Programme"));
-            ui.add(p, ui.select(pnames, pcur, i -> { initProg = pids.get(i); h.render(); }));
-            final Program pg = Programs.get(st, initProg);
-            final boolean senior = "bodyweight".equals(pg.kind());
-            if (!senior) {
-                ui.info(p, "Un méso-cycle dure 36 jours : Cycle 5, Cycle 3, Cycle 5/3/1, puis Cycle de récupération, de 9 jours chacun. Chaque cycle reprend le même enchaînement de J1 à J9.");
-                List<String> miss = new ArrayList<>();
-                for (String[] l : Actions.LIFTS) if (Double.isNaN(R.refOf(l[0]))) miss.add(l[1]);
-                if (!miss.isEmpty()) ui.add(p, ui.banner("warn", "Maxes manquants : " + String.join(", ", miss) + ". Les charges afficheront « — » tant qu'ils ne sont pas saisis dans le Profil."));
-            } else {
-                ui.add(p, ui.p("Trois séances par semaine au poids du corps : lundi (bas du corps et poussée), mercredi (équilibre et mobilité), vendredi (tirage, tronc et jambes). Les autres jours : marche, suivie dans l'onglet Suivi. Un méso-cycle dure " + pg.defaultOrder().size() + " semaines. Aucun matériel à acheter : une chaise, un mur, une serviette ; des haltères de 3 kg sont facultatifs."));
-                ui.info(p, "Exercices inspirés du programme Otago (prévention des chutes). Ce programme est une adaptation grand public, sans prescription individuelle : estimation de forme, pas un avis médical. Les pompes au mur, le tirage et le gainage ne viennent pas d'Otago (jugement).");
-                ui.add(p, ui.banner("warn", "Avant de commencer, tu peux remplir le questionnaire officiel PAR-Q+ pour savoir si un avis médical est utile. C'est une information : rien n'est bloqué. Le bouton ouvre le navigateur du téléphone ; l'application n'envoie aucune donnée."));
-                ui.add(p, ui.button("Ouvrir le questionnaire PAR-Q+ (eparmedx.com)", "plain", v -> {
+            for (final String pid : pids) {
+                boolean sen = "bodyweight".equals(Programs.get(st, pid).kind());
+                ProgramCard card = new ProgramCard(ui,
+                    sen ? "Senior" : "Force et cardio",
+                    sen ? "Force, équilibre et marche : 3 séances par semaine, au poids du corps" : "Force 5/3/1 et cardio : cycles de 9 jours",
+                    sen ? 0xFF0F3D2C : 0xFF5A2A10, sen ? 0xFF2E8F5B : 0xFFC4561A,
+                    sen ? new String[]{"sessC", "sessB", "sessA"} : new String[]{"velo", "dead", "squat"},
+                    pid.equals(initProg), () -> { initProg = pid; h.render(); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(150));
+                lp.bottomMargin = ui.dp(10);
+                p.addView(card, lp);
+            }
+            if (initProg != null) {
+                final boolean senior = "bodyweight".equals(Programs.get(st, initProg).kind());
+                if (senior) ui.add(p, ui.button("Questionnaire de santé PAR-Q+ (facultatif)", "small", v -> {
                     try { ui.cx.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.eparmedx.com"))); }
                     catch (RuntimeException e) { h.say("Impossible d'ouvrir le navigateur."); }
                 }));
+                final String[] d = {today};
+                ui.add(p, ui.muted(senior ? "Date de début (le plan démarre le premier lundi à partir de cette date)" : "Date de début"));
+                ui.add(p, ui.dateButton(d, null, null));
+                final String chosen = initProg;
+                ui.add(p, ui.button("Initialiser le plan", "primary", v -> { A.initPlan(chosen, d[0]); h.changed(); h.render(); }));
             }
-            final String[] d = {today};
-            ui.add(p, ui.muted(senior ? "Date de début (le plan démarre le premier lundi à partir de cette date)" : "Date de début"));
-            ui.add(p, ui.dateButton(d, null, null));
-            ui.add(p, ui.button("Initialiser le plan", "primary", v -> { A.initPlan(initProg, d[0]); h.changed(); h.render(); }));
             root.addView(p);
-            root.addView(params(h, refreshOv));
             return root;
         }
 
@@ -87,9 +85,9 @@ final class ScreenPlan {
     }
 
     private static int[] pathSel;
-    private static String initProg = Programs.DEFAULT;
+    private static String initProg = null;
 
-    static void resetUi() { initProg = Programs.DEFAULT; pathSel = null; pDays = ""; pN = 0; pType = null; pMsg = null; }
+    static void resetUi() { initProg = null; pathSel = null; pDays = ""; pN = 0; pType = null; pMsg = null; }
 
     private static void fillOverview(Host h, LinearLayout box) {
         final Ui ui = h.ui();
@@ -210,55 +208,97 @@ final class ScreenPlan {
         final Map<String, Object> st = h.state();
         LinearLayout root = ui.vbox();
 
-        if ("bodyweight".equals(R.prog().kind())) return root;
-        LinearLayout p1 = ui.panel("Pourcentages par cycle", null);
-        final LinearLayout b1 = ui.vbox();
-        b1.setVisibility(View.GONE);
-        for (String c : R.prog().microIds()) {
-            Map<String, Object> def = Rules.m(Rules.get(st.get("cycles"), c));
-            b1.addView(ui.bold(String.valueOf(def.get("name"))));
-            List<Object> sets = Rules.l(def.get("sets"));
-            for (int si = 0; si < sets.size(); si++) {
-                final int s = si;
-                Object x = sets.get(si);
-                ui.add(b1, ui.row(
-                    ui.field("Série " + (si + 1) + " : reps", Actions.show(Rules.at(x, 0)), null, true, false, v -> { String r = A.setPct(c, s, 0, v); h.changed(); refreshOv.run(); return r; }),
-                    ui.field("Série " + (si + 1) + " : %", Actions.show(Rules.at(x, 1)), null, true, false, v -> { String r = A.setPct(c, s, 1, v); h.changed(); refreshOv.run(); return r; })));
-            }
-        }
-        p1.addView(toggle(ui, "Afficher / masquer", b1));
-        p1.addView(b1);
-        ui.info(p1, "Le 70 % de la série 2 du Cycle 5 vient de ton carnet. Le 5/3/1 classique utilise 75 %.");
-        root.addView(p1);
-
-        LinearLayout p2 = ui.panel("Cardio par jour", null);
-        final LinearLayout b2 = ui.vbox();
-        b2.setVisibility(View.GONE);
-        String[] keys = {"rien", "facile", "frac"};
-        String[] labels = {"Aucun cardio", "Vélo facile", "Vélo fractionné"};
-        for (String w : R.prog().cardioKeys()) {
-            b2.addView(ui.bold(R.prog().cardioLabel(w)));
-            for (String d : R.days()) {
-                Object v = Rules.get(Rules.get(st.get("cardioPlan"), w), d);
-                int cur = 0;
-                for (int i = 0; i < keys.length; i++) if (keys[i].equals(Rules.at(v, 0))) cur = i;
-                LinearLayout line = ui.hbox();
-                TextView dn = ui.bold(d);
-                dn.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(36), -2));
-                line.addView(dn);
-                View sp = ui.select(labels, cur, i -> { A.setCplan(w, d, 0, keys[i]); h.changed(); refreshOv.run(); });
-                sp.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
-                line.addView(sp);
-                View f = ui.field(null, Actions.show(Rules.at(v, 1)), "min", true, false, x -> { String r = A.setCplan(w, d, 1, x); h.changed(); refreshOv.run(); return r; });
-                f.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(80), -2));
-                line.addView(f);
-                ui.add(b2, line);
-            }
-        }
-        p2.addView(toggle(ui, "Afficher / masquer", b2));
-        p2.addView(b2);
-        root.addView(p2);
+        if (R.prog().cardioKeys().isEmpty()) return root;
+        root.addView(cardioPanel(h));
         return root;
+    }
+
+    /* ---------- cardio par jour : une tuile par jour, déplaçable par appui long puis glisser ---------- */
+    private static final String[] CK = {"rien", "facile", "frac"};
+    private static final String[] CL = {"Aucun cardio", "Vélo facile", "Vélo fractionné"};
+
+    private static View cardioPanel(final Host h) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final Actions A = h.act();
+        LinearLayout p = ui.panel("Cardio par jour", null);
+        ui.info(p, "Appui long sur une séance puis glisse-la sur un autre jour pour la déplacer (les deux jours s'échangent). Touche une séance pour changer son type ou sa durée. Règle du programme : la force passe avant le cardio le même jour, pas de cardio après le squat ni le soulevé de terre (JUGEMENT).");
+        for (final String w : R.prog().cardioKeys()) {
+            p.addView(ui.bold(R.prog().cardioLabel(w)));
+            final String[] days = R.days();
+            final int per = 3;
+            for (int r0 = 0; r0 < days.length; r0 += per) {
+                LinearLayout row = ui.hbox();
+                for (int k = 0; k < per; k++) {
+                    int i = r0 + k;
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                    lp.setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
+                    if (i >= days.length) { row.addView(new View(ui.cx), lp); continue; }
+                    row.addView(cardioSlot(h, w, days[i]), lp);
+                }
+                p.addView(row);
+            }
+        }
+        return p;
+    }
+
+    private static View cardioSlot(final Host h, final String w, final String d) {
+        final Ui ui = h.ui();
+        final Rules R = h.rules();
+        final Actions A = h.act();
+        Object v = Rules.get(Rules.get(h.state().get("cardioPlan"), w), d);
+        String type = String.valueOf(Rules.at(v, 0));
+        double min = Rules.num(Rules.at(v, 1));
+        boolean none = !Rules.truthy(v) || "rien".equals(type) || !Rules.fin(min) || min <= 0;
+        final LinearLayout slot = ui.vbox();
+        slot.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
+        slot.setBackground(ui.box(ui.surface2, ui.line, 10));
+        String lid = R.liftByDay(d), ln = "";
+        for (String[] l : Actions.LIFTS) if (l[0].equals(lid)) ln = l[1];
+        TextView head = ui.text(d + (ln.isEmpty() ? "" : " · " + ln), 11, ui.muted, true);
+        head.setSingleLine(true);
+        head.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        slot.addView(head);
+        final TextView tile = ui.text(none ? "Repos" : ("frac".equals(type) ? "Fractionné" : "Facile") + "\n" + Rules.fmt(min) + " min", 13, none ? ui.muted : ("frac".equals(type) ? ui.bg : ui.cardio), true);
+        tile.setGravity(android.view.Gravity.CENTER);
+        tile.setBackground(none ? ui.box(ui.surface, ui.line2, 8) : ui.box("frac".equals(type) ? ui.cardio : ui.cardioSoft, ui.cardio, 8));
+        slot.addView(tile, new LinearLayout.LayoutParams(-1, ui.dp(58)));
+        tile.setOnClickListener(x -> editCardio(h, w, d));
+        tile.setOnLongClickListener(x -> {
+            android.content.ClipData cd = android.content.ClipData.newPlainText("cardio", w + "|" + d);
+            return x.startDragAndDrop(cd, new View.DragShadowBuilder(x), null, 0);
+        });
+        slot.setOnDragListener((x, ev) -> {
+            switch (ev.getAction()) {
+                case android.view.DragEvent.ACTION_DRAG_STARTED: return ev.getClipDescription() != null && ev.getClipDescription().hasMimeType("text/plain");
+                case android.view.DragEvent.ACTION_DRAG_ENTERED: slot.setBackground(ui.box(ui.forceSoft, ui.force, 10)); return true;
+                case android.view.DragEvent.ACTION_DRAG_EXITED:
+                case android.view.DragEvent.ACTION_DRAG_ENDED: slot.setBackground(ui.box(ui.surface2, ui.line, 10)); return true;
+                case android.view.DragEvent.ACTION_DROP: {
+                    CharSequence t = ev.getClipData().getItemAt(0).getText();
+                    String[] pr = String.valueOf(t).split("\\|");
+                    if (pr.length == 2 && pr[0].equals(w) && !pr[1].equals(d)) { A.swapCardio(w, pr[1], d); h.changed(); h.render(); }
+                    return true;
+                }
+                default: return true;
+            }
+        });
+        return slot;
+    }
+
+    private static void editCardio(final Host h, final String w, final String d) {
+        final Ui ui = h.ui();
+        final Actions A = h.act();
+        Object v = Rules.get(Rules.get(h.state().get("cardioPlan"), w), d);
+        int cur = 0;
+        for (int i = 0; i < CK.length; i++) if (CK[i].equals(Rules.at(v, 0))) cur = i;
+        LinearLayout body = ui.vbox();
+        body.addView(ui.select(CL, cur, i -> { A.setCplan(w, d, 0, CK[i]); h.changed(); }));
+        body.addView(ui.field("Durée (min)", Actions.show(Rules.at(v, 1)), "min", true, false, x -> { String r = A.setCplan(w, d, 1, x); h.changed(); return r; }));
+        android.app.Dialog dlg = ui.sheet(d + " · " + h.rules().prog().cardioLabel(w), body, null, null, "Fermer", () -> h.render());
+        dlg.setOnDismissListener(x -> h.render());
+        dlg.show();
+        Ui.fitSheet(dlg, ui.cx);
     }
 
     static View toggle(Ui ui, String label, View target) {

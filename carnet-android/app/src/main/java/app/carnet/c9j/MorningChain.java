@@ -24,7 +24,7 @@ final class MorningChain {
     /** Cartes à présenter, sans celles déjà traitées pendant cet enchaînement. Carnet vide : aucune. Force et cardio : seulement un jour de séance du plan, séance non faite, dans la plage d'heures. */
     static List<String> pending(Rules R, Function<String, String> skip, int nowMin, Set<String> handled) {
         List<String> out = new ArrayList<>();
-        if (R == null || R.st == null || Data.isEmpty(R.st)) return out;
+        if (R == null || R.st == null || Data.isEmpty(R.st) || R.plan() == null) return out;
         String today = R.today();
         if (!handled.contains(SLEEP) && !sleepDone(R) && !today.equals(skip.apply(SLEEP))) out.add(SLEEP);
         if (!handled.contains(HR) && Morning.shouldAutoOpen(R, skip.apply(HR))) out.add(HR);
