@@ -29,6 +29,71 @@ final class ScreenSenior {
 
     private static View gap(Ui ui) { View v = new View(ui.cx); v.setLayoutParams(new LinearLayout.LayoutParams(-1, ui.dp(10))); return v; }
 
+    /** Panneau qui occupe au moins la hauteur visible de l'écran (tablette : la section d'un exercice prend tout l'écran). */
+    private static final class Fill extends LinearLayout {
+        Fill(android.content.Context c) { super(c); }
+        @Override protected void onMeasure(int w, int h) {
+            super.onMeasure(w, h);
+            android.view.ViewParent p = getParent();
+            while (p != null && !(p instanceof android.widget.ScrollView)) p = p.getParent();
+            int avail = p == null ? 0 : ((android.widget.ScrollView) p).getHeight();
+            if (avail <= 0 && p != null) avail = ((android.widget.ScrollView) p).getMeasuredHeight();
+            if (avail <= 0) avail = Math.round(getResources().getDisplayMetrics().heightPixels * 0.7f);
+            int dpx = Math.round(getResources().getDisplayMetrics().density);
+            int target = avail - 20 * dpx - 12 * dpx;   // marges du contenu et du panneau
+            if (getMeasuredHeight() < target) super.onMeasure(w, MeasureSpec.makeMeasureSpec(target, MeasureSpec.EXACTLY));
+        }
+    }
+
+    private static LinearLayout fillPanel(Ui ui) {
+        Fill l = new Fill(ui.cx);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackground(ui.box(ui.surface, ui.line, 8));
+        l.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 0, 0, ui.dp(12));
+        l.setLayoutParams(lp);
+        return l;
+    }
+
+    /** Tablette : tailles de texte et de boutons agrandies. */
+    private static float k(Ui ui) { return ui.cx.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? 1.5f : 1f; }
+
+    private static TextView ctr(TextView t) { t.setGravity(android.view.Gravity.CENTER); return t; }
+
+    private static android.widget.Button bigBtn(Ui ui, String label, String kind, float k, View.OnClickListener l) {
+        android.widget.Button b = ui.button(label, kind, l);
+        b.setTextSize(Ui.sz(22 * k));
+        b.setMinimumHeight(ui.dp(68 * k));
+        return b;
+    }
+
+    /** Colonne centrée, de largeur limitée (lisible sur tablette). */
+    private static LinearLayout column(Ui ui) {
+        LinearLayout c = ui.vbox();
+        int wpx = Math.min(ui.cx.getResources().getDisplayMetrics().widthPixels - ui.dp(48), ui.dp(560));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(wpx, -2);
+        lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private static Dots dots(final Host h, Ui ui, int n, int cur, float k) {
+        Dots d = new Dots(ui.cx, ui);
+        d.setScale(1.7f * k);
+        d.set(n, cur);
+        d.setOnPick(j -> { step = j; h.render(); });
+        return d;
+    }
+
+    /** Vrai pendant les exercices et la notation : l'écran de séance masque alors le bandeau des jours. */
+    static boolean focus(Host h, int c, String d) {
+        Rules R = h.rules();
+        if (R.prog().sessionOf(d) == null) return false;
+        Map<String, Object> lg = R.getLog(c, d, "s");
+        return (c + "|" + d).equals(key) && step >= 0 && !(lg != null && Rules.truthy(lg.get("done")));
+    }
+
     static View card(final Host h, final int c, final String d) {
         final Ui ui = h.ui();
         final Rules R = h.rules();
@@ -42,8 +107,8 @@ final class ScreenSenior {
             ui.add(p, ui.button("Voir mes pas", "big", v -> h.go("suivi")));
             return p;
         }
-        String k = c + "|" + d;
-        if (!k.equals(key)) { key = k; step = -1; oks.clear(); }
+        String sk = c + "|" + d;
+        if (!sk.equals(key)) { key = sk; step = -1; oks.clear(); }
         final List<String> ids = R.prog().sessionExercises(code);
         final int n = ids.size();
         while (oks.size() < n) oks.add(Boolean.FALSE);
@@ -81,45 +146,62 @@ final class ScreenSenior {
         }
 
         if (step >= n) {
-            LinearLayout p = ui.panel(null, null);
-            ui.add(p, big(ui, "Comment était la séance ?", 30, ui.fg, true));
-            ui.add(p, gap(ui));
-            ui.add(p, effortButton(h, c, d, code, ids, "facile", "Facile"));
-            ui.add(p, gap(ui));
-            ui.add(p, effortButton(h, c, d, code, ids, "bien", "Juste bien"));
-            ui.add(p, gap(ui));
-            ui.add(p, effortButton(h, c, d, code, ids, "dur", "Difficile"));
-            ui.add(p, gap(ui));
-            ui.add(p, ui.button("◀ Retour", "big", v -> { step = n - 1; h.render(); }));
+            final float k = k(ui);
+            LinearLayout p = fillPanel(ui);
+            p.addView(dots(h, ui, n, n, k), new LinearLayout.LayoutParams(-1, ui.dp(44 * k)));
+            LinearLayout mid = ui.vbox();
+            mid.setGravity(android.view.Gravity.CENTER);
+            mid.addView(ctr(big(ui, "Comment était la séance ?", 30 * k, ui.fg, true)));
+            p.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1f));
+            LinearLayout col = column(ui);
+            col.addView(effortButton(h, c, d, code, ids, "facile", "Facile", k));
+            col.addView(gap(ui));
+            col.addView(effortButton(h, c, d, code, ids, "bien", "Juste bien", k));
+            col.addView(gap(ui));
+            col.addView(effortButton(h, c, d, code, ids, "dur", "Difficile", k));
+            col.addView(gap(ui));
+            col.addView(bigBtn(ui, "◀ Retour", "big", k, v -> { step = n - 1; h.render(); }));
+            p.addView(col);
             return p;
         }
 
         final int i = step;
         final Exercises.Ex e = Exercises.get(ids.get(i));
-        LinearLayout p = ui.panel(null, null);
-        ui.add(p, big(ui, (i + 1) + " sur " + n, 20, ui.muted, true));
-        ui.add(p, big(ui, e.name, 36, ui.fg, true));
-        ui.add(p, big(ui, e.dose(), 28, ui.force, true));
+        final float k = k(ui);
+        LinearLayout p = fillPanel(ui);
+        p.addView(dots(h, ui, n, i, k), new LinearLayout.LayoutParams(-1, ui.dp(44 * k)));
+        LinearLayout mid = ui.vbox();
+        mid.setGravity(android.view.Gravity.CENTER);
+        mid.addView(ctr(big(ui, e.name, 36 * k, ui.fg, true)));
+        mid.addView(ctr(big(ui, e.dose(), 28 * k, ui.force, true)));
         int lv = Senior.level(h.state(), e.id);
         if (e.maxLevel() > 1) {
-            ui.add(p, big(ui, "Niveau " + lv + " : " + e.levelText(lv), 24, ui.fg, false));
-            View easier = ui.button("− Plus facile", "big", v -> { A.moveSeniorLevel(e.id, Senior.DOWN); h.changed(); h.render(); });
-            View harder = ui.button("+ Plus dur", "big", v -> { A.moveSeniorLevel(e.id, Senior.UP); h.changed(); h.render(); });
+            mid.addView(ctr(big(ui, "Niveau " + lv + " : " + e.levelText(lv), 24 * k, ui.fg, false)));
+            View easier = bigBtn(ui, "− Plus facile", "big", k, v -> { A.moveSeniorLevel(e.id, Senior.DOWN); h.changed(); h.render(); });
+            View harder = bigBtn(ui, "+ Plus dur", "big", k, v -> { A.moveSeniorLevel(e.id, Senior.UP); h.changed(); h.render(); });
             easier.setEnabled(lv > 1);
             harder.setEnabled(lv < e.maxLevel());
-            ui.add(p, ui.row(easier, harder));
+            LinearLayout lr = ui.row(easier, harder);
+            LinearLayout.LayoutParams lrp = new LinearLayout.LayoutParams(Math.min(ui.cx.getResources().getDisplayMetrics().widthPixels - ui.dp(48), ui.dp(560)), -2);
+            lrp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+            lrp.topMargin = ui.dp(8);
+            mid.addView(lr, lrp);
         }
-        ui.info(p, e.how);
-        ui.add(p, gap(ui));
-        ui.add(p, ui.button("Fait ✓", "bigprimary", v -> { oks.set(i, Boolean.TRUE); step = i + 1; h.render(); }));
-        ui.add(p, gap(ui));
-        ui.add(p, ui.button("Passer", "big", v -> { oks.set(i, Boolean.FALSE); step = i + 1; h.render(); }));
-        if (i > 0) { ui.add(p, gap(ui)); ui.add(p, ui.button("◀ Précédent", "big", v -> { step = i - 1; h.render(); })); }
+        ui.info(mid, e.how);
+        p.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout col = column(ui);
+        col.addView(bigBtn(ui, "Fait ✓", "bigprimary", k, v -> { oks.set(i, Boolean.TRUE); step = i + 1; h.render(); }));
+        col.addView(gap(ui));
+        col.addView(bigBtn(ui, "Passer", "big", k, v -> { oks.set(i, Boolean.FALSE); step = i + 1; h.render(); }));
+        col.addView(gap(ui));
+        View back = ui.button(i > 0 ? "◀ Précédent" : "✕ Arrêter", "small", v -> { if (i > 0) step = i - 1; else step = -1; h.render(); });
+        col.addView(back);
+        p.addView(col);
         return p;
     }
 
-    private static View effortButton(final Host h, final int c, final String d, final String code, final List<String> ids, final String effort, String label) {
-        return h.ui().button(label, "big", v -> {
+    private static View effortButton(final Host h, final int c, final String d, final String code, final List<String> ids, final String effort, String label, float k) {
+        return bigBtn(h.ui(), label, "big", k, v -> {
             final Actions A = h.act();
             final String sug = A.saveSenior(c, d, code, ids, new ArrayList<>(oks), effort);
             resetUi();

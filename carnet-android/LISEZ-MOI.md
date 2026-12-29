@@ -439,3 +439,10 @@ Ensuite, les mises à jour se font par le bouton.
 - Correction : aucun aperçu de charges pour le senior ; boucles protégées contre les listes absentes ; l'aperçu, secondaire, ne peut plus empêcher l'affichage du Profil (mise à jour, sauvegarde).
 - Test ajouté (SeniorFlowCheck, 49 vérifications) : passage de contrôle sur un profil senior (statistiques de cycle, alertes, base, rapport, résumé, enchaînement du matin, pauses, chemin, prescriptions, JSON). Il n'a pas pu reproduire l'erreur d'origine, car elle venait d'un code d'écran Android que je ne peux pas exécuter ici ; la correction est vérifiée par relecture et compilation. NON testé sur téléphone.
 - Pour installer : « Vérifier les mises à jour » est dans le Profil, qui s'affichait mal ; si la mise à jour intégrée reste inaccessible, installe l'APK de la Release `build-70` sur GitHub à la main.
+
+## Version 5.3.3 : séance senior en plein écran, pastilles d'avancement
+- Pendant les exercices et la notation, l'écran de séance masque le bandeau des jours et la section prend toute la hauteur de l'écran : pastilles en haut, nom, dose et niveau centrés, boutons en bas (colonne centrée de 560 dp au plus sur tablette).
+- Les pastilles d'avancement (les mêmes que celles de la séance guidée de cardio) remplacent « 1 sur 5 » : plein = exercice passé, anneau = exercice en cours, gris = à venir. Toucher une pastille passée y revient. Elles sont 1,7 fois plus grandes qu'en cardio, 2,6 fois sur tablette.
+- Tablette (plus petite largeur d'au moins 600 dp, JUGEMENT) : textes et boutons de la séance agrandis de 50 %.
+- « ✕ Arrêter » au premier exercice (retour à l'aperçu) ; « ◀ Précédent » ensuite.
+- NON testé sur téléphone ni tablette : hauteur pleine écran (calculée d'après la zone de défilement), taille des pastilles, centrage. Compilation OK, logique inchangée (tests senior OK).

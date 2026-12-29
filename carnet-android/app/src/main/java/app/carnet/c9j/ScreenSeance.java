@@ -79,6 +79,8 @@ final class ScreenSeance {
         final String date = R.dayDate(c, d);
         Rules.Pos pos = R.posOf(R.today());
 
+        if ("bodyweight".equals(R.prog().kind()) && ScreenSenior.focus(h, c, d)) { root.addView(ScreenSenior.card(h, c, d)); return root; }
+
         View dp = draftPanel(h);
         if (dp != null) root.addView(dp);
 
