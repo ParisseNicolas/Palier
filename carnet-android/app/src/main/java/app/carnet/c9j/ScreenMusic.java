@@ -30,17 +30,59 @@ final class ScreenMusic {
     private static long remain = 0, endAt = 0;
     private static boolean tRun = false;
     private static final Map<String, Integer> bpmSel = new HashMap<>();
+    /** Solution du relevé affichée (clé = semaine|jour). */
+    private static String revealKey = "", lastBlock = "";
     /* partition affichée */
     private static int page = 0;
     private static String pageOf = "";
     private static Bitmap cache;
     private static String cacheKey = "";
 
-    static void resetUi() { key = ""; step = -1; oks.clear(); tKey = ""; tRun = false; page = 0; pageOf = ""; cache = null; cacheKey = ""; curBlock = null; Metronome.stop(); }
+    static void resetUi() { key = ""; step = -1; oks.clear(); tKey = ""; tRun = false; page = 0; pageOf = ""; cache = null; cacheKey = ""; curBlock = null; revealKey = ""; Metronome.stop(); MelodyPlayer.stop(); }
 
     private static String fmt(long ms) { long s = Math.max(0, (ms + 999) / 1000); return String.format(java.util.Locale.FRANCE, "%d:%02d", s / 60, s % 60); }
 
     private static boolean metro(String id) { return !("transcribe".equals(id) || "record".equals(id)); }
+
+    /** Popup du doigté d'une note écrite. */
+    private static void fingerPopup(Host h, Notation.Note nt) {
+        final Ui ui = h.ui();
+        Fingering.Fing f = Fingering.of(nt.midi());
+        LinearLayout body = ui.vbox();
+        if (f == null) body.addView(ui.p("Cette note est hors de l'étendue du saxophone (si♭3 à fa6)."));
+        else {
+            body.addView(new FingerView(ui.cx, f, ui.fg, ui.force));
+            body.addView(ui.p(Fingering.describe(f)));
+        }
+        body.addView(ui.muted("Hauteur écrite, identique sur soprano, alto, ténor et baryton. Doigté de base (JUGEMENT, à confirmer avec un professeur ou un tableau imprimé)."));
+        android.app.Dialog dlg = ui.sheet("Doigté : " + Notation.name(nt), body, null, null, "Fermer");
+        dlg.show();
+        Ui.fitSheet(dlg, ui.cx);
+    }
+
+    /** Écoute d'une mélodie : choix de l'instrument, tempo, lecture. */
+    private static View listenRow(final Host h, final String key, final java.util.List<Notation.Note> notes, final int defBpm) {
+        final Ui ui = h.ui();
+        final Actions A = h.act();
+        final String id = "listen|" + key;
+        if (!bpmSel.containsKey(id)) bpmSel.put(id, defBpm);
+        final int cur = bpmSel.get(id);
+        final String inst = A.inst();
+        LinearLayout box = ui.vbox();
+        box.addView(ui.bold("Écoute : " + cur + " battements par minute, son d'un " + Synth.instName(inst)));
+        boolean on = MelodyPlayer.running(id);
+        View minus = ui.button("−", "plain", v -> { bpmSel.put(id, Math.max(40, cur - 4)); MelodyPlayer.stop(); h.render(); });
+        View plus = ui.button("+", "plain", v -> { bpmSel.put(id, Math.min(160, cur + 4)); MelodyPlayer.stop(); h.render(); });
+        View go = ui.button(on ? "Arrêter" : "Écouter", on ? "plain" : "primary", v -> {
+            if (MelodyPlayer.running(id)) MelodyPlayer.stop();
+            else MelodyPlayer.play(id, notes, bpmSel.get(id), Synth.transposeOf(inst));
+            h.render();
+        });
+        box.addView(ui.row(minus, go, plus));
+        String next = "alto".equals(inst) ? "tenor" : "tenor".equals(inst) ? "soprano" : "alto";
+        box.addView(ui.button("Instrument : " + Synth.instName(inst) + " (changer)", "small", v -> { A.setInst(next); MelodyPlayer.stop(); h.changed(); h.render(); }));
+        return box;
+    }
 
     static View card(final Host h, final int c, final String d) {
         final Ui ui = h.ui();
@@ -118,11 +160,26 @@ final class ScreenMusic {
         p.addView(dots, new LinearLayout.LayoutParams(-1, ui.dp(30)));
         ui.add(p, timer(ui, sg.macro + "|" + c + "|" + d + "|" + i, it.minutes));
         ui.info(p, b.how);
-        for (Music.Staff sf : Music.staves(b.id, sg)) {
+        final String rk = c + "|" + d + "|" + i;
+        if (!rk.equals(lastBlock)) { MelodyPlayer.stop(); lastBlock = rk; }
+        boolean listen = "transcribe".equals(b.id) || "tune".equals(b.id);
+        boolean hidden = "transcribe".equals(b.id) && !rk.equals(revealKey);
+        java.util.List<Music.Staff> sts = Music.staves(b.id, sg);
+        if (listen && !sts.isEmpty()) {
+            Music.Staff first = sts.get(0);
+            ui.add(p, listenRow(h, b.id + "|" + sg.global(), first.notes, "transcribe".equals(b.id) ? Music.listenBpm(sg) : Music.bpm(sg)));
+        }
+        if (hidden) {
+            ui.info(p, "La partition est cachée : écoute, cherche les notes sur ton instrument, puis affiche la solution.");
+            ui.add(p, ui.button("Voir la solution", "plain", v -> { revealKey = rk; h.render(); }));
+        } else for (Music.Staff sf : sts) {
             ui.add(p, ui.muted(sf.title));
             StaffView sv = new StaffView(ui.cx, sf.notes, sf.fifths, ui.fg, ui.dp(9), sf.slurs);
+            final java.util.List<Notation.Note> nl = sf.notes;
+            sv.setOnNote(k -> fingerPopup(h, nl.get(k)));
             ui.add(p, sv);
         }
+        if (!sts.isEmpty() && !hidden) ui.info(p, "Touche une note pour voir son doigté.");
         if (metro(b.id)) ui.add(p, metronomeRow(h, b.id, Music.blockBpm(sg, b.id)));
         if (Music.usesScore(b.id) && !("tune".equals(b.id) && sg.macro == 1)) scorePanel(h, p, b.id);
         LinearLayout nav = ui.hbox();
@@ -130,7 +187,7 @@ final class ScreenMusic {
         prev.setEnabled(i > 0);
         View skip = ui.button("Passer", "plain", v -> { oks.set(i, Boolean.FALSE); step = i + 1; h.render(); });
         View done = ui.button("Fait ✓", "primary", v -> { oks.set(i, Boolean.TRUE); step = i + 1; h.render(); });
-        View quit = ui.button("✕", "plain", v -> { step = -1; Metronome.stop(); h.render(); });
+        View quit = ui.button("✕", "plain", v -> { step = -1; Metronome.stop(); MelodyPlayer.stop(); h.render(); });
         nav.addView(prev, new LinearLayout.LayoutParams(0, -2, 1f));
         nav.addView(skip, new LinearLayout.LayoutParams(0, -2, 2f));
         nav.addView(quit, new LinearLayout.LayoutParams(0, -2, 1f));

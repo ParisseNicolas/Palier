@@ -19,7 +19,10 @@ final class Notation {
     static final class Note {
         final int step, alter;
         final double beats;
-        Note(int step, int alter, double beats) { this.step = step; this.alter = alter; this.beats = beats; }
+        /** Silence (la hauteur est alors sans objet : step est posé sur la ligne du milieu). */
+        final boolean rest;
+        Note(int step, int alter, double beats) { this(step, alter, beats, false); }
+        Note(int step, int alter, double beats, boolean rest) { this.step = step; this.alter = alter; this.beats = beats; this.rest = rest; }
         int midi() { return Notation.midi(step, alter); }
         int letter() { return Math.floorMod(step, 7); }
         int octave() { return Math.floorDiv(step, 7); }
@@ -28,6 +31,10 @@ final class Notation {
 
     static int midi(int step, int alter) { return 12 * (Math.floorDiv(step, 7) + 1) + PC[Math.floorMod(step, 7)] + alter; }
     static Note n(int octave, int letter, int alter, double beats) { return new Note(octave * 7 + letter, alter, beats); }
+    static Note rest(double beats) { return new Note(34, 0, beats, true); }
+
+    /** Nom d'une note écrite : « fa♯4 » (do4 = do du milieu du clavier). */
+    static String name(Note x) { return LETTERS[x.letter()] + (x.alter > 0 ? "♯" : x.alter < 0 ? "♭" : "") + x.octave(); }
 
     /** Tonalité : tonique (lettre et altération), nombre d'altérations à la clé (positif dièses, négatif bémols). */
     static final class Key {
@@ -201,11 +208,47 @@ final class Notation {
             o.add(n(4, 0, 0, 4));
             return o;
         }
+        if ("saints".equals(id)) {
+            // When the Saints Go Marching In (air traditionnel), do majeur, 4 temps. Source : partition LilyPond de Wikibooks, recoupée avec une transcription en lettres.
+            // Les silences d'anacrouse sont écrits (mesure 1 : deux temps de silence puis do mi fa). Lettres : do 0, ré 1, mi 2, fa 3, sol 4.
+            o.add(rest(2)); o.add(rest(0.5)); o.add(n(4, 0, 0, 0.5)); o.add(n(4, 2, 0, 0.5)); o.add(n(4, 3, 0, 0.5));
+            for (int k = 0; k < 2; k++) { o.add(n(4, 4, 0, 2)); o.add(rest(0.5)); o.add(n(4, 0, 0, 0.5)); o.add(n(4, 2, 0, 0.5)); o.add(n(4, 3, 0, 0.5)); }
+            o.add(n(4, 4, 0, 1)); o.add(n(4, 2, 0, 1)); o.add(n(4, 0, 0, 1)); o.add(n(4, 2, 0, 1));
+            o.add(n(4, 1, 0, 2)); o.add(rest(1)); o.add(n(4, 2, 0, 0.5)); o.add(n(4, 1, 0, 0.5));
+            o.add(n(4, 0, 0, 1.5)); o.add(n(4, 0, 0, 0.5)); o.add(n(4, 2, 0, 1)); o.add(n(4, 4, 0, 0.5)); o.add(n(4, 4, 0, 0.5));
+            o.add(n(4, 4, 0, 0.5)); o.add(n(4, 3, 0, 1.5)); o.add(rest(1)); o.add(n(4, 2, 0, 0.5)); o.add(n(4, 3, 0, 0.5));
+            o.add(n(4, 4, 0, 1)); o.add(n(4, 2, 0, 1)); o.add(n(4, 0, 0, 1)); o.add(n(4, 1, 0, 1));
+            o.add(n(4, 0, 0, 2)); o.add(rest(2));
+            return o;
+        }
         throw new IllegalArgumentException("Air inconnu : " + id);
     }
 
-    static final String[] TUNES = {"lune", "ode"};
-    static String tuneName(String id) { return "ode".equals(id) ? "Ode à la joie (Beethoven)" : "Au clair de la lune (air traditionnel)"; }
+    static final String[] TUNES = {"lune", "ode", "saints"};
+    static String tuneName(String id) {
+        return "ode".equals(id) ? "Ode à la joie (Beethoven)" : "saints".equals(id) ? "When the Saints Go Marching In (air traditionnel)" : "Au clair de la lune (air traditionnel)";
+    }
+
+    /** Phrases de deux mesures (la dernière peut en avoir trois) : bornes de mesures {de, jusqu'à exclu}. */
+    static int[][] phrases(String id) {
+        int bars = measures(tune(id)).size();
+        List<int[]> l = new ArrayList<>();
+        for (int a = 0; a < bars; a += 2) l.add(new int[]{a, a + 2 >= bars - 0 || a + 3 >= bars ? bars : a + 2});
+        // fusionne un éventuel reste d'une mesure dans la dernière phrase
+        List<int[]> out = new ArrayList<>();
+        for (int[] p : l) { if (!out.isEmpty() && out.get(out.size() - 1)[1] > p[0]) continue; out.add(p); }
+        return out.toArray(new int[0][]);
+    }
+
+    /** Notes d'une phrase (silences compris). */
+    static List<Note> phrase(String id, int idx) {
+        List<List<Note>> ms = measures(tune(id));
+        int[][] ph = phrases(id);
+        int[] r = ph[Math.max(0, Math.min(ph.length - 1, idx))];
+        List<Note> out = new ArrayList<>();
+        for (int i = r[0]; i < r[1]; i++) out.addAll(ms.get(i));
+        return out;
+    }
 
     /** Découpe en mesures de 4 temps (la dernière peut être incomplète). */
     static List<List<Note>> measures(List<Note> notes) {
@@ -231,6 +274,7 @@ final class Notation {
         java.util.Map<Integer, Integer> seen = new java.util.HashMap<>();   // step -> altération en vigueur dans la mesure
         for (int i = 0; i < measure.size(); i++) {
             Note x = measure.get(i);
+            if (x.rest) { out[i] = 2; continue; }
             int cur = seen.containsKey(x.step) ? seen.get(x.step) : sigOf(fifths, x.letter());
             if (x.alter == cur) out[i] = 2;
             else { out[i] = x.alter; seen.put(x.step, x.alter); }
@@ -241,7 +285,19 @@ final class Notation {
     /** Texte d'une suite de notes (pour les tests et l'accessibilité) : « do ré mi♭ ». */
     static String spoken(List<Note> notes) {
         StringBuilder b = new StringBuilder();
-        for (Note x : notes) { if (b.length() > 0) b.append(' '); b.append(LETTERS[x.letter()]).append(x.alter > 0 ? "♯" : x.alter < 0 ? "♭" : ""); }
+        for (Note x : notes) { if (x.rest) continue; if (b.length() > 0) b.append(' '); b.append(LETTERS[x.letter()]).append(x.alter > 0 ? "♯" : x.alter < 0 ? "♭" : ""); }
         return b.toString();
+    }
+
+    /** Note la plus proche du point (x, y) à moins de « reach » pixels, ou -1 ; les silences sont ignorés. */
+    static int nearest(float[] xs, float[] ys, List<Note> notes, float x, float y, float reach) {
+        int best = -1;
+        float bd = reach * reach;
+        for (int i = 0; i < notes.size() && i < xs.length; i++) {
+            if (notes.get(i).rest) continue;
+            float dx = xs[i] - x, dy = ys[i] - y, dd = dx * dx + dy * dy;
+            if (dd <= bd) { bd = dd; best = i; }
+        }
+        return best;
     }
 }

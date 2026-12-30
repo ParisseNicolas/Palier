@@ -121,11 +121,11 @@ final class Music {
         add("long", "Sons longs", "Lance le métronome (60) et tiens chaque note 8 temps, c'est-à-dire deux rondes de 4 temps : compte 1 2 3 4, 1 2 3 4 dans ta tête. Souffle égal du début à la fin, son stable. Arrête-toi avant que les lèvres tremblent.");
         add("overtone", "Harmoniques", "Avec le métronome à 60, tiens chaque note 8 temps. Garde le même doigté (si♭ grave écrit) et change seulement le souffle et la position de la langue pour faire sonner la note plus aiguë. Doigtés à confirmer avec un professeur (JUGEMENT).");
         add("tongue", "Articulation", "Répète la note en la détachant avec la langue (ta ta ta), puis lie-la sans langue. Régulier, au métronome. La langue touche l'anche du bout, sans mordre.");
-        add("tune", "Air simple", "Joue l'air en entier, lentement, avec un son tenu. Si tu te trompes, reprends la mesure seule puis la phrase.");
+        add("tune", "Air simple", "Joue l'air en entier, lentement, avec un son tenu. Au macro-cycle 2, c'est la mélodie que tu as relevée à l'oreille cette semaine. Si tu te trompes, reprends la mesure seule puis la phrase. Touche une note de la portée pour voir son doigté.");
         add("scale", "Gamme", "Monte puis descends la gamme au métronome, sans à-coup. Quand elle est propre, accélère de 4 battements par minute.");
         add("arp", "Arpège", "Joue les notes de l'accord une par une, en montant puis en descendant, au métronome.");
         add("blues", "Gamme blues", "Gamme de six notes plus la tonique, pour retrouver le jeu en jazz. Improvise ensuite quelques phrases courtes avec ces notes seulement.");
-        add("transcribe", "Relevé à l'oreille", "Écoute deux mesures d'une mélodie que tu aimes, chante-les, puis cherche les notes sur l'instrument. Note-les, puis vérifie avec une partition de ton choix.");
+        add("transcribe", "Relevé à l'oreille", "Lance l'audio (une phrase de deux mesures, sans partition). Réécoute autant que nécessaire, chante-la, cherche les notes sur ton instrument et note-les. Quand tu as fini, affiche la solution et compare. Choisis l'instrument pour que le son corresponde au tien.");
         add("playalong", "Jeu avec accompagnement", "Joue sur un morceau lancé depuis ton lecteur de musique, d'abord à vitesse réduite si ton lecteur le permet. Sans accompagnement, utilise le métronome.");
         add("piece", "Morceau", "Travaille le morceau par sections de quatre mesures, lentement, puis relie. Importe ta partition en PDF ou en image pour l'avoir ici.");
         add("record", "Enregistrement", "Enregistre-toi avec le téléphone, réécoute une fois et note un seul point à corriger la semaine suivante.");
@@ -199,6 +199,15 @@ final class Music {
     /** Nombre de notes de la montée d'une gamme : quinte (5), octave (8), deux octaves (15). */
     static int scaleCount(Stage s) { return s.macro == 1 ? (s.meso == 1 ? 5 : 8) : s.macro == 2 ? 8 : 15; }
 
+    /** Mélodies du relevé à l'oreille, une phrase par semaine (8 semaines du macro-cycle 2), toutes du domaine public. */
+    private static final String[][] TRANSCRIBE = {{"lune", "0"}, {"lune", "1"}, {"ode", "0"}, {"ode", "1"}, {"saints", "0"}, {"saints", "1"}, {"saints", "2"}, {"saints", "3"}};
+
+    /** {identifiant de l'air, indice de la phrase} du relevé de la semaine (au-delà du macro-cycle 2, la liste recommence). */
+    static String[] transcribeOf(Stage s) { return TRANSCRIBE[Math.floorMod(s.global() - 8, TRANSCRIBE.length)]; }
+
+    /** Tempo (noire par minute) d'écoute d'une phrase à relever : lent au début, un peu plus vif ensuite (JUGEMENT). */
+    static int listenBpm(Stage s) { return 72 + 4 * Math.max(0, Math.min(7, s.global() - 8)); }
+
     /** Portées d'un bloc à ce stade (liste vide si le bloc n'a pas de partition dessinée). */
     static List<Staff> staves(String blockId, Stage s) {
         List<Staff> out = new ArrayList<>();
@@ -240,8 +249,17 @@ final class Music {
                 if (s.macro == 1) {
                     String id = s.global() < 2 ? "lune" : "ode";
                     out.add(new Staff(Notation.tuneName(id), Notation.tune(id), 0));
+                } else {
+                    String id = transcribeOf(s)[0];
+                    out.add(new Staff(Notation.tuneName(id) + " : l'air relevé cette semaine, en entier", Notation.tune(id), 0));
                 }
                 break;
+            case "transcribe": {
+                String[] t = transcribeOf(s);
+                int idx = Integer.parseInt(t[1]);
+                out.add(new Staff("Solution : " + Notation.tuneName(t[0]) + ", phrase " + (idx + 1) + " sur " + Notation.phrases(t[0]).length, Notation.phrase(t[0], idx), 0));
+                break;
+            }
             default:
         }
         return out;

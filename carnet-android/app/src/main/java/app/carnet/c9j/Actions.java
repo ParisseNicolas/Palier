@@ -578,6 +578,14 @@ final class Actions {
         obj("logs").remove(R.lk(c, d, "s"));
     }
 
+    /** Instrument pour le son des mélodies : "alto" (défaut), "tenor" ou "soprano". */
+    String inst() {
+        Object v = musicObj().get("inst");
+        return "tenor".equals(v) || "soprano".equals(v) ? (String) v : "alto";
+    }
+
+    void setInst(String v) { musicObj().put("inst", v); }
+
     /** Partitions importées : liste {id, name, file, kind}. Les fichiers eux-mêmes restent dans l'espace privé de l'application. */
     List<Object> scores() {
         Map<String, Object> mu = musicObj();

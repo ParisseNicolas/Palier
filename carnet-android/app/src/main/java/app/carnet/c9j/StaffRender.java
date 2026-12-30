@@ -26,6 +26,11 @@ final class StaffRender {
 
     /** slurs : liaisons (paires {première note, dernière note}), ou null. Si une mesure est trop large pour la largeur, la portée entière est réduite (jusqu'à 55 %) plutôt que rognée. */
     static float draw(Canvas cv, Paint pt, float width, float s, List<Notation.Note> notes, int fifths, int color, List<int[]> slurs) {
+        return draw(cv, pt, width, s, notes, fifths, color, slurs, null, null);
+    }
+
+    /** outX, outY (taille = nombre de notes, ou null) : reçoivent la position de chaque tête de note (pour détecter un toucher). */
+    static float draw(Canvas cv, Paint pt, float width, float s, List<Notation.Note> notes, int fifths, int color, List<int[]> slurs, float[] outX, float[] outY) {
         float fit = fitFactor(width, s, notes, fifths);
         if (fit < 1f) s *= fit;
         List<List<Notation.Note>> ms = Notation.measures(notes);
@@ -77,6 +82,7 @@ final class StaffRender {
             y0 += sysH;
         }
         if (slurs != null) for (int[] sl : slurs) drawSlur(cv, pt, color, notes, sl[0], sl[1], gx, gy, gs, s);
+        if (outX != null && outY != null) for (int i = 0; i < notes.size() && i < outX.length && i < outY.length; i++) { outX[i] = gx[i]; outY[i] = gy[i]; }
         return sys.size() * sysH;
     }
 
@@ -121,8 +127,8 @@ final class StaffRender {
 
     private static void bar(Canvas cv, Paint pt, int color, float x, float top, float s, boolean last) {
         stroke(pt, color, Math.max(1f, s * 0.1f));
-        cv.drawLine(x, top, x, top + 4 * s, pt);
-        if (last) { stroke(pt, color, s * 0.3f); cv.drawLine(x + 0.45f * s, top, x + 0.45f * s, top + 4 * s, pt); }
+        cv.drawLine(last ? x - 0.45f * s : x, top, last ? x - 0.45f * s : x, top + 4 * s, pt);
+        if (last) { stroke(pt, color, s * 0.3f); cv.drawLine(x, top, x, top + 4 * s, pt); }
     }
 
     /** Clé de sol : hook du bas, hampe, boucle du haut, grande boucle autour de la ligne du sol (courbes de Bézier), point au centre. */
@@ -211,12 +217,14 @@ final class StaffRender {
         int g = 0;
         for (int i = 0; i < n; i++) {
             double b = base(m.get(i).beats);
-            if (b < 1 - 1e-9) { grp[i] = (int) Math.floor(pos + 1e-9) + 1; } else grp[i] = 0;
+            if (m.get(i).rest) grp[i] = 0;
+            else if (b < 1 - 1e-9) { grp[i] = (int) Math.floor(pos + 1e-9) + 1; } else grp[i] = 0;
             pos += m.get(i).beats;
         }
         for (int i = 0; i < n; i++) {
             Notation.Note nt = m.get(i);
             double b = base(nt.beats);
+            if (nt.rest) { restGlyph(cv, pt, color, nx[i], top, s, nt.beats); continue; }
             // lignes supplémentaires
             stroke(pt, color, Math.max(1f, s * 0.09f));
             for (int st = BOTTOM_STEP - 2; st >= nt.step; st -= 2) { float yy = yOf(st, top, s); cv.drawLine(nx[i] - 1.0f * s, yy, nx[i] + 1.0f * s, yy, pt); }
@@ -231,6 +239,7 @@ final class StaffRender {
         int i = 0;
         while (i < n) {
             double b = base(m.get(i).beats);
+            if (m.get(i).rest) { i++; continue; }
             if (b >= 4 - 1e-9) { i++; continue; }   // ronde : pas de hampe
             if (grp[i] == 0) { stem(cv, pt, color, nx[i], hy[i], m.get(i).step, s, 0); i++; continue; }
             int j = i;
@@ -238,6 +247,31 @@ final class StaffRender {
             beamGroup(cv, pt, color, m, nx, hy, i, j, s);
             i = j + 1;
         }
+    }
+
+    /** Silence centré en x : pause (suspendue sous la 4e ligne), demi-pause (posée sur la 3e ligne), soupir, demi-soupir, quart de soupir. */
+    private static void restGlyph(Canvas cv, Paint pt, int color, float x, float top, float s, double beats) {
+        double b = base(beats);
+        fill(pt, color);
+        if (b >= 4 - 1e-9) cv.drawRect(x - 0.7f * s, top + 1.0f * s, x + 0.7f * s, top + 1.5f * s, pt);
+        else if (b >= 2 - 1e-9) cv.drawRect(x - 0.7f * s, top + 1.5f * s, x + 0.7f * s, top + 2.0f * s, pt);
+        else if (b >= 1 - 1e-9) {
+            stroke(pt, color, Math.max(1.6f, s * 0.22f));
+            Path p = new Path();
+            p.moveTo(x - 0.3f * s, top + 0.7f * s);
+            p.lineTo(x + 0.35f * s, top + 1.5f * s);
+            p.lineTo(x - 0.35f * s, top + 2.4f * s);
+            p.lineTo(x + 0.3f * s, top + 3.2f * s);
+            p.quadTo(x - 0.5f * s, top + 3.1f * s, x - 0.3f * s, top + 3.7f * s);
+            cv.drawPath(p, pt);
+        } else {
+            int flags = b <= 0.25 + 1e-9 ? 2 : 1;
+            stroke(pt, color, Math.max(1.3f, s * 0.12f));
+            cv.drawLine(x + 0.45f * s, top + 1.0f * s, x - 0.25f * s, top + (1.4f + 0.8f * flags) * s + 0.8f * s, pt);
+            fill(pt, color);
+            for (int f = 0; f < flags; f++) cv.drawCircle(x - 0.1f * s + 0.25f * s * f * 0, top + (1.3f + 0.8f * f) * s, 0.28f * s, pt);
+        }
+        if (dotted(beats)) { fill(pt, color); cv.drawCircle(x + 0.9f * s, top + 1.8f * s, 0.2f * s, pt); }
     }
 
     private static boolean up(int step) { return step < MID_STEP; }

@@ -156,7 +156,7 @@ public class MainActivity extends Activity implements Host {
         Steps.snapshot(this, false, changed -> { if (changed && rules != null && content != null && content.getChildCount() > 0) render(); });
     }
 
-    @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; Metronome.stop(); }
+    @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; Metronome.stop(); MelodyPlayer.stop(); }
 
     @Override protected void onResume() {
         super.onResume();
