@@ -17,10 +17,17 @@ final class StaffRender {
     private static final int BOTTOM_STEP = 30, MID_STEP = 34;   // mi4 (ligne du bas) et si4 (ligne du milieu)
 
     /** Largeur horizontale d'une note, selon sa durée (espace s). */
-    private static float noteW(double beats, float s) { return s * (float) (1.9 + 1.6 * Math.sqrt(beats)); }
+    private static float noteW(double beats, float s) { return s * (float) (1.5 + 1.9 * Math.sqrt(beats)); }
 
     /** Dessine (ou mesure) les notes sur une largeur donnée ; retourne la hauteur utilisée. */
     static float draw(Canvas cv, Paint pt, float width, float s, List<Notation.Note> notes, int fifths, int color) {
+        return draw(cv, pt, width, s, notes, fifths, color, null);
+    }
+
+    /** slurs : liaisons (paires {première note, dernière note}), ou null. Si une mesure est trop large pour la largeur, la portée entière est réduite (jusqu'à 55 %) plutôt que rognée. */
+    static float draw(Canvas cv, Paint pt, float width, float s, List<Notation.Note> notes, int fifths, int color, List<int[]> slurs) {
+        float fit = fitFactor(width, s, notes, fifths);
+        if (fit < 1f) s *= fit;
         List<List<Notation.Note>> ms = Notation.measures(notes);
         float clefW = 3.6f * s, keyW = Math.abs(fifths) * 1.05f * s + (fifths != 0 ? 0.8f * s : 0), head = 0.4f * s + clefW + keyW;
         float padL = 1.0f * s, padR = 0.8f * s;
@@ -44,6 +51,9 @@ final class StaffRender {
         if (!cur.isEmpty()) sys.add(cur);
         float sysH = 11.6f * s, y0 = 0;
         if (cv == null) return sys.size() * sysH;
+        float[] gx = new float[notes.size()], gy = new float[notes.size()];
+        int[] gs = new int[notes.size()];
+        int base = 0;
         for (int si = 0; si < sys.size(); si++) {
             List<Integer> row = sys.get(si);
             float top = y0 + 3.6f * s, x = 0.4f * s;
@@ -58,14 +68,45 @@ final class StaffRender {
             for (int ri = 0; ri < row.size(); ri++) {
                 int mi = row.get(ri);
                 float w = mw[mi] * k;
-                measure(cv, pt, color, ms.get(mi), acc[mi], mx, w, top, s, padL * k, k);
+                measure(cv, pt, color, ms.get(mi), acc[mi], mx, w, top, s, padL * k, k, gx, gy, gs, base, si);
+                base += ms.get(mi).size();
                 mx += w;
                 boolean last = si == sys.size() - 1 && ri == row.size() - 1 && mi == ms.size() - 1;
                 bar(cv, pt, color, mx, top, s, last);
             }
             y0 += sysH;
         }
+        if (slurs != null) for (int[] sl : slurs) drawSlur(cv, pt, color, notes, sl[0], sl[1], gx, gy, gs, s);
         return sys.size() * sysH;
+    }
+
+    /** Facteur de réduction (au plus 1, au moins 0,55) pour que la plus large mesure tienne dans la largeur. */
+    static float fitFactor(float width, float s, List<Notation.Note> notes, int fifths) {
+        List<List<Notation.Note>> ms = Notation.measures(notes);
+        float head = 0.4f * s + 3.6f * s + Math.abs(fifths) * 1.05f * s + (fifths != 0 ? 0.8f * s : 0), pad = 1.8f * s, worst = 0;
+        for (List<Notation.Note> m : ms) {
+            int[] acc = Notation.accidentals(m, fifths);
+            float w = pad;
+            for (int j = 0; j < m.size(); j++) w += noteW(m.get(j).beats, s) + (acc[j] != 2 ? 1.2f * s : 0);
+            worst = Math.max(worst, w);
+        }
+        float need = head + worst + 0.8f * s, have = width;
+        return need <= have ? 1f : Math.max(0.55f, have / need);
+    }
+
+    private static void drawSlur(Canvas cv, Paint pt, int color, List<Notation.Note> notes, int a, int b, float[] gx, float[] gy, int[] gs, float s) {
+        if (a < 0 || b >= notes.size() || a >= b || gs[a] != gs[b]) return;   // une liaison à cheval sur deux lignes n'est pas dessinée
+        double avg = 0;
+        float ymin = Float.MAX_VALUE, ymax = -Float.MAX_VALUE;
+        for (int i = a; i <= b; i++) { avg += notes.get(i).step; ymin = Math.min(ymin, gy[i]); ymax = Math.max(ymax, gy[i]); }
+        avg /= (b - a + 1);
+        boolean below = avg < MID_STEP;   // hampes vers le haut : la liaison passe côté têtes, sous les notes
+        float y = below ? ymax + 0.9f * s : ymin - 0.9f * s, dir = below ? 1 : -1;
+        stroke(pt, color, Math.max(1.4f, s * 0.15f));
+        Path p = new Path();
+        p.moveTo(gx[a], y);
+        p.quadTo((gx[a] + gx[b]) / 2f, y + dir * 1.9f * s, gx[b], y);
+        cv.drawPath(p, pt);
     }
 
     private static float yOf(int step, float top, float s) { return top + 4 * s - (step - BOTTOM_STEP) * s / 2f; }
@@ -84,23 +125,22 @@ final class StaffRender {
         if (last) { stroke(pt, color, s * 0.3f); cv.drawLine(x + 0.45f * s, top, x + 0.45f * s, top + 4 * s, pt); }
     }
 
-    /** Clé de sol : hampe, boucle autour de la ligne du sol, crochet du bas. */
+    /** Clé de sol : hook du bas, hampe, boucle du haut, grande boucle autour de la ligne du sol (courbes de Bézier), point au centre. */
     private static void clef(Canvas cv, Paint pt, int color, float x, float top, float s) {
-        stroke(pt, color, Math.max(1.4f, s * 0.14f));
+        stroke(pt, color, Math.max(1.5f, s * 0.15f));
         Path p = new Path();
-        // du crochet du bas, vers le haut le long de la hampe, boucle du haut, puis grande boucle autour du sol
-        p.moveTo(x + 0.2f * s, top + 5.3f * s);
-        p.quadTo(x + 0.5f * s, top + 6.0f * s, x + 1.2f * s, top + 5.5f * s);
-        p.quadTo(x + 1.7f * s, top + 5.0f * s, x + 1.4f * s, top + 4.3f * s);
-        p.lineTo(x + 1.0f * s, top - 0.6f * s);
-        p.quadTo(x + 0.9f * s, top - 1.7f * s, x + 1.6f * s, top - 1.5f * s);
-        p.quadTo(x + 2.0f * s, top - 0.8f * s, x + 1.4f * s, top + 0.9f * s);
-        p.lineTo(x + 0.9f * s, top + 3.5f * s);
-        p.quadTo(x + 0.2f * s, top + 4.0f * s, x + 0.2f * s, top + 2.8f * s);
-        p.quadTo(x + 0.3f * s, top + 1.9f * s, x + 1.3f * s, top + 2.2f * s);
-        p.quadTo(x + 2.2f * s, top + 2.6f * s, x + 1.8f * s, top + 3.6f * s);
-        p.quadTo(x + 1.4f * s, top + 4.2f * s, x + 0.8f * s, top + 3.9f * s);
+        p.moveTo(x + 0.55f * s, top + 5.55f * s);
+        p.cubicTo(x + 0.55f * s, top + 6.25f * s, x + 1.35f * s, top + 6.45f * s, x + 1.65f * s, top + 5.8f * s);
+        p.cubicTo(x + 1.85f * s, top + 5.35f * s, x + 1.75f * s, top + 4.6f * s, x + 1.65f * s, top + 4.0f * s);
+        p.cubicTo(x + 1.45f * s, top + 2.5f * s, x + 1.30f * s, top + 0.8f * s, x + 1.25f * s, top - 0.6f * s);
+        p.cubicTo(x + 1.2f * s, top - 1.8f * s, x + 1.9f * s, top - 2.5f * s, x + 2.4f * s, top - 1.9f * s);
+        p.cubicTo(x + 2.9f * s, top - 1.3f * s, x + 2.4f * s, top + 0.1f * s, x + 1.4f * s, top + 1.2f * s);
+        p.cubicTo(x + 0.2f * s, top + 2.4f * s, x + 0.0f * s, top + 3.6f * s, x + 0.8f * s, top + 4.1f * s);
+        p.cubicTo(x + 1.6f * s, top + 4.6f * s, x + 2.6f * s, top + 4.0f * s, x + 2.5f * s, top + 3.1f * s);
+        p.cubicTo(x + 2.4f * s, top + 2.3f * s, x + 1.3f * s, top + 2.0f * s, x + 0.95f * s, top + 2.7f * s);
         cv.drawPath(p, pt);
+        fill(pt, color);
+        cv.drawCircle(x + 1.2f * s, top + 3.0f * s, 0.3f * s, pt);
     }
 
     private static final int[] SHARP_STEPS = {38, 35, 39, 36, 33, 37, 34}, FLAT_STEPS = {34, 37, 33, 36, 32, 35, 31};   // fa do sol ré la mi si ; si mi la ré sol do fa
@@ -153,7 +193,7 @@ final class StaffRender {
     private static boolean dotted(double beats) { return Math.abs(beats - 1.5) < 1e-9 || Math.abs(beats - 0.75) < 1e-9 || Math.abs(beats - 3) < 1e-9; }
     private static double base(double beats) { return dotted(beats) ? beats / 1.5 : beats; }
 
-    private static void measure(Canvas cv, Paint pt, int color, List<Notation.Note> m, int[] acc, float mx, float w, float top, float s, float padL, float k) {
+    private static void measure(Canvas cv, Paint pt, int color, List<Notation.Note> m, int[] acc, float mx, float w, float top, float s, float padL, float k, float[] gx, float[] gy, int[] gs, int base, int sysIdx) {
         int n = m.size();
         float[] nx = new float[n], hy = new float[n];
         float x = mx + padL;
@@ -162,6 +202,7 @@ final class StaffRender {
             if (acc[i] != 2) x += 1.2f * s;
             nx[i] = x + 0.62f * s;
             hy[i] = yOf(nt.step, top, s);
+            gx[base + i] = nx[i]; gy[base + i] = hy[i]; gs[base + i] = sysIdx;
             x += noteW(nt.beats, s) * k;
         }
         // groupes de croches : notes consécutives de moins d'un temps dans le même temps de la mesure

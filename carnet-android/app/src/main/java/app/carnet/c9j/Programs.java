@@ -67,23 +67,29 @@ final class Programs {
         return builtinSenior;
     }
 
-    /** Programme de saxophone : trois macro-cycles de huit semaines (deux méso-cycles de quatre semaines chacun), cinq séances par semaine (A, B, C), contenu calculé par Music. */
-    static final String JSON_SAX = """
-        {"id":"sax","name":"Saxophone : reprise en trois macro-cycles","v":1,"kind":"music","weekAligned":true,
-         "needs":[],
-         "micro":{"label":"Semaine","days":["J1","J2","J3","J4","J5","J6","J7"]},
-         "meso":{"label":"Méso-cycle","order":["w1","w2","w3","w4"]},
-         "microTypes":{
-           "w1":{"name":"Semaine 1","cardio":"none"},"w2":{"name":"Semaine 2","cardio":"none"},
-           "w3":{"name":"Semaine 3","cardio":"none"},"w4":{"name":"Semaine 4 (allégée)","cardio":"none"}},
-         "cardio":{},
-         "sessions":{"J1":"A","J2":"B","J4":"C","J5":"B","J6":"C"},
-         "sessionDefs":{
-           "A":{"name":"Son et souffle","ex":["long","overtone","tongue","tune","scale","piece"]},
-           "B":{"name":"Gammes et arpèges","ex":["long","scale","arp","tune","blues","tongue","piece"]},
-           "C":{"name":"Rythme et morceaux","ex":["long","tongue","tune","transcribe","playalong","piece","record"]}},
-         "pause":{"restartIds":["w1"],"recupOrder":["w1","w2","w3","w4"]}}
-        """;
+    /** Programme de saxophone : un seul plan de 24 semaines (3 macro-cycles de 8 semaines, chacun de 2 méso-cycles de 4 semaines), cinq séances par semaine (A, B, C), contenu calculé par Music. */
+    static final String JSON_SAX = buildSax();
+
+    private static String buildSax() {
+        StringBuilder order = new StringBuilder(), types = new StringBuilder();
+        for (int w = 1; w <= 24; w++) {
+            if (w > 1) { order.append(','); types.append(','); }
+            order.append("\"w").append(w).append("\"");
+            types.append("\"w").append(w).append("\":{\"name\":\"Semaine ").append(w).append(w % 4 == 0 ? " (allégée)" : "").append("\",\"cardio\":\"none\"}");
+        }
+        return "{\"id\":\"sax\",\"name\":\"Saxophone : reprise en trois macro-cycles\",\"v\":2,\"kind\":\"music\",\"weekAligned\":true,"
+            + "\"needs\":[],"
+            + "\"micro\":{\"label\":\"Semaine\",\"days\":[\"J1\",\"J2\",\"J3\",\"J4\",\"J5\",\"J6\",\"J7\"]},"
+            + "\"meso\":{\"label\":\"Méso-cycle\",\"order\":[" + order + "]},"
+            + "\"microTypes\":{" + types + "},"
+            + "\"cardio\":{},"
+            + "\"sessions\":{\"J1\":\"A\",\"J2\":\"B\",\"J4\":\"C\",\"J5\":\"B\",\"J6\":\"C\"},"
+            + "\"sessionDefs\":{"
+            + "\"A\":{\"name\":\"Son et souffle\",\"ex\":[\"long\",\"overtone\",\"tongue\",\"tune\",\"scale\",\"piece\"]},"
+            + "\"B\":{\"name\":\"Gammes et arpèges\",\"ex\":[\"long\",\"scale\",\"arp\",\"tune\",\"blues\",\"tongue\",\"piece\"]},"
+            + "\"C\":{\"name\":\"Rythme et morceaux\",\"ex\":[\"long\",\"tongue\",\"tune\",\"transcribe\",\"playalong\",\"piece\",\"record\"]}},"
+            + "\"pause\":{\"restartIds\":[\"w1\"],\"recupOrder\":[\"w1\",\"w2\",\"w3\",\"w4\"]}}";
+    }
 
     private static Program builtinSax;
 

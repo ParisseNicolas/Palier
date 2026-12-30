@@ -16,10 +16,13 @@ final class Pause {
     static final String[] TYPES_WEEK = {"shift", "recup"};
     static final String[] LABELS_WEEK = {"Décaler le plan de semaines entières", "Nouveau méso-cycle dès la semaine 1"};
 
-    static String[] types(Rules R) { return R.prog().weekAligned() ? TYPES_WEEK : TYPES; }
-    static String[] labels(Rules R) { return R.prog().weekAligned() ? LABELS_WEEK : LABELS; }
+    static final String[] TYPES_MUSIC = {"shift"};
+    static final String[] LABELS_MUSIC = {"Décaler le plan de semaines entières"};
 
-    static String defaultType(Rules R, int n) { return R.prog().weekAligned() ? (n <= 28 ? "shift" : "recup") : defaultType(n); }
+    static String[] types(Rules R) { return R.prog().isMusic() ? TYPES_MUSIC : R.prog().weekAligned() ? TYPES_WEEK : TYPES; }
+    static String[] labels(Rules R) { return R.prog().isMusic() ? LABELS_MUSIC : R.prog().weekAligned() ? LABELS_WEEK : LABELS; }
+
+    static String defaultType(Rules R, int n) { return R.prog().isMusic() ? "shift" : R.prog().weekAligned() ? (n <= 28 ? "shift" : "recup") : defaultType(n); }
 
     static String defaultType(int n) { return n <= 7 ? "shift" : n <= 14 ? "cycleJ1" : n <= 28 ? "back" : "recup"; }
 

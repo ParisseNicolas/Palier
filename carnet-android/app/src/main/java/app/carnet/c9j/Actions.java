@@ -512,7 +512,7 @@ final class Actions {
 
     private Map<String, Object> musicObj() { return obj("music"); }
 
-    /** Enregistre une séance de saxophone. ids, mins, oks : un élément par bloc (minutes prévues, fait ou passé). Retourne le conseil (vide si rien à dire). */
+    /** Enregistre une séance de saxophone et ajuste les séances suivantes selon l'état des lèvres. Retourne le texte de l'ajustement. */
     String saveMusic(int c, String d, String code, List<String> ids, List<Integer> mins, List<Boolean> oks, String effort) {
         Map<String, Object> lg = ensureLog(c, d, "s");
         List<Object> items = new ArrayList<>();
@@ -526,24 +526,54 @@ final class Actions {
         lg.put("week", (double) sg.week);
         lg.put("done", true);
         lg.put("date", today());
-        Map<String, Object> ef = Rules.m(musicObj().get("efforts"));
-        if (ef == null) { ef = new LinkedHashMap<>(); musicObj().put("efforts", ef); }
-        List<Object> h = Rules.l(ef.get(code));
-        if (h == null) { h = new ArrayList<>(); ef.put(code, h); }
-        h.add(effort);
-        while (h.size() > 6) h.remove(0);
-        List<String> hs = new ArrayList<>();
-        for (Object x : h) hs.add(String.valueOf(x));
-        return Music.advice(hs);
+        Map<String, Object> mu = musicObj();
+        List<Object> rec = Rules.l(mu.get("recent"));
+        if (rec == null) { rec = new ArrayList<>(); mu.put("recent", rec); }
+        List<String> recent = new ArrayList<>();
+        for (Object x : rec) recent.add(String.valueOf(x));
+        int delta = R.musicDelta(), er = (int) Math.max(0, Rules.fin(Rules.num(mu.get("easyRun"))) ? Rules.num(mu.get("easyRun")) : 0);
+        Music.Adjust adj = Music.adjust(recent, effort, delta, er);
+        lg.put("adj", adj.text);
+        lg.put("dDelta", (double) (adj.delta - delta));
+        lg.put("prevEasy", (double) er);
+        mu.put("delta", (double) adj.delta);
+        mu.put("easyRun", (double) adj.easyRun);
+        rec.add(effort);
+        while (rec.size() > 6) rec.remove(0);
+        if (adj.rest) {
+            int p = c * R.microLen() + R.prog().dayIndex(d) + 1;
+            addGap(p);
+            lg.put("restAt", (double) p);
+        }
+        return adj.text;
     }
 
-    /** Rouvre une séance de saxophone faite : journal supprimé, dernière notation retirée. */
+    private void addGap(int p) {
+        Map<String, Object> pl = R.plan();
+        List<Object> g = Rules.l(pl.get("gaps"));
+        if (g == null) { g = new ArrayList<>(); pl.put("gaps", g); }
+        g.add((double) p);
+    }
+
+    private void removeGap(int p) {
+        List<Object> g = Rules.l(R.plan().get("gaps"));
+        if (g == null) return;
+        for (int i = 0; i < g.size(); i++) if ((int) Rules.num(g.get(i)) == p) { g.remove(i); return; }
+    }
+
+    /** Rouvre une séance de saxophone faite : journal supprimé, ajustement de durée et jour de repos annulés. */
     void reopenMusic(int c, String d) {
         Map<String, Object> lg = Rules.m(obj("logs").get(R.lk(c, d, "s")));
         if (lg != null) {
-            Map<String, Object> ef = Rules.m(musicObj().get("efforts"));
-            List<Object> h = ef == null ? null : Rules.l(ef.get(String.valueOf(lg.get("code"))));
-            if (h != null && !h.isEmpty() && String.valueOf(h.get(h.size() - 1)).equals(String.valueOf(lg.get("effort")))) h.remove(h.size() - 1);
+            Map<String, Object> mu = musicObj();
+            double dd = Rules.num(lg.get("dDelta"));
+            if (Rules.fin(dd)) mu.put("delta", (double) (R.musicDelta() - (int) dd));
+            double pe = Rules.num(lg.get("prevEasy"));
+            if (Rules.fin(pe)) mu.put("easyRun", pe);
+            List<Object> rec = Rules.l(mu.get("recent"));
+            if (rec != null && !rec.isEmpty()) rec.remove(rec.size() - 1);
+            double ra = Rules.num(lg.get("restAt"));
+            if (Rules.fin(ra)) removeGap((int) ra);
         }
         obj("logs").remove(R.lk(c, d, "s"));
     }

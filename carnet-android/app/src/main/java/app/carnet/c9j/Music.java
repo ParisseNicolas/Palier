@@ -32,12 +32,15 @@ final class Music {
         String sub() { return "Méso-cycle " + meso + " sur 2, semaine " + week + " sur 4" + (light() ? " (allégée)" : ""); }
     }
 
-    /** archived : nombre de plans « sax » déjà archivés ; c : indice de la semaine dans le plan courant (0 à 3). Au-delà de six plans, le dernier méso-cycle se répète. */
-    static Stage stageOf(int archived, int c) {
-        int a = Math.max(0, archived), w = Math.max(0, Math.min(3, c)) + 1;
-        if (a >= 6) return new Stage(3, 2, w, true);
-        return new Stage(a / 2 + 1, a % 2 + 1, w, false);
+    /** g : indice de semaine depuis le début du programme (0 à 23). Au-delà, le dernier méso-cycle se répète. */
+    static Stage stageOfWeek(int g) {
+        int x = Math.max(0, g), w = x % 4 + 1;
+        if (x >= 24) return new Stage(3, 2, w, true);
+        return new Stage(x / 8 + 1, (x % 8) / 4 + 1, w, false);
     }
+
+    /** Ancienne forme (version 6.0, un plan de 4 semaines par méso-cycle) : archived plans terminés, c semaine du plan courant. */
+    static Stage stageOf(int archived, int c) { return stageOfWeek(4 * Math.max(0, archived) + Math.max(0, Math.min(3, c))); }
 
     /** Minutes de séance par macro, méso, semaine (JUGEMENT). Les semaines 4 sont allégées. */
     private static final int[][][] TOTAL = {
@@ -46,6 +49,9 @@ final class Music {
         {{40, 40, 45, 30}, {45, 45, 45, 30}}};
 
     static int totalMinutes(Stage s) { return TOTAL[s.macro - 1][s.meso - 1][s.week - 1]; }
+
+    /** Durée de la séance après ajustement selon la fatigue (au moins 10 minutes). */
+    static int totalMinutes(Stage s, int delta) { return Math.max(10, totalMinutes(s) + delta); }
 
     /** Blocs de chaque séance et poids relatif (« @1 » : seulement au méso-cycle 1, « @2 » : seulement au méso-cycle 2). */
     private static final String[][] WEIGHTS = {
@@ -62,7 +68,9 @@ final class Music {
     }
 
     /** Blocs d'une séance (A, B ou C) à ce stade, avec leurs minutes ; la somme égale la durée totale de la semaine. */
-    static List<Item> blocks(Stage s, String code) {
+    static List<Item> blocks(Stage s, String code) { return blocks(s, code, 0); }
+
+    static List<Item> blocks(Stage s, String code, int delta) {
         int ci = -1;
         for (int i = 0; i < CODES.length; i++) if (CODES[i].equals(code)) ci = i;
         List<Item> out = new ArrayList<>();
@@ -79,7 +87,7 @@ final class Music {
             ids.add(kv[0]);
             ws.add(Integer.parseInt(kv[1]));
         }
-        int[] m = allocate(totalMinutes(s), ws);
+        int[] m = allocate(totalMinutes(s, delta), ws);
         for (int i = 0; i < ids.size(); i++) out.add(new Item(ids.get(i), m[i]));
         return out;
     }
@@ -110,8 +118,8 @@ final class Music {
     private static final Map<String, Block> LIB = new LinkedHashMap<>();
     private static void add(String id, String name, String how) { LIB.put(id, new Block(id, name, how)); }
     static {
-        add("long", "Sons longs", "Tiens chaque note 8 à 10 secondes, souffle égal du début à la fin, son stable. Arrête-toi avant que les lèvres tremblent. Commence doucement, sans forcer.");
-        add("overtone", "Harmoniques", "Garde le même doigté (si♭ grave écrit) et change seulement le souffle et la position de la langue pour faire sonner la note plus aiguë. Doigtés à confirmer avec un professeur (JUGEMENT).");
+        add("long", "Sons longs", "Lance le métronome (60) et tiens chaque note 8 temps, c'est-à-dire deux rondes de 4 temps : compte 1 2 3 4, 1 2 3 4 dans ta tête. Souffle égal du début à la fin, son stable. Arrête-toi avant que les lèvres tremblent.");
+        add("overtone", "Harmoniques", "Avec le métronome à 60, tiens chaque note 8 temps. Garde le même doigté (si♭ grave écrit) et change seulement le souffle et la position de la langue pour faire sonner la note plus aiguë. Doigtés à confirmer avec un professeur (JUGEMENT).");
         add("tongue", "Articulation", "Répète la note en la détachant avec la langue (ta ta ta), puis lie-la sans langue. Régulier, au métronome. La langue touche l'anche du bout, sans mordre.");
         add("tune", "Air simple", "Joue l'air en entier, lentement, avec un son tenu. Si tu te trompes, reprends la mesure seule puis la phrase.");
         add("scale", "Gamme", "Monte puis descends la gamme au métronome, sans à-coup. Quand elle est propre, accélère de 4 battements par minute.");
@@ -155,6 +163,13 @@ final class Music {
         return start + 2 * Math.max(0, w);
     }
 
+    /** Tempo du métronome proposé pour un bloc : 60 fixe pour les notes tenues, tempo du jeu avec accompagnement, sinon tempo de travail. */
+    static int blockBpm(Stage s, String blockId) {
+        if ("long".equals(blockId) || "overtone".equals(blockId)) return 60;
+        if ("playalong".equals(blockId)) return playBpm(s);
+        return bpm(s);
+    }
+
     /** Tempo d'un jeu avec accompagnement : 100 à 107 au macro-cycle 2, 120 à 127 au macro-cycle 3 (JUGEMENT, à ajuster au morceau). */
     static int playBpm(Stage s) {
         int idx = (s.meso - 1) * 4 + s.week - 1;
@@ -169,7 +184,10 @@ final class Music {
         final String title;
         final List<Notation.Note> notes;
         final int fifths;
-        Staff(String title, List<Notation.Note> notes, int fifths) { this.title = title; this.notes = notes; this.fifths = fifths; }
+        /** Liaisons : paires {première note, dernière note} (indices dans la liste des notes). */
+        final List<int[]> slurs;
+        Staff(String title, List<Notation.Note> notes, int fifths) { this(title, notes, fifths, new ArrayList<int[]>()); }
+        Staff(String title, List<Notation.Note> notes, int fifths, List<int[]> slurs) { this.title = title; this.notes = notes; this.fifths = fifths; this.slurs = slurs; }
     }
 
     private static int[] longSet(Stage s) {
@@ -194,7 +212,11 @@ final class Music {
                 break;
             case "tongue": {
                 int letter = s.macro == 1 ? 4 : 2;
-                out.add(new Staff(s.macro == 1 ? "Notes répétées, croches" : "Notes répétées, doubles croches", Notation.repeated(4, letter, 2, s.macro == 1 ? 0.5 : 0.25), 0));
+                double u = s.macro == 1 ? 0.5 : 0.25;
+                int per = (int) Math.round(4 / u);
+                List<int[]> sl = new ArrayList<>();
+                for (int a = per; a < 2 * per; a += 4) sl.add(new int[]{a, a + 3});
+                out.add(new Staff("Mesure 1 : chaque note à la langue. Mesure 2 : liée par groupes de 4 (une seule attaque, la langue ne touche plus l'anche)", Notation.repeated(4, letter, 2, u), 0, sl));
                 break;
             }
             case "scale": {
@@ -225,20 +247,50 @@ final class Music {
         return out;
     }
 
-    /* ---------- conseil après la séance ---------- */
+    /* ---------- ajustement selon la fatigue ---------- */
     static final String EASY = "facile", OK = "bien", HARD = "dur";
 
-    /** Conseil d'après les deux dernières notations de l'état des lèvres (la plus récente en dernier) ; chaîne vide s'il n'y a rien à dire. */
-    static String advice(List<String> efforts) {
-        int n = efforts == null ? 0 : efforts.size();
-        if (n < 2) return "";
-        String a = efforts.get(n - 1), b = efforts.get(n - 2);
-        if (HARD.equals(a) && HARD.equals(b)) return "Deux séances de suite avec les lèvres fatiguées. Raccourcis la prochaine de 5 minutes ou prends un jour de repos.";
-        if (EASY.equals(a) && EASY.equals(b)) return "Deux séances faciles de suite. Tu peux ajouter 5 minutes de gammes si tu veux, le plan reste valable.";
-        return "";
+    /** Résultat de la notation de l'état des lèvres. */
+    static final class Adjust {
+        int delta, easyRun;
+        boolean rest;
+        String text = "";
+    }
+
+    static final int STEP = 5, LIMIT = 10;
+
+    /**
+     * Règles (JUGEMENT) : « fatiguées » retire 5 minutes aux séances suivantes (jusqu'à -10) ; si la fatigue persiste malgré la réduction
+     * (deux « fatiguées » de suite, ou déjà à -10), un jour de repos est inséré et les séances suivantes sont décalées d'un jour.
+     * Deux « fraîches » de suite ajoutent 5 minutes (jusqu'à +10). « Correctes » ne change rien.
+     * recent : notations précédentes, la plus ancienne en premier, SANS la nouvelle ; delta et easyRun : valeurs avant la notation.
+     */
+    static Adjust adjust(List<String> recent, String effort, int delta, int easyRun) {
+        Adjust r = new Adjust();
+        r.delta = delta; r.easyRun = 0;
+        String prev = recent == null || recent.isEmpty() ? "" : recent.get(recent.size() - 1);
+        if (HARD.equals(effort)) {
+            if (HARD.equals(prev) || delta <= -LIMIT) {
+                r.rest = true;
+                r.text = "Fatigue qui persiste malgré la réduction : un jour de repos est ajouté demain, les séances suivantes sont décalées d'un jour.";
+            } else {
+                r.delta = delta - STEP;
+                r.text = "Lèvres fatiguées : " + STEP + " minutes de moins sur les prochaines séances.";
+            }
+        } else if (EASY.equals(effort)) {
+            r.easyRun = easyRun + 1;
+            if (r.easyRun >= 2) {
+                r.easyRun = 0;
+                if (delta < LIMIT) { r.delta = delta + STEP; r.text = "Deux séances fraîches de suite : " + STEP + " minutes de plus sur les prochaines séances."; }
+                else r.text = "Lèvres fraîches. Tu es déjà à +" + LIMIT + " minutes, la durée n'augmente plus.";
+            } else r.text = "Lèvres fraîches. Une deuxième séance fraîche de suite ajoutera " + STEP + " minutes.";
+        } else r.text = "Lèvres correctes : la durée des prochaines séances ne change pas.";
+        return r;
     }
 
     static String effortText(String e) { return EASY.equals(e) ? "Lèvres fraîches" : HARD.equals(e) ? "Lèvres fatiguées" : "Lèvres correctes"; }
+
+    static String deltaText(int d) { return d == 0 ? "" : (d > 0 ? "+" : "−") + Math.abs(d) + " min par séance (fatigue)"; }
 
     /** Texte du bilan de la semaine 4 du premier méso-cycle (falsifieur du plan). */
     static String checkpoint(Stage s) {

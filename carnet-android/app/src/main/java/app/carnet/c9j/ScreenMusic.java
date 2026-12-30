@@ -40,7 +40,7 @@ final class ScreenMusic {
 
     private static String fmt(long ms) { long s = Math.max(0, (ms + 999) / 1000); return String.format(java.util.Locale.FRANCE, "%d:%02d", s / 60, s % 60); }
 
-    private static boolean metro(String id) { return !("long".equals(id) || "overtone".equals(id) || "transcribe".equals(id) || "record".equals(id)); }
+    private static boolean metro(String id) { return !("transcribe".equals(id) || "record".equals(id)); }
 
     static View card(final Host h, final int c, final String d) {
         final Ui ui = h.ui();
@@ -55,7 +55,8 @@ final class ScreenMusic {
         final Music.Stage sg = R.musicStage(c);
         String sk = c + "|" + d;
         if (!sk.equals(key)) { resetUi(); key = sk; }
-        final List<Music.Item> items = Music.blocks(sg, code);
+        final int delta = R.musicDelta();
+        final List<Music.Item> items = Music.blocks(sg, code, delta);
         final int n = items.size();
         while (oks.size() < n) oks.add(Boolean.FALSE);
         Map<String, Object> lg = R.getLog(c, d, "s");
@@ -71,16 +72,18 @@ final class ScreenMusic {
                 boolean ok = Rules.truthy(Rules.get(it, "ok"));
                 ui.add(p, ui.text((ok ? "✓ " : "– ") + b.name + " · " + Rules.fmt(Rules.num(Rules.get(it, "min"))) + " min", 15, ok ? ui.fg : ui.muted, false));
             }
-            List<String> hist = efforts(h.state(), code);
-            String adv = Music.advice(hist);
-            if (!adv.isEmpty()) ui.add(p, ui.banner("warn", adv));
+            Object adj = lg.get("adj");
+            if (adj instanceof String && !((String) adj).isEmpty()) ui.add(p, ui.banner("info", (String) adj));
             ui.add(p, ui.armed("Rouvrir la séance", "Confirmer : refaire la séance", "plain", () -> { A.reopenMusic(c, d); resetUi(); h.changed(); h.render(); }));
             return p;
         }
 
         if (step < 0) {
             LinearLayout p = ui.panel(title, sg.title() + " · " + sg.sub());
-            int total = Music.totalMinutes(sg);
+            int total = Music.totalMinutes(sg, delta);
+            Rules.Pos tp = R.posOf(R.today());
+            if (tp != null && tp.rest) ui.add(p, ui.banner("info", "Aujourd'hui est un jour de repos ajouté après une séance fatigante. Tu peux le garder."));
+            if (delta != 0) ui.add(p, ui.banner("info", "Durée ajustée selon ta fatigue : " + Music.deltaText(delta) + ". Prévu au départ : " + Music.totalMinutes(sg) + " minutes."));
             ui.add(p, ui.text(total + " minutes, tonalité de la semaine : " + Notation.key(Music.keyOf(sg)).name + " majeur", 15, ui.force, true));
             for (int i = 0; i < n; i++) ui.add(p, ui.p((i + 1) + ". " + Music.block(items.get(i).id).name + " · " + items.get(i).minutes + " min"));
             ui.info(p, "Objectif du macro-cycle : " + Music.MACRO_GOALS[sg.macro - 1]);
@@ -96,6 +99,7 @@ final class ScreenMusic {
             curBlock = null;
             Metronome.stop();
             LinearLayout p = ui.panel("Comment sont tes lèvres ?", title);
+            ui.info(p, "Ta réponse règle les prochaines séances : 5 minutes de moins si elles sont fatiguées, 5 de plus après deux séances fraîches de suite. Si la fatigue persiste malgré la réduction, un jour de repos est ajouté et les séances suivantes sont décalées d'un jour (JUGEMENT).");
             ui.add(p, ui.button("Fraîches", "primary", v -> finish(h, c, d, code, items, Music.EASY)));
             ui.add(p, ui.button("Correctes", "plain", v -> finish(h, c, d, code, items, Music.OK)));
             ui.add(p, ui.button("Fatiguées", "plain", v -> finish(h, c, d, code, items, Music.HARD)));
@@ -116,10 +120,10 @@ final class ScreenMusic {
         ui.info(p, b.how);
         for (Music.Staff sf : Music.staves(b.id, sg)) {
             ui.add(p, ui.muted(sf.title));
-            StaffView sv = new StaffView(ui.cx, sf.notes, sf.fifths, ui.fg, ui.dp(9));
+            StaffView sv = new StaffView(ui.cx, sf.notes, sf.fifths, ui.fg, ui.dp(9), sf.slurs);
             ui.add(p, sv);
         }
-        if (metro(b.id)) ui.add(p, metronomeRow(h, b.id, "playalong".equals(b.id) ? Music.playBpm(sg) : Music.bpm(sg)));
+        if (metro(b.id)) ui.add(p, metronomeRow(h, b.id, Music.blockBpm(sg, b.id)));
         if (Music.usesScore(b.id) && !("tune".equals(b.id) && sg.macro == 1)) scorePanel(h, p, b.id);
         LinearLayout nav = ui.hbox();
         View prev = ui.button("◀", "plain", v -> { step = i - 1; h.render(); });
@@ -133,13 +137,6 @@ final class ScreenMusic {
         ui.add(p, done);
         ui.add(p, nav);
         return p;
-    }
-
-    private static List<String> efforts(Map<String, Object> st, String code) {
-        List<String> out = new ArrayList<>();
-        List<Object> l = Rules.l(Rules.get(Rules.get(Rules.get(st, "music"), "efforts"), code));
-        if (l != null) for (Object o : l) out.add(String.valueOf(o));
-        return out;
     }
 
     private static void finish(Host h, int c, String d, String code, List<Music.Item> items, String effort) {

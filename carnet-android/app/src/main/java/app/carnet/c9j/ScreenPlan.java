@@ -69,10 +69,23 @@ final class ScreenPlan {
         final boolean senior = R.prog().hasSessions();
         String last = Rules.addDays((String) plan.get("start"), R.order().size() * R.microLen() - 1);
         Map<String, Object> s = Rules.m(st.get("settings"));
-        LinearLayout pn = ui.panel("Méso-cycle suivant", null);
+        LinearLayout pn = ui.panel(R.prog().isMusic() ? "Programme" : "Méso-cycle suivant", null);
         if (R.prog().isMusic()) {
-            int done = R.archivedCount(Music.PROGRAM);
-            ui.info(pn, "Archive le plan en cours et démarre le méso-cycle suivant : deux méso-cycles forment un macro-cycle, et il y a trois macro-cycles. Plans terminés : " + done + " sur 6. Le plan démarre un lundi.");
+            Rules.Pos tp = R.posOf(R.today());
+            boolean finished = tp != null && tp.after;
+            if (R.order().size() <= 4) {
+                int done = R.archivedCount(Music.PROGRAM);
+                ui.info(pn, "Plan de la version 6.0 : un méso-cycle par plan. Plans terminés : " + done + " sur 6. Termine-le, puis démarre le suivant ; le nouveau plan couvrira les 24 semaines d'un coup.");
+            } else if (finished) ui.info(pn, "Les 24 semaines sont terminées. Archiver le plan permet d'en démarrer un nouveau (par exemple pour refaire le programme).");
+            else {
+                ui.info(pn, "Les 24 semaines du programme sont dans ce plan : pas besoin d'archiver ni de démarrer le suivant.");
+                LinearLayout xr0 = ui.hbox();
+                xr0.setGravity(android.view.Gravity.CENTER);
+                xr0.addView(ui.delX(null, () -> { A.resetPlan(); h.changed(); h.render(); }));
+                ui.add(pn, xr0);
+                root.addView(pn);
+                return root;
+            }
         }
         else if (senior) ui.info(pn, "Archive le plan en cours et démarre un nouveau méso-cycle. Tes niveaux d'exercice sont conservés. Le plan démarre un lundi.");
         else {
@@ -106,12 +119,24 @@ final class ScreenPlan {
         final List<PathView> views = new ArrayList<>();
         List<Object> ord = R.order();
         for (int c = 0; c < ord.size(); c++) {
+            if (R.prog().isMusic() && c % 4 == 0) {
+                Music.Stage ms = R.musicStage(c);
+                if (c % 8 == 0) {
+                    LinearLayout mh = ui.vbox();
+                    mh.addView(ui.text(ms.title(), 20, ui.force, true));
+                    mh.addView(ui.muted(Music.MACRO_GOALS[ms.macro - 1]));
+                    mh.setPadding(0, ui.dp(14), 0, ui.dp(4));
+                    box.addView(mh);
+                }
+                box.addView(ui.text("Méso-cycle " + ms.meso + " sur 2", 16, ui.fg, true));
+            }
             String id = String.valueOf(ord.get(c));
             Map<String, Object> def = Rules.m(Rules.get(h.state().get("cycles"), id));
             StringBuilder sets = new StringBuilder();
             List<Object> setList = def == null ? null : Rules.l(def.get("sets"));
             if (setList != null) for (Object x : setList) { if (sets.length() > 0) sets.append(", "); sets.append(Rules.fmt(Rules.num(Rules.at(x, 0)))).append(" × ").append(Rules.fmt(Rules.num(Rules.at(x, 1)))).append(" %"); }
-            LinearLayout p = ui.panel(R.cname(c), Rules.dshort(R.dayDate(c, R.days()[0])) + " au " + Rules.dshort(R.dayDate(c, R.days()[R.microLen() - 1])) + (sets.length() > 0 ? " · " + sets : ""));
+            String extra = R.prog().isMusic() ? " · " + Music.totalMinutes(R.musicStage(c), R.musicDelta()) + " min par séance" + (R.musicStage(c).meso == 1 && R.musicStage(c).week == 4 && R.musicStage(c).macro == 1 ? " · bilan" : "") : "";
+            LinearLayout p = ui.panel(R.cname(c), Rules.dshort(R.dayDate(c, R.days()[0])) + " au " + Rules.dshort(R.dayDate(c, R.days()[R.microLen() - 1])) + (sets.length() > 0 ? " · " + sets : "") + extra);
             PathView pv = new PathView(ui.cx, ui, all.get(c), (cc, dd) -> {
                 pathSel = new int[]{cc, dd};
                 for (PathView v : views) v.select(cc, dd);

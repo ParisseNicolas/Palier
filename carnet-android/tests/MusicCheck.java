@@ -74,7 +74,29 @@ public class MusicCheck {
         t(tested > 100, "portées testées : " + tested);
         t(Music.totalMinutes(Music.stageOf(0, 0)) == 20 && Music.totalMinutes(Music.stageOf(5, 3)) == 30, "minutes aux bornes");
         t(Music.bluesKey(Music.stageOf(4, 1)).equals("C") || !Music.bluesKey(Music.stageOf(4, 1)).isEmpty(), "tonalité blues");
-        t(Music.advice(Arrays.asList("dur", "dur")).contains("lèvres fatiguées") && Music.advice(Arrays.asList("bien", "dur")).isEmpty() && Music.advice(Arrays.asList("facile", "facile")).contains("faciles"), "conseil");
+        // ajustement selon la fatigue
+        Music.Adjust a1 = Music.adjust(Arrays.<String>asList(), "dur", 0, 0);
+        t(a1.delta == -5 && !a1.rest, "une fatigue : -5 min");
+        Music.Adjust a2 = Music.adjust(Arrays.asList("dur"), "dur", -5, 0);
+        t(a2.rest && a2.delta == -5, "fatigue persistante : jour de repos, durée inchangée");
+        Music.Adjust a3 = Music.adjust(Arrays.asList("bien"), "dur", -10, 0);
+        t(a3.rest && a3.delta == -10, "déjà à -10 : jour de repos");
+        Music.Adjust a4 = Music.adjust(Arrays.<String>asList(), "facile", 0, 0);
+        t(a4.delta == 0 && a4.easyRun == 1, "une fraîche : rien encore");
+        Music.Adjust a5 = Music.adjust(Arrays.asList("facile"), "facile", 0, 1);
+        t(a5.delta == 5 && a5.easyRun == 0, "deux fraîches : +5");
+        t(Music.adjust(Arrays.asList("facile"), "facile", 10, 1).delta == 10, "plafond +10");
+        t(Music.adjust(Arrays.asList("dur"), "bien", -5, 0).delta == -5 && Music.adjust(Arrays.asList("dur"), "bien", -5, 0).easyRun == 0, "correct : rien");
+        t(Music.totalMinutes(Music.stageOf(0, 0), -10) == 10 && Music.totalMinutes(Music.stageOf(0, 0), 5) == 25, "minutes ajustées");
+        for (Music.Item it : Music.blocks(Music.stageOf(5, 3), "C", -10)) t(it.minutes >= 1, "bloc non vide à -10");
+        int sm = 0; for (Music.Item it : Music.blocks(Music.stageOf(3, 1), "B", 5)) sm += it.minutes;
+        t(sm == Music.totalMinutes(Music.stageOf(3, 1), 5), "somme des blocs ajustée");
+        t(Music.stageOfWeek(0).macro == 1 && Music.stageOfWeek(8).macro == 2 && Music.stageOfWeek(8).meso == 1 && Music.stageOfWeek(12).meso == 2 && Music.stageOfWeek(23).macro == 3 && Music.stageOfWeek(24).beyond, "stade par semaine");
+        // liaisons : mesure 2 liée par groupes de 4
+        Music.Staff tg = Music.staves("tongue", Music.stageOf(0, 0)).get(0);
+        t(tg.slurs.size() == 2 && tg.slurs.get(0)[0] == 8 && tg.slurs.get(0)[1] == 11, "liaisons macro 1");
+        t(Music.staves("tongue", Music.stageOf(2, 0)).get(0).slurs.size() == 4, "liaisons macro 2");
+        t(Music.blockBpm(Music.stageOf(0, 0), "long") == 60 && Music.blockBpm(Music.stageOf(2, 0), "playalong") >= 100, "tempos par bloc");
         t(!Music.checkpoint(Music.stageOf(0, 3)).isEmpty() && Music.checkpoint(Music.stageOf(0, 2)).isEmpty(), "bilan semaine 4");
         int[] al = Music.allocate(20, Arrays.asList(2, 1, 3));
         t(al[0] + al[1] + al[2] == 20, "répartition");

@@ -367,13 +367,35 @@ final class Rules {
         return out;
     }
 
-    static final class Pos { boolean before, after; int c, d, i; }
+    static final class Pos { boolean before, after, rest; int c, d, i; }
+
+    /** Jours de repos ajoutés au plan (champ « gaps » du plan) : positions triées ; un repos s'insère juste avant le jour d'indice p, tous les jours suivants sont décalés d'un jour. */
+    List<Integer> gaps() {
+        List<Integer> out = new ArrayList<>();
+        Map<String, Object> p = plan();
+        List<Object> g = p == null ? null : l(p.get("gaps"));
+        if (g != null) for (Object o : g) { double v = num(o); if (fin(v)) out.add((int) v); }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    private int gapsAtOrBefore(int idx) { int n = 0; for (int g : gaps()) if (g <= idx) n++; return n; }
 
     Pos posOf(String date) {
         Map<String, Object> p = plan();
         if (p == null) return null;
-        int i = diffDays((String) p.get("start"), date);
+        int n = diffDays((String) p.get("start"), date);
+        int i = n;
         Pos r = new Pos();
+        if (n >= 0) {
+            List<Integer> gl = gaps();
+            int cnt = 0;
+            for (int k = 0; k < gl.size(); k++) {
+                int slot = gl.get(k) + k;
+                if (slot < n) cnt++; else { if (slot == n) r.rest = true; break; }
+            }
+            i = n - cnt;
+        }
         r.i = i;
         if (i < 0) { r.before = true; return r; }
         int c = Math.floorDiv(i, microLen());
@@ -393,13 +415,17 @@ final class Rules {
         return n;
     }
 
-    /** Stade du programme de saxophone pour la semaine c du plan courant. */
-    Music.Stage musicStage(int c) { return Music.stageOf(archivedCount(Music.PROGRAM), c); }
+    /** Stade du programme de saxophone pour la semaine c du plan courant. Un plan de 24 semaines porte tout le programme ; un ancien plan de 4 semaines (version 6.0) avance d'un méso-cycle par plan archivé. */
+    Music.Stage musicStage(int c) { return Music.stageOfWeek((order().size() <= 4 ? 4 * archivedCount(Music.PROGRAM) : 0) + c); }
+
+    /** Minutes ajoutées ou retirées aux séances de saxophone selon la fatigue (multiple de 5, de -10 à +10). */
+    int musicDelta() { double v = num(get(st.get("music"), "delta")); return fin(v) ? (int) v : 0; }
 
     String lk(int c, String d, String k) { return plan().get("id") + "|" + c + "|" + d + "|" + k; }
     Map<String, Object> getLog(int c, String d, String k) { return m(get(st.get("logs"), lk(c, d, k))); }
     String dayDate(int c, String d) {
-        return addDays((String) plan().get("start"), c * microLen() + prog().dayIndex(d));
+        int idx = c * microLen() + prog().dayIndex(d);
+        return addDays((String) plan().get("start"), idx + gapsAtOrBefore(idx));
     }
 
     String statusLine() {
