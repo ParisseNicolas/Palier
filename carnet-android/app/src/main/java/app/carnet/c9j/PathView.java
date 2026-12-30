@@ -67,7 +67,7 @@ final class PathView extends View {
         if (selC == n.c && selD == n.d) { pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(3)); pt.setColor(ui.fg); cv.drawCircle(x, y, r + ui.dp(6), pt); pt.reset(); pt.setAntiAlias(true); }
         pt.setStyle(Paint.Style.FILL); pt.setColor(fill); cv.drawCircle(x, y, r, pt);
         pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(ui.dp(n.today ? 4 : 2)); pt.setColor(n.today ? ui.force : stroke); cv.drawCircle(x, y, r, pt);
-        String kind = n.hasForce() ? n.lift : n.hasCardio() ? n.sport : n.hasSession() ? "sess" + n.session : "rest";
+        String kind = n.hasForce() ? n.lift : n.hasCardio() ? n.sport : n.hasSession() ? "sess" + (App.get().rules.prog().isMusic() ? "M" : "") + n.session : "rest";
         boolean both = n.hasForce() && n.hasCardio();
         boolean past = n.date.compareTo(today) < 0;
         if (both) {

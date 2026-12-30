@@ -61,7 +61,7 @@ final class ScreenProfil {
         final boolean needForce = R.prog().needs("force"), needCardio = R.prog().needs("cardio");
         if (needForce) ui.add(p0, ui.p((anyMax ? "✓ " : "☐ ") + "Saisir tes maxes de force"));
         if (needCardio) ui.add(p0, ui.p((F != null && Rp != null ? "✓ " : "☐ ") + "Enregistrer une FC max (ci-dessous) et faire des mesures du matin"));
-        else ui.add(p0, ui.p((Rp != null ? "✓ " : "☐ ") + "Faire des mesures de FC de repos le matin"));
+        else if (R.prog().needs("hr")) ui.add(p0, ui.p((Rp != null ? "✓ " : "☐ ") + "Faire des mesures de FC de repos le matin"));
         ui.add(p0, ui.p((R.plan() != null ? "✓ " : "☐ ") + "Initialiser le méso-cycle dans l'onglet Plan"));
         ui.info(p0, "Tout est enregistré sur ce téléphone, dans l'espace privé de l'application. Garde une copie avec la section Sauvegarde, en bas.");
         ui.add(p0, ui.muted("Estimations de forme physique, pas un avis médical."));
@@ -355,7 +355,7 @@ final class ScreenProfil {
         boolean anyMax = false;
         for (String[] l : Actions.LIFTS) if (!Double.isNaN(R.refOf(l[0]))) anyMax = true;
         body.removeAllViews();
-        if ("bodyweight".equals(R.prog().kind())) { note.setText(""); return; }   // pas de charges pour le programme senior
+        if (R.prog().hasSessions()) { note.setText(""); return; }   // pas de charges pour le programme senior
         note.setText(anyMax ? "Séries 1, 2 et 3, en kg" : "Saisis tes maxes pour voir les charges");
         List<View[]> rows = new ArrayList<>();
         final List<String> mids = R.prog().microIds();

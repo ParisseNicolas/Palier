@@ -18,7 +18,7 @@ final class ScreenSeance {
     /** Séances rouvertes par le bouton d'édition (date/mouvement pour la force, date pour le cardio) : la carte est alors en mode édition. Mémoire seulement. */
     private static String editF = "", editC = "", askedF = "", askedC = "";
 
-    static void resetUi() { ScreenSenior.resetUi(); warmKey = ""; warmOpen = false; editF = ""; editC = ""; askedF = ""; askedC = ""; }
+    static void resetUi() { ScreenSenior.resetUi(); ScreenMusic.resetUi(); warmKey = ""; warmOpen = false; editF = ""; editC = ""; askedF = ""; askedC = ""; }
 
     /** Carte de séance : faite = champs verrouillés et bouton d'édition (bulle ronde) en haut à droite ; rouverte = carte teintée « mode édition ». */
     private static View card(Ui ui, LinearLayout p, boolean done, boolean editing, int soft, int accent, Runnable reopen) {
@@ -125,6 +125,7 @@ final class ScreenSeance {
         if (pos != null && !pos.before && !pos.after && (pos.c != c || pos.d != di)) ui.add(ph, ui.button("Aujourd'hui", "small", v -> { h.select(pos.c, pos.d); h.render(); }));
         root.addView(ph);
 
+        if (R.prog().isMusic()) { root.addView(ScreenMusic.card(h, c, d)); return root; }
         if ("bodyweight".equals(R.prog().kind())) { root.addView(ScreenSenior.card(h, c, d)); return root; }
 
         if (lid == null && ("rien".equals(cp.type) || cp.min <= 0)) {

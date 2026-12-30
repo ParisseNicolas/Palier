@@ -310,7 +310,7 @@ final class Actions {
 
     void newMacro(String nextStart) {
         Map<String, Object> p = R.plan();
-        if (!"bodyweight".equals(R.prog().kind())) {
+        if (!R.prog().hasSessions()) {
             Map<String, Object> s = obj("settings");
             for (String[] l : LIFTS) {
                 double m = Rules.num(obj("maxes").get(l[0]));
@@ -508,6 +508,81 @@ final class Actions {
         List<String> hs = new ArrayList<>();
         for (Object x : h) hs.add(String.valueOf(x));
         return Senior.suggest(hs);
+    }
+
+    private Map<String, Object> musicObj() { return obj("music"); }
+
+    /** Enregistre une séance de saxophone. ids, mins, oks : un élément par bloc (minutes prévues, fait ou passé). Retourne le conseil (vide si rien à dire). */
+    String saveMusic(int c, String d, String code, List<String> ids, List<Integer> mins, List<Boolean> oks, String effort) {
+        Map<String, Object> lg = ensureLog(c, d, "s");
+        List<Object> items = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) items.add(o("ex", ids.get(i), "min", (double) (i < mins.size() ? mins.get(i) : 0), "ok", i < oks.size() && oks.get(i)));
+        Music.Stage sg = R.musicStage(c);
+        lg.put("code", code);
+        lg.put("items", items);
+        lg.put("effort", effort);
+        lg.put("macro", (double) sg.macro);
+        lg.put("meso", (double) sg.meso);
+        lg.put("week", (double) sg.week);
+        lg.put("done", true);
+        lg.put("date", today());
+        Map<String, Object> ef = Rules.m(musicObj().get("efforts"));
+        if (ef == null) { ef = new LinkedHashMap<>(); musicObj().put("efforts", ef); }
+        List<Object> h = Rules.l(ef.get(code));
+        if (h == null) { h = new ArrayList<>(); ef.put(code, h); }
+        h.add(effort);
+        while (h.size() > 6) h.remove(0);
+        List<String> hs = new ArrayList<>();
+        for (Object x : h) hs.add(String.valueOf(x));
+        return Music.advice(hs);
+    }
+
+    /** Rouvre une séance de saxophone faite : journal supprimé, dernière notation retirée. */
+    void reopenMusic(int c, String d) {
+        Map<String, Object> lg = Rules.m(obj("logs").get(R.lk(c, d, "s")));
+        if (lg != null) {
+            Map<String, Object> ef = Rules.m(musicObj().get("efforts"));
+            List<Object> h = ef == null ? null : Rules.l(ef.get(String.valueOf(lg.get("code"))));
+            if (h != null && !h.isEmpty() && String.valueOf(h.get(h.size() - 1)).equals(String.valueOf(lg.get("effort")))) h.remove(h.size() - 1);
+        }
+        obj("logs").remove(R.lk(c, d, "s"));
+    }
+
+    /** Partitions importées : liste {id, name, file, kind}. Les fichiers eux-mêmes restent dans l'espace privé de l'application. */
+    List<Object> scores() {
+        Map<String, Object> mu = musicObj();
+        List<Object> l = Rules.l(mu.get("scores"));
+        if (l == null) { l = new ArrayList<>(); mu.put("scores", l); }
+        return l;
+    }
+
+    String addScore(String name, String file, String kind) {
+        String id = Long.toString(nowMillis.getAsLong(), 36);
+        scores().add(o("id", id, "name", name, "file", file, "kind", kind));
+        return id;
+    }
+
+    /** Retire la partition de la liste ; retourne le nom du fichier à effacer, ou null. */
+    String delScore(String id) {
+        String file = null;
+        java.util.Iterator<Object> it = scores().iterator();
+        while (it.hasNext()) { Object x = it.next(); if (id.equals(Rules.get(x, "id"))) { file = String.valueOf(Rules.get(x, "file")); it.remove(); } }
+        Map<String, Object> pick = Rules.m(musicObj().get("pick"));
+        if (pick != null) pick.values().removeIf(v -> id.equals(v));
+        return file;
+    }
+
+    /** Partition retenue pour un bloc (mémorisée), ou null. */
+    String pickedScore(String blockId) {
+        Object v = Rules.get(musicObj().get("pick"), blockId);
+        return v instanceof String ? (String) v : null;
+    }
+
+    void pickScore(String blockId, String scoreId) {
+        Map<String, Object> mu = musicObj();
+        Map<String, Object> pick = Rules.m(mu.get("pick"));
+        if (pick == null) { pick = new LinkedHashMap<>(); mu.put("pick", pick); }
+        if (scoreId == null) pick.remove(blockId); else pick.put(blockId, scoreId);
     }
 
     /** Rouvre une séance senior faite : le journal est supprimé, la dernière notation est retirée de l'historique de la séance. */

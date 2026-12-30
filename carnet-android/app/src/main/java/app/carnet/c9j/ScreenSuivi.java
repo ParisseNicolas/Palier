@@ -172,7 +172,8 @@ final class ScreenSuivi {
             List<Object> items = lg == null ? null : Rules.l(lg.get("items"));
             int okN = 0, tot = items == null ? 0 : items.size();
             if (items != null) for (Object it : items) if (Rules.truthy(Rules.get(it, "ok"))) okN++;
-            t = "Séance " + code + " : " + okN + "/" + tot + " exercices" + (lg != null && lg.get("effort") != null ? ", effort " + ScreenSenior.effortText(String.valueOf(lg.get("effort"))).toLowerCase() : "");
+            boolean mus = R.prog().isMusic();
+            t = "Séance " + code + " : " + okN + "/" + tot + (mus ? " blocs" : " exercices") + (lg != null && lg.get("effort") != null ? (mus ? ", " + Music.effortText(String.valueOf(lg.get("effort"))).toLowerCase() : ", effort " + ScreenSenior.effortText(String.valueOf(lg.get("effort"))).toLowerCase()) : "");
         } else {
             Object m = lg == null ? null : lg.get("minutes");
             t = "Cardio : " + (m == null || "".equals(m) ? "?" : Rules.fmt(Rules.num(m))) + " min";

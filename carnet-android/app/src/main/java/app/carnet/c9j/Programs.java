@@ -67,13 +67,43 @@ final class Programs {
         return builtinSenior;
     }
 
+    /** Programme de saxophone : trois macro-cycles de huit semaines (deux méso-cycles de quatre semaines chacun), cinq séances par semaine (A, B, C), contenu calculé par Music. */
+    static final String JSON_SAX = """
+        {"id":"sax","name":"Saxophone : reprise en trois macro-cycles","v":1,"kind":"music","weekAligned":true,
+         "needs":[],
+         "micro":{"label":"Semaine","days":["J1","J2","J3","J4","J5","J6","J7"]},
+         "meso":{"label":"Méso-cycle","order":["w1","w2","w3","w4"]},
+         "microTypes":{
+           "w1":{"name":"Semaine 1","cardio":"none"},"w2":{"name":"Semaine 2","cardio":"none"},
+           "w3":{"name":"Semaine 3","cardio":"none"},"w4":{"name":"Semaine 4 (allégée)","cardio":"none"}},
+         "cardio":{},
+         "sessions":{"J1":"A","J2":"B","J4":"C","J5":"B","J6":"C"},
+         "sessionDefs":{
+           "A":{"name":"Son et souffle","ex":["long","overtone","tongue","tune","scale","piece"]},
+           "B":{"name":"Gammes et arpèges","ex":["long","scale","arp","tune","blues","tongue","piece"]},
+           "C":{"name":"Rythme et morceaux","ex":["long","tongue","tune","transcribe","playalong","piece","record"]}},
+         "pause":{"restartIds":["w1"],"recupOrder":["w1","w2","w3","w4"]}}
+        """;
+
+    private static Program builtinSax;
+
+    @SuppressWarnings("unchecked")
+    static synchronized Program sax() {
+        if (builtinSax == null) {
+            try { builtinSax = new Program((Map<String, Object>) Json.parse(JSON_SAX)); }
+            catch (Json.ParseError e) { throw new IllegalStateException(e); }
+        }
+        return builtinSax;
+    }
+
     /** Identifiants des programmes intégrés, dans l'ordre d'affichage. */
-    static java.util.List<String> builtinIds() { return java.util.Arrays.asList(DEFAULT, "senior"); }
+    static java.util.List<String> builtinIds() { return java.util.Arrays.asList(DEFAULT, "senior", "sax"); }
 
     /** Programme d'un identifiant : le programme intégré, sinon un programme personnalisé de l'état, sinon le programme intégré. */
     static Program get(Map<String, Object> st, String id) {
         if (id == null || id.equals(DEFAULT)) return builtin();
         if (id.equals("senior")) return senior();
+        if (id.equals("sax")) return sax();
         Map<String, Object> def = Rules.m(Rules.get(st == null ? null : st.get("programs"), id));
         if (def == null) return builtin();
         try { Program p = new Program(def); return p.check() == null ? p : builtin(); }

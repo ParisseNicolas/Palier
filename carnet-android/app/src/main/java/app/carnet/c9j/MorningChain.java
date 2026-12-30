@@ -26,6 +26,7 @@ final class MorningChain {
         List<String> out = new ArrayList<>();
         if (R == null || R.st == null || Data.isEmpty(R.st) || R.plan() == null) return out;
         String today = R.today();
+        if (!R.prog().needsHealth()) return out;   // programme sans donnée de santé (saxophone) : pas de cartes du matin
         if (!handled.contains(SLEEP) && !sleepDone(R) && !today.equals(skip.apply(SLEEP))) out.add(SLEEP);
         if (!handled.contains(HR) && Morning.shouldAutoOpen(R, skip.apply(HR))) out.add(HR);
         if (!handled.contains(WEIGHT) && !weightDone(R) && !today.equals(skip.apply(WEIGHT))) out.add(WEIGHT);

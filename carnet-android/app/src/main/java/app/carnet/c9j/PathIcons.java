@@ -62,6 +62,14 @@ final class PathIcons {
                 poly(cv, pt, 0, 2, 5, 5, 5, 9); break;
             case "sessC":   // haltère
                 line(cv, pt, -8, 0, 8, 0); line(cv, pt, -8, -4, -8, 4); line(cv, pt, -5, -6, -5, 6); line(cv, pt, 5, -6, 5, 6); line(cv, pt, 8, -4, 8, 4); break;
+            case "sessMA":  // son et souffle : note tenue et ondes sonores
+                circ(cv, pt, -6, 7, 3.2f); line(cv, pt, -2.8f, 7, -2.8f, -9); poly(cv, pt, 2, -4, 4.8f, 0, 2, 4); poly(cv, pt, 5.5f, -8, 10, 0, 5.5f, 8); break;
+            case "sessMB":  // gammes : trois notes qui montent
+                circ(cv, pt, -7, 8, 2.6f); line(cv, pt, -4.4f, 8, -4.4f, 0); circ(cv, pt, 0, 2.5f, 2.6f); line(cv, pt, 2.6f, 2.5f, 2.6f, -5.5f);
+                circ(cv, pt, 7, -3, 2.6f); line(cv, pt, 9.6f, -3, 9.6f, -11); break;
+            case "sessMC":  // morceau : deux croches reliées
+                circ(cv, pt, -5.5f, 8, 3); circ(cv, pt, 5.5f, 5.5f, 3); line(cv, pt, -2.5f, 8, -2.5f, -8); line(cv, pt, 8.5f, 5.5f, 8.5f, -10.5f);
+                poly(cv, pt, -2.5f, -8, 8.5f, -10.5f); poly(cv, pt, -2.5f, -4.5f, 8.5f, -7); break;
             case "rest": {
                 pt.setStyle(Paint.Style.FILL);
                 cv.drawCircle(0, 0, 8.5f, pt);

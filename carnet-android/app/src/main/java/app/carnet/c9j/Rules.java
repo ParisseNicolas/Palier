@@ -382,6 +382,20 @@ final class Rules {
         return r;
     }
 
+    /** Nombre de plans archivés d'un programme (le plan archivé d'un programme sans champ « program » est un 5/3/1). */
+    int archivedCount(String progId) {
+        int n = 0;
+        List<Object> a = l(st.get("archive"));
+        if (a != null) for (Object x : a) {
+            Object p = get(x, "program");
+            if (progId.equals(p == null ? Programs.DEFAULT : p)) n++;
+        }
+        return n;
+    }
+
+    /** Stade du programme de saxophone pour la semaine c du plan courant. */
+    Music.Stage musicStage(int c) { return Music.stageOf(archivedCount(Music.PROGRAM), c); }
+
     String lk(int c, String d, String k) { return plan().get("id") + "|" + c + "|" + d + "|" + k; }
     Map<String, Object> getLog(int c, String d, String k) { return m(get(st.get("logs"), lk(c, d, k))); }
     String dayDate(int c, String d) {

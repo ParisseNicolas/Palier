@@ -117,6 +117,12 @@ final class Program {
 
     /** Type de programme : « 531 » (force et cardio) ou « bodyweight » (séances au poids du corps). */
     String kind() { Object o = def.get("kind"); return o instanceof String ? (String) o : "531"; }
+    /** Programme de musique (séances composées par Music). */
+    boolean isMusic() { return "music".equals(kind()); }
+    /** Programme à séances (poids du corps ou musique) plutôt que force et cardio. */
+    boolean hasSessions() { return !"531".equals(kind()); }
+    /** Le programme utilise-t-il les données de santé du matin (sommeil, FC de repos, poids) ? */
+    boolean needsHealth() { return needs("hr") || needs("sleep") || needs("weight"); }
     boolean weekAligned() { return Boolean.TRUE.equals(def.get("weekAligned")); }
 
     /** Code de séance (A, B, C) d'un jour, ou null. */
@@ -142,7 +148,9 @@ final class Program {
             if (dayIndex(d) < 0) return "Une séance est placée sur un jour inconnu : " + d;
             if (!sessionCodes().contains(sessionOf(d))) return "Séance inconnue : " + sessionOf(d);
         }
-        for (String code : sessionCodes()) for (String e : sessionExercises(code)) if (!Exercises.exists(e)) return "Exercice inconnu : " + e;
+        for (String code : sessionCodes()) for (String e : sessionExercises(code)) {
+            if (isMusic() ? !Music.exists(e) : !Exercises.exists(e)) return "Exercice inconnu : " + e;
+        }
         return null;
     }
 

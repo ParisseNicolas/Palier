@@ -20,6 +20,8 @@ interface Host {
     void resetSel();
     void say(String msg);
     void importFile();
+    /** Choisit une partition (PDF ou image) à importer pour le programme de musique. */
+    void importScore();
     void importClipboard();
     void exportFile();
     String mesSel();

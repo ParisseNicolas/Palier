@@ -29,12 +29,13 @@ final class ScreenPlan {
             LinearLayout p = ui.panel("Choisis ton entraînement", null);
             final List<String> pids = Programs.builtinIds();
             for (final String pid : pids) {
-                boolean sen = "bodyweight".equals(Programs.get(st, pid).kind());
+                String pk = Programs.get(st, pid).kind();
+                boolean sen = "bodyweight".equals(pk), mus = "music".equals(pk);
                 ProgramCard card = new ProgramCard(ui,
-                    sen ? "Senior" : "Force et cardio",
-                    sen ? "Force, équilibre, marche. 3 séances par semaine." : "Force 5/3/1 et cardio. Cycles de 9 jours.",
-                    sen ? 0xFF0F3D2C : 0xFF5A2A10, sen ? 0xFF2E8F5B : 0xFFC4561A,
-                    sen ? new String[]{"sessC", "sessB", "sessA"} : new String[]{"velo", "dead", "squat"},
+                    mus ? "Saxophone" : sen ? "Senior" : "Force et cardio",
+                    mus ? "Reprise en trois macro-cycles. 5 séances par semaine, partitions." : sen ? "Force, équilibre, marche. 3 séances par semaine." : "Force 5/3/1 et cardio. Cycles de 9 jours.",
+                    mus ? 0xFF2A1A4A : sen ? 0xFF0F3D2C : 0xFF5A2A10, mus ? 0xFF7A4FD0 : sen ? 0xFF2E8F5B : 0xFFC4561A,
+                    mus ? new String[]{"sessMC", "sessMB", "sessMA"} : sen ? new String[]{"sessC", "sessB", "sessA"} : new String[]{"velo", "dead", "squat"},
                     pid.equals(initProg), () -> { initProg = pid; h.render(); });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(150));
                 lp.bottomMargin = ui.dp(10);
@@ -42,12 +43,13 @@ final class ScreenPlan {
             }
             if (initProg != null) {
                 final boolean senior = "bodyweight".equals(Programs.get(st, initProg).kind());
+                final boolean weekly = Programs.get(st, initProg).weekAligned();
                 if (senior) ui.add(p, ui.button("Questionnaire de santé PAR-Q+ (facultatif)", "small", v -> {
                     try { ui.cx.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.eparmedx.com"))); }
                     catch (RuntimeException e) { h.say("Impossible d'ouvrir le navigateur."); }
                 }));
                 final String[] d = {today};
-                ui.add(p, ui.muted(senior ? "Date de début (le plan démarre le premier lundi à partir de cette date)" : "Date de début"));
+                ui.add(p, ui.muted(weekly ? "Date de début (le plan démarre le premier lundi à partir de cette date)" : "Date de début"));
                 ui.add(p, ui.dateButton(d, null, null));
                 final String chosen = initProg;
                 ui.add(p, ui.button("Initialiser le plan", "primary", v -> {
@@ -64,11 +66,15 @@ final class ScreenPlan {
         root.addView(overview);
         root.addView(params(h, refreshOv));
 
-        final boolean senior = "bodyweight".equals(R.prog().kind());
+        final boolean senior = R.prog().hasSessions();
         String last = Rules.addDays((String) plan.get("start"), R.order().size() * R.microLen() - 1);
         Map<String, Object> s = Rules.m(st.get("settings"));
         LinearLayout pn = ui.panel("Méso-cycle suivant", null);
-        if (senior) ui.info(pn, "Archive le plan en cours et démarre un nouveau méso-cycle. Tes niveaux d'exercice sont conservés. Le plan démarre un lundi.");
+        if (R.prog().isMusic()) {
+            int done = R.archivedCount(Music.PROGRAM);
+            ui.info(pn, "Archive le plan en cours et démarre le méso-cycle suivant : deux méso-cycles forment un macro-cycle, et il y a trois macro-cycles. Plans terminés : " + done + " sur 6. Le plan démarre un lundi.");
+        }
+        else if (senior) ui.info(pn, "Archive le plan en cours et démarre un nouveau méso-cycle. Tes niveaux d'exercice sont conservés. Le plan démarre un lundi.");
         else {
             ui.info(pn, "Archive le plan en cours, augmente tes maxes et démarre un nouveau méso-cycle.");
             ui.add(pn, ui.field("Ajout haut du corps (kg)", Actions.show(s.get("incHaut")), null, true, false, v -> { String r = A.setSetting("incHaut", v); h.changed(); return r; }));

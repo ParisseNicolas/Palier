@@ -36,7 +36,7 @@ public class SeniorCheck {
     eq(p.microIds(), Arrays.asList("w1", "w2", "w3", "w4"), "4 semaines");
     eq(p.cardioKey("w1"), "none", "pas de cardio");
     eq(Programs.get(null, "senior").id(), "senior", "get senior");
-    eq(Programs.builtinIds(), Arrays.asList("531", "senior"), "programmes intégrés");
+    eq(Programs.builtinIds(), Arrays.asList("531", "senior", "sax"), "programmes intégrés");
 
     // besoins en données : le senior n'a besoin ni de force ni de cardio, mais garde FC de repos, poids, sommeil, pas
     eq(p.needs("force"), false, "senior sans force"); eq(p.needs("cardio"), false, "senior sans cardio");

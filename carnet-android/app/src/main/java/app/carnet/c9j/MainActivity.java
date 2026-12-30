@@ -26,7 +26,7 @@ import java.util.Map;
  * Aucune permission réseau : les données ne peuvent pas quitter le téléphone.
  */
 public class MainActivity extends Activity implements Host {
-    private static final int REQ_IMPORT = 1, REQ_EXPORT = 2;
+    private static final int REQ_IMPORT = 1, REQ_EXPORT = 2, REQ_SCORE = 3;
     private static final String[] TABS = {"seance", "plan", "suivi", "profil"};
     private static final String[] TAB_LABELS = {"Séance", "Plan", "Suivi", "Profil"};
 
@@ -156,7 +156,7 @@ public class MainActivity extends Activity implements Host {
         Steps.snapshot(this, false, changed -> { if (changed && rules != null && content != null && content.getChildCount() > 0) render(); });
     }
 
-    @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; }
+    @Override protected void onPause() { super.onPause(); App.onSeqChanged = null; Metronome.stop(); }
 
     @Override protected void onResume() {
         super.onResume();
@@ -333,6 +333,14 @@ public class MainActivity extends Activity implements Host {
         startActivityForResult(i, REQ_IMPORT);
     }
 
+    @Override public void importScore() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"});
+        startActivityForResult(i, REQ_SCORE);
+    }
+
     @Override public void importClipboard() {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         ClipData cd = cm == null ? null : cm.getPrimaryClip();
@@ -355,6 +363,17 @@ public class MainActivity extends Activity implements Host {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
         Uri u = data.getData();
+        if (req == REQ_SCORE) {
+            try {
+                String[] r = ScoreStore.importUri(this, u);
+                String id = act().addScore(r[1], r[0], r[2]);
+                if (ScreenMusic.curBlock != null) act().pickScore(ScreenMusic.curBlock, id);
+                changed();
+                say("Partition importée : " + r[1] + ". Elle reste sur ce téléphone.");
+                render();
+            } catch (Exception e) { say("Import impossible : " + e.getMessage()); }
+            return;
+        }
         if (req == REQ_IMPORT) {
             String text;
             try (InputStream in = getContentResolver().openInputStream(u)) {

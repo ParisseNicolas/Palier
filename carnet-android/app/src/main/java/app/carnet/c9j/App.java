@@ -90,6 +90,7 @@ public class App extends Application {
         if (!ids.remove(id)) return "Profil inconnu.";
         Profiles.deleteAll(new File(getFilesDir(), Profiles.fileName(id)), new File(getFilesDir(), Profiles.draftName(id)));
         deleteSharedPreferences(Profiles.prefsName(id));
+        ScoreStore.deleteAll(this, id);
         reg().edit().putString("ids", Profiles.joinIds(ids)).remove("name_" + id).apply();
         return null;
     }
